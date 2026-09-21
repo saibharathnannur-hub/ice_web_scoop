@@ -1,0 +1,92 @@
+{
+ "in_general": {
+  "q": "\"ice cream\" India",
+  "edition": "IN",
+  "items": 40
+ },
+ "in_business": {
+  "q": "\"ice cream\" (market OR sales OR revenue OR funding OR IPO OR shares OR acquisition OR expansion)",
+  "edition": "IN",
+  "items": 68
+ },
+ "in_brands_big": {
+  "q": "\"ice cream\" (Amul OR Havmor OR Vadilal OR \"Kwality Wall's\" OR \"Baskin Robbins\" OR \"Mother Dairy\" OR \"Bombay Creamery\")",
+  "edition": "IN",
+  "items": 29
+ },
+ "in_brands_d2c": {
+  "q": "(Hocco OR NOTO OR Hangyo OR \"Naturals Ice Cream\" OR \"Go Zero\" OR \"Arun Icecreams\" OR \"Cream Bell\" OR \"Apsara Ice Creams\" OR \"Huber & Holly\" OR Giani) \"ice cream\"",
+  "edition": "IN",
+  "items": 4
+ },
+ "in_launches": {
+  "q": "\"ice cream\" (launch OR launches OR \"new flavour\" OR \"new flavor\" OR \"limited edition\" OR collab)",
+  "edition": "IN",
+  "items": 65
+ },
+ "in_trends": {
+  "q": "\"ice cream\" (trend OR trends OR trending OR viral OR consumers OR \"gen z\" OR premium)",
+  "edition": "IN",
+  "items": 56
+ },
+ "in_channels": {
+  "q": "\"ice cream\" (Blinkit OR Zepto OR Instamart OR \"quick commerce\" OR Swiggy OR Zomato OR D2C)",
+  "edition": "IN",
+  "items": 24
+ },
+ "in_regulation": {
+  "q": "(\"ice cream\" OR \"frozen dessert\") (FSSAI OR recall OR labelling OR GST OR adulteration OR \"food safety\")",
+  "edition": "IN",
+  "items": 100
+ },
+ "in_desserts": {
+  "q": "(kulfi OR gelato OR \"artisanal ice cream\" OR \"ice cream parlour\" OR falooda) India",
+  "edition": "IN",
+  "items": 26
+ },
+ "in_trade_press": {
+  "q": "\"ice cream\" (site:economictimes.indiatimes.com OR site:livemint.com OR site:business-standard.com OR site:thehindubusinessline.com OR site:inc42.com OR site:entrackr.com OR site:yourstory.com OR site:afaqs.com OR site:exchange4media.com OR site:fnbnews.com)",
+  "edition": "IN",
+  "items": 100
+ },
+ "own_brand": {
+  "q": "\"Meetha Pitara\" OR MeethaPitara",
+  "edition": "IN",
+  "items": 0
+ },
+ "gl_business": {
+  "q": "\"ice cream\" (industry OR market OR sales OR acquisition OR \"Magnum Ice Cream Company\" OR Froneri OR Unilever)",
+  "edition": "US",
+  "items": 92
+ },
+ "gl_flavours": {
+  "q": "\"ice cream\" (flavor OR flavors OR \"new flavor\" OR \"limited edition\" OR launch)",
+  "edition": "US",
+  "items": 100
+ },
+ "gl_trends": {
+  "q": "\"ice cream\" (trend OR trends OR viral OR TikTok OR consumers OR \"gen z\")",
+  "edition": "US",
+  "items": 55
+ },
+ "gl_ingredients": {
+  "q": "\"ice cream\" (ingredient OR ingredients OR \"plant-based\" OR \"dairy-free\" OR protein OR \"sugar reduction\" OR stabilizer OR reformulation OR \"clean label\")",
+  "edition": "US",
+  "items": 55
+ },
+ "gl_safety": {
+  "q": "(\"ice cream\" OR \"frozen dessert\") (recall OR FDA OR listeria OR \"food safety\")",
+  "edition": "US",
+  "items": 100
+ },
+ "gl_trade_press": {
+  "q": "\"ice cream\" (site:dairyreporter.com OR site:foodnavigator.com OR site:foodnavigator-usa.com OR site:foodnavigator-asia.com OR site:fooddive.com OR site:dairyfoods.com OR site:foodbusinessnews.net OR site:just-food.com OR site:preparedfoods.com)",
+  "edition": "US",
+  "items": 100
+ },
+ "gl_formats": {
+  "q": "(gelato OR \"soft serve\" OR \"frozen yogurt\" OR sorbet OR mochi) (trend OR launch OR flavor OR opens)",
+  "edition": "US",
+  "items": 67
+ }
+}

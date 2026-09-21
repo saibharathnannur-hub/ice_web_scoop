@@ -19,6 +19,41 @@ A brand name is turned into links, then several sources are read and merged into
 The brand's own site is always preferred. The other sources are only used when the table would otherwise be
 half empty, and both extraction passes are merged so a column can only ever gain data.
 
+## News & Trends (`/news.html`)
+
+A second page that scrapes the news about ice cream every time you search and turns it into a report on the spot.
+Type a flavour, ingredient, brand or trend (or nothing, for the whole-industry pulse) and it returns:
+
+- **Biggest stories**: articles about the same event are grouped, so 80 write-ups of one recall show as one story
+- **Coverage over time**, split India / Global
+- **Flavours, ingredients & formulation, brands, formats** mentioned, each with India/Global counts and a ▲▼ when
+  mentions rose or fell in the newer half of the period. Flavours already in `src/myBrand.json` get a "yours" badge
+- **What the coverage is about**: regulation & safety, launches, ingredients, channels (quick commerce etc.),
+  trends, market & business, recipes & culture
+- **Every article** in a filterable table (click any bar to filter), with **CSV downloads**
+- **AI takeaways** (optional): a short briefing written by Gemini from the stories, when `GEMINI_API_KEY` is set
+
+| Source | What it adds | Notes |
+| --- | --- | --- |
+| Google News RSS (India + US editions) | the bulk of results, incl. trade press via `site:` searches (ET, Mint, BS, afaqs, FoodNavigator, Dairy Foods…) | free, no key |
+| Bing News RSS | extra results with real snippets and direct publisher links | free, no key |
+| FoodNavigator / DairyReporter, Food Dive RSS | industry news, filtered down to ice cream | Food Dive refuses some servers |
+
+Options: region (India / Global / both), period (3–30 days) and **Read top articles in full**, which opens the
+~24 biggest stories to find flavours and ingredients mentioned in the body (slower: up to ~30 s). It respects each
+site's robots.txt. Reports are cached for 15 minutes; the link in the address bar reopens the same search.
+
+Everything the report looks for lives in `src/news/lexicon.js` (flavours, ingredients, brands, categories, what
+counts as India). Add a flavour or brand there and it shows up in reports. The searches themselves are in
+`src/news/sources.js`.
+
+Tests run without internet, against real feeds captured in `test/fixtures`:
+
+```bash
+npm test                 # unit + offline report checks
+npm run news:offline     # the site on http://localhost:3000 using the captured feeds
+```
+
 ## Setup
 
 ```bash
@@ -53,7 +88,9 @@ Without `APIFY_TOKEN` the app reads Zomato directly, which works locally but not
 ## Layout
 
 ```
-api/        Vercel serverless endpoints (scan, brand, zomato)
+api/        Vercel serverless endpoints (scan, brand, zomato, sales, news, news-insights)
 src/        the actual logic, shared by Vercel and the local Express server
-public/     the single-page frontend
+src/news/   News & Trends: sources, feed parsing, tagging, story grouping, report building
+test/       offline tests and captured feeds (not deployed)
+public/     the pages: index.html (brand scanner) and news.html (News & Trends)
 ```

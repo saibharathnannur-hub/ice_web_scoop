@@ -4,3 +4,7 @@ node_modules/
 
 .vercel
 blind_test.mjs
+
+# Files Claude delivers into this folder, and the one-off deploy helper
+Claude outputs/
+deploy.bat

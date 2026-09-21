@@ -14,6 +14,12 @@
     },
     "api/sales.js": {
       "maxDuration": 120
+    },
+    "api/news.js": {
+      "maxDuration": 60
+    },
+    "api/news-insights.js": {
+      "maxDuration": 120
     }
   }
 }

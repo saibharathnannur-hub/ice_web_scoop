@@ -1,0 +1,47 @@
+{
+ "bing_in_general": {
+  "q": "\"ice cream\" India",
+  "mkt": "en-IN",
+  "items": 12
+ },
+ "bing_in_brands": {
+  "q": "ice cream brand launch India",
+  "mkt": "en-IN",
+  "items": 12
+ },
+ "bing_in_flavours": {
+  "q": "ice cream flavour",
+  "mkt": "en-IN",
+  "items": 9
+ },
+ "bing_in_market": {
+  "q": "ice cream market India",
+  "mkt": "en-IN",
+  "items": 12
+ },
+ "bing_in_kulfi_gelato": {
+  "q": "kulfi OR gelato",
+  "mkt": "en-IN",
+  "items": 0
+ },
+ "bing_gl_trends": {
+  "q": "ice cream trends",
+  "mkt": "en-US",
+  "items": 6
+ },
+ "bing_gl_flavors": {
+  "q": "new ice cream flavor",
+  "mkt": "en-US",
+  "items": 9
+ },
+ "bing_gl_ingredients": {
+  "q": "ice cream ingredients",
+  "mkt": "en-US",
+  "items": 3
+ },
+ "bing_gl_industry": {
+  "q": "ice cream industry",
+  "mkt": "en-US",
+  "items": 8
+ }
+}

@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ice Cream News &amp; Trends</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Titan+One&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="news.css" />
+</head>
+<body>
+  <main class="news-main">
+    <nav class="topnav" aria-label="Pages">
+      <a href="index.html">🍦 Brand scanner</a>
+      <a href="news.html" aria-current="page">📰 News &amp; Trends</a>
+    </nav>
+
+    <header>
+      <h1>📰 News &amp; Trends</h1>
+      <p class="subtitle">Search anything about ice cream (a flavour, an ingredient, a brand, a trend) and get a live report from Indian and global news: the biggest stories, the flavours and ingredients people are writing about, and every article, ready to download.</p>
+    </header>
+
+    <form id="news-form" autocomplete="off">
+      <div class="search-row">
+        <input type="text" id="news-query" placeholder="e.g. pistachio, protein ice cream, Amul, kulfi… or leave empty for the industry pulse" maxlength="120" />
+        <button type="submit" id="news-btn">Get report</button>
+      </div>
+      <div class="options-row">
+        <label>Region
+          <select id="opt-region">
+            <option value="all">India + Global</option>
+            <option value="india">India only</option>
+            <option value="global">Global only</option>
+          </select>
+        </label>
+        <label>Period
+          <select id="opt-days">
+            <option value="3">Last 3 days</option>
+            <option value="7">Last 7 days</option>
+            <option value="14" selected>Last 14 days</option>
+            <option value="30">Last 30 days</option>
+          </select>
+        </label>
+        <label class="check">
+          <input type="checkbox" id="opt-deep" />
+          Read top articles in full <span class="hint">(slower, finds more flavours &amp; ingredients)</span>
+        </label>
+      </div>
+      <div class="chips" id="quick-topics" aria-label="Quick topics"></div>
+    </form>
+
+    <p id="news-status" class="status" role="status" hidden></p>
+
+    <section id="report" hidden>
+      <div class="report-head">
+        <div>
+          <h2 id="report-title"></h2>
+          <p id="report-sub" class="report-sub"></p>
+        </div>
+        <div class="report-actions">
+          <button type="button" class="ghost" id="dl-articles">⬇ Articles CSV</button>
+          <button type="button" class="ghost" id="dl-stories">⬇ Stories CSV</button>
+          <button type="button" class="ghost" id="copy-link">🔗 Copy link</button>
+        </div>
+      </div>
+
+      <div class="kpis" id="kpis"></div>
+
+      <div id="own-brand" class="card callout" hidden></div>
+
+      <section id="insights" class="card" hidden>
+        <h3>✨ Takeaways</h3>
+        <div id="insights-body"></div>
+      </section>
+
+      <section class="card">
+        <div class="panel-head">
+          <h3>Coverage over time</h3>
+          <div class="legend"><span class="sw india"></span>India <span class="sw global"></span>Global</div>
+        </div>
+        <div id="timeline" class="timeline"></div>
+      </section>
+
+      <section class="card">
+        <div class="panel-head">
+          <h3>Biggest stories</h3>
+          <div class="seg-tabs" id="story-tabs" role="group" aria-label="Show stories from">
+            <button type="button" data-region="" aria-pressed="true">All</button>
+            <button type="button" data-region="India" aria-pressed="false">India</button>
+            <button type="button" data-region="Global" aria-pressed="false">Global</button>
+          </div>
+        </div>
+        <p class="panel-note story-note">Articles about the same event are grouped. More articles = bigger story.</p>
+        <ol id="stories" class="stories"></ol>
+        <button type="button" class="ghost small" id="more-stories" hidden>Show more stories</button>
+      </section>
+
+      <div class="term-grid">
+        <section class="card"><div class="panel-head"><h3>Flavours in the news</h3><span class="panel-note" id="flavour-note"></span></div><div id="terms-flavours" class="bars"></div></section>
+        <section class="card"><div class="panel-head"><h3>Ingredients &amp; formulation</h3></div><div id="terms-ingredients" class="bars"></div></section>
+        <section class="card"><div class="panel-head"><h3>Brands in the news</h3></div><div id="terms-brands" class="bars"></div></section>
+        <section class="card"><div class="panel-head"><h3>Formats &amp; packs</h3></div><div id="terms-formats" class="bars"></div></section>
+      </div>
+
+      <section class="card">
+        <div class="panel-head"><h3>What the coverage is about</h3><span class="panel-note">Click a bar to filter the articles below.</span></div>
+        <div id="categories" class="bars"></div>
+      </section>
+
+      <section class="card" id="articles-card">
+        <div class="panel-head">
+          <h3>All articles <span id="articles-count" class="count"></span></h3>
+        </div>
+        <div class="filters">
+          <input type="search" id="f-text" placeholder="Filter headlines…" />
+          <select id="f-category"><option value="">All categories</option></select>
+          <select id="f-region"><option value="">India + Global</option><option>India</option><option>Global</option></select>
+          <span id="f-term" class="term-filter" hidden></span>
+        </div>
+        <div class="table-wrap">
+          <table class="articles">
+            <thead><tr><th>Date</th><th>Headline</th><th>Category</th><th>Mentions</th></tr></thead>
+            <tbody id="articles-body"></tbody>
+          </table>
+        </div>
+        <button type="button" class="ghost small" id="more-articles" hidden>Show more</button>
+      </section>
+
+      <details id="feeds-details" class="feeds">
+        <summary>Sources used for this report</summary>
+        <div id="feeds-body"></div>
+      </details>
+    </section>
+
+    <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
+  </main>
+
+  <script src="news.js"></script>
+</body>
+</html>
