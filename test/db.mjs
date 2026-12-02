@@ -36,6 +36,10 @@ assert.equal(fuzzyVerdict("hoco", "hocco").verdict, null); // too short to judge
 assert.equal(fuzzyVerdict("dreyers", "breyers").verdict, "flag");
 assert.notEqual(fuzzyVerdict("cream", "creak").verdict, "merge");
 assert.equal(fuzzyVerdict("friendlys", "friendly").verdict, "merge"); // possessive / plural
+assert.notEqual(fuzzyVerdict("2024christmascoma", "2025christmascoma").verdict, "merge"); // numbers differ: a series
+assert.notEqual(fuzzyVerdict("chocoladeletterx", "chocoladelettera").verdict, "merge"); // last letter: a series
+assert.equal(fuzzyVerdict("batonnetsvanille", "batonnetvanille").verdict, "merge");
+assert.equal(extractFlavour("Bac Vanille De Madagascar Cg", { brandNames: ["Adelie"] }).name, "Vanille De Madagascar");
 assert.equal(fuzzyVerdict("brightonicecream", "frightonicecream").verdict, "flag"); // first letter differs
 
 assert.equal(normalizeFlavourName("Cookies 'n' Cream"), normalizeFlavourName("cookies & cream flavour"));

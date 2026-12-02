@@ -21,7 +21,7 @@ const LOW_VALUE = /blog|news|press|media|stories|article|recipe|career|job|event
 const NOT_A_BRAND_SITE = /(^|\.)(facebook|instagram|twitter|x|linkedin|youtube|wikipedia|tiktok|pinterest)\.[a-z.]+$/i;
 // Shop catalogues mix ice cream with candy, gifts and merch: a Shopify product must say it's a frozen dessert.
 const ICE_WORDS = /ice[- ]?cream|gelato|sorbet|sorbetto|kulfi|frozen (?:custard|yog|dessert|treat)|froyo|\bpints?\b|\bquarts?\b|scoop|sundae|popsicle|ice[- ]?pops?|mochi|soft[- ]serve|non[- ]dairy frozen/i;
-const MERCH = /sticker|gift ?card|e-?gift|t-?shirt|\btee\b|hoodie|sweatshirt|tote|\bmug\b|\bhat\b|beanie|candle|cookbook|scooper|socks|enamel pin|keychain|shipping|insulated|cooler bag|subscription box/i;
+const MERCH = /sticker|gift ?card|e-?gift|t-?shirt|\btee\b|hoodie|sweatshirt|tote|\bmug\b|\bhat\b|beanie|candle|cookbook|scooper|socks|enamel pin|keychain|shipping|insulated|cooler bag|subscription box|collection|bundle|sampler|variety pack|gift box|gift set|\d+[- ]?(?:count|pack)\b|\btours?\b|dinner|class(?:es)?\b|voucher|advent|calendar|\bpies?\b|tartare|tuna/i;
 
 const asArray = (v) => (v == null ? [] : Array.isArray(v) ? v : [v]);
 const num = (v) => {
@@ -96,7 +96,8 @@ export function shopifyProducts(data, origin) {
   for (const p of data?.products || []) {
     const description = cheerio.load(p.body_html || "").text().replace(/\s+/g, " ").slice(0, 600);
     const labels = [p.product_type, ...(Array.isArray(p.tags) ? p.tags : String(p.tags || "").split(","))].join(" ");
-    if (!ICE_WORDS.test(`${p.title} ${labels} ${description}`) || MERCH.test(`${p.title} ${p.product_type}`)) continue;
+    // Title, type and tags only: a gelato shop's descriptions mention gelato even on its pies and tours.
+    if (!ICE_WORDS.test(`${p.title} ${labels}`) || MERCH.test(`${p.title} ${p.product_type}`)) continue;
     for (const v of (p.variants || []).slice(0, MAX_VARIANTS)) {
       const size = v.title && v.title !== "Default Title" ? v.title : null;
       out.push({

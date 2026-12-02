@@ -83,6 +83,9 @@ const NOT_FLAVOUR = [
   "premium", "super premium", "the original", "original", "new", "real", "naturals?", "natural", "dessert",
   "crème glacée", "creme glacee", "glace", "glaces", "helados?", "eis", "gelado", "sorvete", "ijs", "roomijs",
   "lody", "jäätelö", "glass", "glace à", "ice",
+  // French pack words common in Open Food Facts store brands ("Bac Vanille Cg", "10 Batonnets Chocolat").
+  "bac", "batonnets?", "bâtonnets?", "cornets?", "pots?", "buchettes?", "esquimaux", "assortiment(?: de)?",
+  "saveurs?", "parfums?", "goût", "gout", "cg", "fois",
   // Claims and diet words that ride along in product names but aren't the flavour.
   "all natural", "reduced fat", "fat free", "non ?fat", "nonfat", "low ?fat", "no sugar added", "sugar free",
   "no added sugar", "lactose free", "gluten free", "organic", "flavou?r(?:ed|s)?", "greek(?: style)?", "light",
@@ -212,10 +215,14 @@ export const MIN_FUZZY_KEY = 5; // "nic" vs "nice" is too short to judge by lett
  * being different businesses ("dreyers" / "breyers", "cream" / "creak"), so:
  *   under 10 letters: only a trailing "s" (possessive / plural: "friendlys" / "friendly")
  *   10+ letters:      up to 2 edits ("baskinrobin" / "baskinrobbins"), never in the first letter
+ * and never when the numbers differ ("2024 christmas coma" / "2025 ...") or only the last letter is swapped
+ * ("chocoladeletter a" / "... x": a series, not a typo).
  */
 function isSpellingVariant(a, b) {
-  const longer = Math.max(a.length, b.length);
-  if (longer < 10) return a === b + "s" || b === a + "s";
+  if (a === b + "s" || b === a + "s") return true;
+  if (Math.max(a.length, b.length) < 10) return false;
+  if (a.replace(/\D/g, "") !== b.replace(/\D/g, "")) return false;
+  if (a.length === b.length && a.slice(0, -1) === b.slice(0, -1)) return false;
   return a[0] === b[0] && editDistance(a, b) <= 2;
 }
 

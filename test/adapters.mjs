@@ -178,6 +178,8 @@ const shop = shopifyProducts({ products: [
   { title: "Salted Caramel", handle: "salted-caramel", product_type: "Pint", tags: ["ice cream"], variants: [{ id: 1, title: "Pint", price: "12.00", barcode: "" }, { id: 2, title: "4-Pack", price: "45.00" }] },
   { title: "Holiday Jelly Mix", handle: "jelly", product_type: "Candy", variants: [{ id: 3, title: "Default Title", price: "2.75" }] },
   { title: "Logo Sticker", handle: "sticker", product_type: "Merch", tags: ["ice cream"], variants: [{ id: 4, title: "Default Title", price: "3" }] },
+  { title: "Beef Pie", handle: "pie", product_type: "Pies", body_html: "<p>From the gelato makers</p>", variants: [{ id: 5, title: "Default Title", price: "20" }] },
+  { title: "Bake Shop Collection", handle: "bake", product_type: "Pint", tags: ["ice cream"], variants: [{ id: 6, title: "Default Title", price: "70" }] },
 ] }, "https://jenis.test");
 assert.deepEqual(shop.map((p) => [p.productName, p.size, p.price]), [["Salted Caramel", "Pint", 12], ["Salted Caramel", "4-Pack", 45]]);
 assert.notEqual(shop[0].url, shop[1].url); // variants are fetched / tracked separately
