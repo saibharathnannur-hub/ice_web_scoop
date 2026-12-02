@@ -10,6 +10,7 @@
 // ctx: { checkpoint, saveCheckpoint(cursor), emit(record) -> Promise<boolean keepGoing>, log(msg), progress(msg),
 //        db, store, staleDays, limit }
 // A record: { sourceName, url, raw?, owner?, company?, brand?, brands?[], product?, flavour? } (see ingest below).
+//   brandId: an existing brand's id, instead of `brand` (sources that start from brands already stored)
 //   owner:   the parent of `company` (or, with no company, the brand's owner), e.g. Unilever for Kwality Wall's
 import { Store, startRun, finishRun, getCheckpoint, saveCheckpoint } from "../db/store.js";
 
@@ -34,7 +35,7 @@ export async function ingest(store, rec) {
     cite("company", companyId, rec.product ? null : rec.raw);
   }
 
-  const brandIds = [];
+  const brandIds = rec.brandId ? [rec.brandId] : [];
   for (const brand of [rec.brand, ...(rec.brands || [])].filter((b) => b?.name)) {
     // No source named an owner: the brand stands in for its own company until one does (is_inferred).
     const brandOwnerId =

@@ -290,6 +290,8 @@ export class Store {
 // -------------------------------------------------------------------------------------------------------
 
 export async function startRun(db, source, args) {
+  // A run still "running" when the next one starts was killed (Ctrl+C, a job timeout): say so in the log.
+  await db.execute(sql`UPDATE crawl_runs SET status = 'aborted' WHERE source = ${source} AND status = 'running'`);
   return first(
     await db.execute(sql`INSERT INTO crawl_runs (source, args) VALUES (${source}, ${JSON.stringify(args)}::jsonb) RETURNING id`)
   ).id;

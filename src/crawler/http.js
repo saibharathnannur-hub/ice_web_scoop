@@ -139,9 +139,9 @@ async function waitForTurn(host, crawlDelayMs) {
 // Fetching
 // ---------------------------------------------------------------------------------------------------------
 
-async function rawFetch(url, { accept, method = "GET", body, headers = {} }) {
+async function rawFetch(url, { accept, method = "GET", body, headers = {}, timeoutMs = settings.timeoutMs }) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), settings.timeoutMs);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     return await fetch(url, {
       method,
@@ -172,23 +172,24 @@ function retryAfterMs(res) {
 }
 
 /**
- * Polite GET (or POST for APIs that need it). `as`: "json" | "text".
+ * Polite GET. `as`: "json" | "text". `retries` / `timeoutMs` override the defaults for this call (brand sites
+ * use fewer, so a dead site doesn't hold the crawl up for minutes).
  * Throws CrawlBlockedError when robots.txt, a login wall or a 401/403 stands in the way: those are never retried.
+ * robots.txt is checked for every URL; there is no way to skip it.
  */
-export async function politeFetch(url, { as = "text", accept, method, body, headers, ignoreRobots = false } = {}) {
+export async function politeFetch(url, { as = "text", accept, method, body, headers, retries = settings.retries, timeoutMs } = {}) {
   const u = new URL(url);
   if (u.protocol !== "https:" && u.protocol !== "http:") throw new Error(`Not a web URL: ${url}`);
   if (LOGIN_PATH.test(u.pathname)) throw new CrawlBlockedError(`Skipped login/account page ${url}`, "login");
 
   const robots = await robotsFor(u.origin);
-  // APIs that are made to be called (POST endpoints) aren't pages; robots.txt governs crawling pages.
-  if (!ignoreRobots && !robotsAllowsPath(robots, u.pathname + u.search)) {
+  if (!robotsAllowsPath(robots, u.pathname + u.search)) {
     throw new CrawlBlockedError(`robots.txt disallows ${url}`, "robots");
   }
 
   const wantJson = as === "json";
   let lastError;
-  for (let attempt = 0; attempt <= settings.retries; attempt++) {
+  for (let attempt = 0; attempt <= retries; attempt++) {
     if (attempt) {
       const backoff = lastError?.retryAfterMs ?? settings.retryBaseMs * 2 ** (attempt - 1) * (1 + Math.random() * 0.25);
       await sleep(backoff);
@@ -200,6 +201,7 @@ export async function politeFetch(url, { as = "text", accept, method, body, head
         method,
         body,
         headers,
+        timeoutMs,
       });
       if (res.redirected && LOGIN_PATH.test(new URL(res.url).pathname)) {
         throw new CrawlBlockedError(`${url} redirects to a login page`, "login");

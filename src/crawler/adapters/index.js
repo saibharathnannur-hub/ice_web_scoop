@@ -3,5 +3,6 @@
 import wikidata from "./wikidata.js";
 import wikipedia from "./wikipedia.js";
 import openfoodfacts from "./openfoodfacts.js";
+import brandsites from "./brandsites.js";
 
-export const ADAPTERS = [wikidata, wikipedia, openfoodfacts];
+export const ADAPTERS = [wikidata, wikipedia, openfoodfacts, brandsites];
