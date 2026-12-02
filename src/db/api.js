@@ -15,6 +15,16 @@ const ROUTES = {
   stats: (db) => stats(db),
 };
 
+// Postgres hands timestamps back as "2026-12-02 19:47:12.667+00", which not every browser's Date() parses.
+const PG_TIMESTAMP = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(?:\.\d+)?[+-]\d{2}(?::?\d{2})?$/;
+export function isoDates(value) {
+  if (typeof value === "string") return PG_TIMESTAMP.test(value) ? new Date(value).toISOString() : value;
+  if (value instanceof Date) return value.toISOString();
+  if (Array.isArray(value)) return value.map(isoDates);
+  if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, isoDates(v)]));
+  return value;
+}
+
 /** Returns { status, body }. */
 export async function handleDbRoute(route, query = {}) {
   if (route === "lookup") return { status: 200, body: await databaseLookup(String(query.name || "")) };
@@ -31,7 +41,7 @@ export async function handleDbRoute(route, query = {}) {
     return { status: 503, body: { enabled: false, error: "The database isn't set up on this deployment yet (no DATABASE_URL)." } };
   }
   try {
-    return { status: 200, body: await handler(db, query) };
+    return { status: 200, body: isoDates(await handler(db, query)) };
   } catch (err) {
     if (err instanceof QueryError) return { status: err.status, body: { error: err.message } };
     console.error(err);
