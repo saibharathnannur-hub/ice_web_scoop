@@ -3,3 +3,7 @@ node_modules
 start.bat
 *.log
 test
+.data
+.github
+scripts
+drizzle.config.js

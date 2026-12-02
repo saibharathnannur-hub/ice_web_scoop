@@ -35,6 +35,7 @@
     <nav class="topnav" aria-label="Pages">
       <a href="index.html" aria-current="page">🍦 Brand scanner</a>
       <a href="news.html">📰 News &amp; Trends</a>
+      <a href="database.html">🗄️ Database</a>
     </nav>
 
     <header>
@@ -77,6 +78,10 @@
         <h2 id="brand-name"></h2>
         <span id="notes"></span>
       </div>
+      <p id="stored-bar" class="stored-bar" hidden>
+        <span id="stored-text"></span>
+        <button type="button" id="refresh-live">🔄 Refresh live</button>
+      </p>
       <div class="table-wrap">
       <table>
         <thead>
@@ -91,7 +96,7 @@
       </table>
       </div>
       <details id="meta-details">
-        <summary>Pages scanned</summary>
+        <summary id="pages-scanned-label">Pages scanned</summary>
         <ul id="pages-scanned"></ul>
       </details>
     </section>

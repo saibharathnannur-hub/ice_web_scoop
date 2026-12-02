@@ -238,6 +238,7 @@ export async function lookupBrand(db, name) {
     byFlavour.set(flavor, row);
   }
   const fetched = rows.map((r) => r.fetched_at).filter(Boolean).map((d) => new Date(d).getTime());
+  const sources = [...new Set(rows.map((r) => r.source_url).filter(Boolean))].slice(0, 20);
   return {
     found: true,
     brandId: brand.id,
@@ -250,7 +251,8 @@ export async function lookupBrand(db, name) {
       fromDatabase: true,
       productCount: rows.length,
       lastUpdated: fetched.length ? new Date(Math.max(...fetched)).toISOString() : null,
-      sources: [...new Set(rows.map((r) => r.source_url).filter(Boolean))].slice(0, 20),
+      sources,
+      pagesScanned: sources, // the scanner's "Pages scanned" list shows them
     },
   };
 }
