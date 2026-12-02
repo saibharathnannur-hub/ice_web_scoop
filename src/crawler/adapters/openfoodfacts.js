@@ -1,0 +1,202 @@
+// Open Food Facts (open data, ODbL): packaged ice creams worldwide, with brands, owners, barcodes, sizes,
+// ingredients and images.
+//
+// Its robots.txt closes /api, /cgi and /facets to crawlers, so this adapter never calls the search API. It reads
+// the published data exports instead, which robots.txt allows and which the project recommends for bulk use:
+//   1. full pass:   the nightly CSV export (~1.5 GB gzipped), streamed and filtered to ice creams. Stops at
+//                   --limit and resumes from the same row next run.
+//   2. afterwards:  only the daily "delta" files (changed products, ~20 MB each) newer than the last one read.
+import readline from "node:readline";
+import zlib from "node:zlib";
+import { Readable } from "node:stream";
+import { politeFetch, politeStream } from "../http.js";
+import { extractFlavour, detectBaseType, detectFormat, parseSizeMl, normalizeEntityName, words } from "../../db/normalize.js";
+
+const EXPORT_URL = "https://static.openfoodfacts.org/data/en.openfoodfacts.org.products.csv.gz";
+const DELTA_INDEX_URL = "https://static.openfoodfacts.org/data/delta/index.txt";
+const DELTA_BASE = "https://static.openfoodfacts.org/data/delta/";
+const ICE_CREAM_CATEGORIES = ["en:ice-creams-and-sorbets", "en:ice-creams", "en:sorbets", "en:frozen-yogurts", "en:kulfis"];
+const CHECKPOINT_EVERY_ROWS = 25000;
+
+const list = (v) => (Array.isArray(v) ? v : String(v ?? "").split(",")).map((s) => String(s).trim()).filter(Boolean);
+const tagName = (tag) => String(tag).replace(/^[a-z]{2}:/, "").replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+
+const LEGAL_FORM = /\b(inc|llc|ltd|limited|corp|corporation|gmbh|b\.?v|s\.?a|plc|pvt|co)\b\.?/i;
+
+/**
+ * The brand a product is sold under. Open Food Facts' brands field often mixes in the owner
+ * ("Blue Bunny, Wells Enterprises Inc." or even "Blue Bunny Wells Enterprises Inc."), so owner names and
+ * names with a legal form are passed over, and an owner name glued onto the brand is cut off.
+ */
+export function pickBrand(brandNames, owner) {
+  const ownerKey = owner ? normalizeEntityName(owner) : "";
+  const isOwnerish = (b) => (ownerKey && normalizeEntityName(b) === ownerKey) || LEGAL_FORM.test(b);
+  let brand = brandNames.find((b) => !isOwnerish(b)) || brandNames[0];
+  if (owner && brand) {
+    const ownerWords = words(owner).filter((w) => !["inc", "llc", "ltd", "co", "corp", "the"].includes(w));
+    const brandWords = words(brand);
+    const at = ownerWords.length ? brandWords.findIndex((w, i) => i > 0 && ownerWords.every((ow, j) => brandWords[i + j] === ow)) : -1;
+    if (at > 0) brand = brand.split(/\s+/).slice(0, at).join(" ");
+  }
+  return brand;
+}
+
+export function isIceCream(categoriesTags) {
+  return list(categoriesTags).some((t) => ICE_CREAM_CATEGORIES.includes(t));
+}
+
+/**
+ * One Open Food Facts product (a CSV row object or a delta JSON object; same field names) as a crawl record,
+ * or null when it has no brand or no name to file it under.
+ */
+export function recordFromProduct(p) {
+  const brandNames = list(p.brands);
+  const productName = String(p.product_name || p.generic_name || p.abbreviated_product_name || "").trim();
+  const code = String(p.code || "").trim();
+  if (!brandNames.length || !productName || !code) return null;
+
+  const categories = list(p.categories_tags);
+  const labels = list(p.labels_tags);
+  // "en:non-vegan" also contains the word vegan, so only the positive tags count.
+  const analysis = list(p.ingredients_analysis_tags).filter((t) => t === "en:vegan");
+  const countries = list(p.countries_tags).filter((t) => t !== "en:world").map(tagName);
+  const onlyCountry = countries.length === 1 ? countries[0] : null;
+
+  const flavour = extractFlavour(productName, { brandNames });
+  const baseType = detectBaseType(productName, categories, labels, analysis);
+
+  return {
+    sourceName: "openfoodfacts",
+    url: `https://world.openfoodfacts.org/product/${code}`,
+    company: p.brand_owner ? { name: String(p.brand_owner).trim() } : null,
+    brand: { name: pickBrand(brandNames, p.brand_owner), country: onlyCountry },
+    product: {
+      productName,
+      barcode: code,
+      size: p.quantity ? String(p.quantity).trim() : null,
+      sizeMl: parseSizeMl(p.quantity),
+      format: detectFormat(productName, categories, list(p.packaging_tags)),
+      ingredients: p.ingredients_text ? String(p.ingredients_text).replace(/\s+/g, " ").trim() : null,
+      imageUrl: p.image_url || p.image_front_url || null,
+      countries,
+    },
+    flavour: flavour ? { ...flavour, baseType } : null,
+    raw: {
+      code, product_name: productName, brands: p.brands, brand_owner: p.brand_owner || null, quantity: p.quantity || null,
+      categories_tags: categories, labels_tags: labels, countries_tags: list(p.countries_tags),
+      last_modified_t: Number(p.last_modified_t) || null,
+    },
+  };
+}
+
+async function* lines(response) {
+  const body = Readable.fromWeb(response.body).pipe(zlib.createGunzip());
+  body.on("error", () => {}); // an early stop aborts the download mid-stream; that's not an error
+  const rl = readline.createInterface({ input: body, crlfDelay: Infinity });
+  try {
+    for await (const line of rl) yield line;
+  } finally {
+    rl.close();
+    body.destroy();
+  }
+}
+
+async function fullPass(ctx, cursor) {
+  const controller = new AbortController();
+  const res = await politeStream(EXPORT_URL, { signal: controller.signal });
+  const exportDate = res.headers.get("last-modified");
+  let rowsDone = cursor.exportDate === exportDate ? cursor.rowsDone || 0 : 0;
+  if (cursor.exportDate && cursor.exportDate !== exportDate) ctx.log(`A newer export (${exportDate}) replaced the one being read: starting it from the top.`);
+  else if (rowsDone) ctx.log(`Resuming the export at row ${rowsDone.toLocaleString()}.`);
+
+  let header = null;
+  let row = 0;
+  let stopped = false;
+  try {
+    for await (const line of lines(res)) {
+      if (!header) {
+        header = line.split("\t");
+        continue;
+      }
+      row++;
+      if (row <= rowsDone) continue;
+      if (row % CHECKPOINT_EVERY_ROWS === 0) {
+        await ctx.saveCheckpoint({ mode: "full", exportDate, rowsDone: row - 1 });
+        ctx.progress(`row ${row.toLocaleString()}`);
+      }
+      // Cheap test before splitting 200 columns.
+      if (!line.includes("ice-cream") && !line.includes("sorbet") && !line.includes("frozen-yogurt") && !line.includes("kulfi")) continue;
+      const cols = line.split("\t");
+      const p = Object.fromEntries(header.map((h, i) => [h, cols[i]]));
+      if (!isIceCream(p.categories_tags)) continue;
+      const keepGoing = await ctx.emit(recordFromProduct(p));
+      if (!keepGoing) {
+        stopped = true;
+        await ctx.saveCheckpoint({ mode: "full", exportDate, rowsDone: row });
+        break;
+      }
+    }
+  } finally {
+    controller.abort();
+  }
+  if (!stopped) {
+    // Whole export read: from now on only daily deltas newer than this export are needed.
+    const since = Math.floor(new Date(exportDate || Date.now()).getTime() / 1000);
+    await ctx.saveCheckpoint({ mode: "delta", since });
+    ctx.log("Finished the full export; later runs read only the daily delta files.");
+  }
+  return stopped;
+}
+
+async function deltaPass(ctx, cursor) {
+  const index = await politeFetch(DELTA_INDEX_URL, { accept: "text/plain" });
+  const files = index
+    .split(/\s+/)
+    .map((name) => ({ name, m: /_(\d+)_(\d+)\.json\.gz$/.exec(name) }))
+    .filter((f) => f.m && Number(f.m[2]) > (cursor.since || 0))
+    .map((f) => ({ name: f.name, to: Number(f.m[2]) }))
+    .sort((a, b) => a.to - b.to);
+  if (!files.length) {
+    ctx.log("No new delta files since the last run.");
+    return false;
+  }
+
+  for (const file of files) {
+    const skipLines = cursor.file === file.name ? cursor.line || 0 : 0;
+    const controller = new AbortController();
+    const res = await politeStream(DELTA_BASE + file.name, { signal: controller.signal });
+    let n = 0;
+    try {
+      for await (const line of lines(res)) {
+        n++;
+        if (n <= skipLines || !line.trim()) continue;
+        let p;
+        try {
+          p = JSON.parse(line);
+        } catch {
+          continue;
+        }
+        if (!isIceCream(p.categories_tags)) continue;
+        if (!(await ctx.emit(recordFromProduct(p)))) {
+          await ctx.saveCheckpoint({ mode: "delta", since: cursor.since, file: file.name, line: n });
+          return true;
+        }
+      }
+    } finally {
+      controller.abort();
+    }
+    cursor = { mode: "delta", since: file.to };
+    await ctx.saveCheckpoint(cursor);
+  }
+  return false;
+}
+
+export default {
+  name: "openfoodfacts",
+  description: "Open Food Facts data exports: packaged ice creams worldwide (brands, owners, barcodes, sizes, ingredients)",
+  /** Returns true when it stopped at the limit (more to do), false when it reached the end of its data. */
+  async run(ctx) {
+    const cursor = ctx.checkpoint || { mode: "full" };
+    return cursor.mode === "delta" ? deltaPass(ctx, cursor) : fullPass(ctx, cursor);
+  },
+};

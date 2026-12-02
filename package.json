@@ -11,7 +11,8 @@
     "news:offline": "node test/serve-offline.mjs",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node src/db/migrate.js",
-    "crawl": "node scripts/crawl.js"
+    "crawl": "node scripts/crawl.js",
+    "db:report": "node scripts/db-report.js"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.1",

@@ -66,7 +66,7 @@ export class Store {
           ORDER BY similarity(normalized_name, ${key}) DESC LIMIT 5`
     );
     const best = candidates
-      .map((c) => ({ c, ...fuzzyVerdict(key, c.normalized_name) }))
+      .map((c) => ({ c, ...fuzzyVerdict(key, c.normalized_name, { flagContained: type !== "flavour" }) }))
       .filter((x) => x.verdict)
       .sort((a, b) => b.similarity - a.similarity)[0];
     if (!best) return null;

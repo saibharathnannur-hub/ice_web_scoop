@@ -50,7 +50,8 @@ export function normalizeEntityName(name) {
 export function tidyName(name) {
   const clean = String(name ?? "").replace(/[®™©]/g, "").replace(/\s+/g, " ").trim();
   const letters = clean.replace(/[^A-Za-z]/g, "");
-  if (letters.length > 4 && letters === letters.toUpperCase()) {
+  // SHOUTING ("AMUL ICE CREAM") and all-lowercase ("sharon's sorbet", common in Open Food Facts) read badly.
+  if ((letters.length > 4 && letters === letters.toUpperCase()) || (letters && letters === letters.toLowerCase())) {
     return clean.toLowerCase().replace(/(^|[\s\-/(])([a-z])/g, (m, p, c) => p + c.toUpperCase());
   }
   return clean;
@@ -82,6 +83,10 @@ const NOT_FLAVOUR = [
   "premium", "super premium", "the original", "original", "new", "real", "naturals?", "natural", "dessert",
   "crème glacée", "creme glacee", "glace", "glaces", "helados?", "eis", "gelado", "sorvete", "ijs", "roomijs",
   "lody", "jäätelö", "glass", "glace à", "ice",
+  // Claims and diet words that ride along in product names but aren't the flavour.
+  "all natural", "reduced fat", "fat free", "non ?fat", "nonfat", "low ?fat", "no sugar added", "sugar free",
+  "no added sugar", "lactose free", "gluten free", "organic", "flavou?r(?:ed|s)?", "greek(?: style)?", "light",
+  "keto", "high protein", "protein", "recipe", "limited edition", "frozen", "dairy dessert", "artificially", "yog(?:h)?urt",
 ];
 const NOT_FLAVOUR_RE = new RegExp(`\\b(?:${NOT_FLAVOUR.join("|")})\\b`, "giu");
 const SIZE_RE = /\b\d+(?:[.,]\d+)?\s*(?:x\s*\d+(?:[.,]\d+)?\s*)?(?:ml|l|ltr|litres?|liters?|g|gm|grams?|kg|oz|fl\.? ?oz|pcs?|pieces?)\b|\b\d+\s*x\b|\bx\s*\d+\b/giu;
@@ -200,11 +205,12 @@ export const FLAG_AT = 0.7;
 const allowedEdits = (length) => (length >= 10 ? 2 : 1);
 export const MIN_FUZZY_KEY = 5; // "nic" vs "nice" is too short to judge by letters alone
 
-export function fuzzyVerdict(a, b) {
+export function fuzzyVerdict(a, b, { flagContained = true } = {}) {
   if (a.length < MIN_FUZZY_KEY || b.length < MIN_FUZZY_KEY) return { verdict: null, similarity: 0 };
   const similarity = nameSimilarity(a, b);
   if (editDistance(a, b) <= allowedEdits(Math.max(a.length, b.length))) return { verdict: "merge", similarity };
   // "kwality" vs "kwalitywalls": one name inside the other is worth a look, never an automatic merge.
-  if (similarity >= FLAG_AT || a.startsWith(b) || b.startsWith(a)) return { verdict: "flag", similarity };
+  // (Not for flavours: "Chocolate" inside "Chocolate Mousse" is two flavours, not a likely duplicate.)
+  if (similarity >= FLAG_AT || (flagContained && (a.startsWith(b) || b.startsWith(a)))) return { verdict: "flag", similarity };
   return { verdict: null, similarity };
 }
