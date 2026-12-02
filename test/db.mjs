@@ -5,6 +5,7 @@ import { sql } from "drizzle-orm";
 import { openDb, rowsOf } from "../src/db/client.js";
 import { migrateDb } from "../src/db/migrate.js";
 import { Store, cacheGet, cachePut, saveCheckpoint, getCheckpoint } from "../src/db/store.js";
+import { search, lookupBrand, listFlavours, getCompany, stats, QueryError } from "../src/db/queries.js";
 import {
   normalizeEntityName, normalizeFlavourName, extractFlavour, detectBaseType, detectFormat, parseSizeMl, tidyName,
   fuzzyVerdict,
@@ -144,6 +145,35 @@ assert.deepEqual(await getCheckpoint(db, "openfoodfacts"), { page: 4 });
 await cachePut(db, "zomato", "k", { rating: 4.2 });
 assert.deepEqual((await cacheGet(db, "zomato", "k", 60_000)).payload, { rating: 4.2 });
 assert.equal(await cacheGet(db, "zomato", "missing", 60_000), null);
+
+// --- the read side (/api/db/*) ------------------------------------------------------------------------
+const hd2 = await store.brand({ name: "Häagen-Dazs", companyId: hd.id, country: "United States" });
+await store.product({ brandId: hd2.id, flavourId: choc.id, productName: "Häagen-Dazs Belgian Chocolate", size: "460 ml", sizeMl: 460, price: 6.5, currency: "USD" });
+await store.product({ brandId: hd2.id, flavourId: choc.id, productName: "Häagen-Dazs Belgian Chocolate", size: "100 ml", sizeMl: 100 });
+
+const found = await search(db, { q: "hagen dazs", type: "all" });
+assert.equal(found.results.brand.items[0].name, "Häagen-Dazs"); // typo + missing accent still finds it
+assert.equal(found.results.company.items[0].id, hd.id);
+const paged = await search(db, { q: "kwality", type: "company", page: 1, pageSize: 1 });
+assert.equal(paged.items.length, 1);
+assert.ok(paged.total >= 2);
+await assert.rejects(search(db, { q: "a" }), QueryError);
+
+const table = await lookupBrand(db, "Haagen Dazs");
+assert.equal(table.found, true);
+assert.equal(table.products.length, 1); // one row per flavour...
+assert.deepEqual(table.products[0].sizes.map((s) => s.ml).sort((a, b) => a - b), [100, 460]); // ...with every size under it
+assert.equal(table._meta.fromDatabase, true);
+assert.equal((await lookupBrand(db, "Nonexistent Creamery")).found, false);
+
+const indian = await listFlavours(db, { country: "india" });
+assert.ok(indian.items.some((f) => f.id === choc.id)); // via the Amul product sold in India
+assert.equal((await listFlavours(db, { base_type: "vegan" })).items.length, 1);
+const company = await getCompany(db, unilever.id);
+assert.ok(company.brands.some((b) => b.id === cornetto.id));
+await assert.rejects(getCompany(db, 999999), (e) => e.status === 404);
+const s = await stats(db);
+assert.equal(s.totals.products, 3);
 
 await handle.close();
 console.log("Database / dedup checks passed.");
