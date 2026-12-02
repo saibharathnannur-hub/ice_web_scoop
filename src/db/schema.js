@@ -1,0 +1,188 @@
+// The permanent ice cream database. Change a table here, then run `npm run db:generate` to write a new
+// migration into drizzle/ and `npm run db:migrate` to apply it (to Neon when DATABASE_URL is set, else local PGlite).
+import { sql } from "drizzle-orm";
+import {
+  pgTable, serial, integer, text, timestamp, boolean, jsonb, numeric, index, uniqueIndex, primaryKey, real,
+} from "drizzle-orm/pg-core";
+
+const timestamps = {
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+};
+
+// Trigram indexes make fuzzy search ("hagen dazs" -> Häagen-Dazs) fast; they need the pg_trgm extension,
+// which the first migration creates.
+const trgm = (name, col) => index(name).using("gin", sql`${col} gin_trgm_ops`);
+
+export const companies = pgTable(
+  "companies",
+  {
+    id: serial("id").primaryKey(),
+    name: text("name").notNull(),
+    normalizedName: text("normalized_name").notNull(),
+    country: text("country"),
+    website: text("website"),
+    parentCompany: text("parent_company"),
+    parentCompanyId: integer("parent_company_id"),
+    foundedYear: integer("founded_year"),
+    description: text("description"),
+    wikidataId: text("wikidata_id"),
+    // True when no source named an owner, so the company is just the brand standing in for itself.
+    // A later source that names the real owner moves the brand across.
+    isInferred: boolean("is_inferred").notNull().default(false),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex("companies_normalized_name_uq").on(t.normalizedName),
+    uniqueIndex("companies_wikidata_id_uq").on(t.wikidataId),
+    trgm("companies_name_trgm", t.normalizedName),
+  ]
+);
+
+export const brands = pgTable(
+  "brands",
+  {
+    id: serial("id").primaryKey(),
+    companyId: integer("company_id").references(() => companies.id, { onDelete: "set null" }),
+    name: text("name").notNull(),
+    normalizedName: text("normalized_name").notNull(),
+    website: text("website"),
+    country: text("country"),
+    wikidataId: text("wikidata_id"),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex("brands_normalized_name_uq").on(t.normalizedName),
+    uniqueIndex("brands_wikidata_id_uq").on(t.wikidataId),
+    index("brands_company_idx").on(t.companyId),
+    trgm("brands_name_trgm", t.normalizedName),
+  ]
+);
+
+export const flavours = pgTable(
+  "flavours",
+  {
+    id: serial("id").primaryKey(),
+    name: text("name").notNull(),
+    normalizedName: text("normalized_name").notNull(),
+    // dairy | vegan | gelato | sorbet | kulfi | frozen_yogurt | ice_pop | unknown
+    baseType: text("base_type").notNull().default("unknown"),
+    // The flavour family from src/news/lexicon.js ("Chocolate" for "Belgian Dark Chocolate"), when it matched.
+    family: text("family"),
+    // False when the name didn't match the lexicon: kept anyway, so nothing a source lists is thrown away.
+    verified: boolean("verified").notNull().default(false),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex("flavours_name_base_uq").on(t.normalizedName, t.baseType),
+    index("flavours_family_idx").on(t.family),
+    trgm("flavours_name_trgm", t.normalizedName),
+  ]
+);
+
+export const products = pgTable(
+  "products",
+  {
+    id: serial("id").primaryKey(),
+    brandId: integer("brand_id").notNull().references(() => brands.id, { onDelete: "cascade" }),
+    flavourId: integer("flavour_id").references(() => flavours.id, { onDelete: "set null" }),
+    productName: text("product_name").notNull(),
+    // "b:<barcode>" when there is one, else "n:<brand id>:<normalized name>:<size>". One row per real product.
+    dedupKey: text("dedup_key").notNull(),
+    format: text("format"), // tub | cone | bar | cup | stick | sandwich | pint | ...
+    size: text("size"),
+    sizeMl: real("size_ml"),
+    price: numeric("price", { precision: 12, scale: 2 }),
+    currency: text("currency"),
+    ingredients: text("ingredients"),
+    imageUrl: text("image_url"),
+    barcode: text("barcode"),
+    countries: text("countries").array(),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex("products_dedup_key_uq").on(t.dedupKey),
+    index("products_brand_idx").on(t.brandId),
+    index("products_flavour_idx").on(t.flavourId),
+    trgm("products_name_trgm", t.productName),
+  ]
+);
+
+// Other spellings that resolved to an entity, so "AMUL Ice Cream" still finds Amul after the merge.
+export const aliases = pgTable(
+  "aliases",
+  {
+    id: serial("id").primaryKey(),
+    entityType: text("entity_type").notNull(), // company | brand | flavour
+    entityId: integer("entity_id").notNull(),
+    alias: text("alias").notNull(), // the alias's normalized form
+    name: text("name").notNull(), // as the source wrote it
+  },
+  (t) => [uniqueIndex("aliases_entity_alias_uq").on(t.entityType, t.alias), index("aliases_entity_idx").on(t.entityType, t.entityId)]
+);
+
+// Where every record came from. One row per (entity, source, url); a re-fetch moves fetched_at forward.
+export const sources = pgTable(
+  "sources",
+  {
+    id: serial("id").primaryKey(),
+    entityType: text("entity_type").notNull(), // company | brand | flavour | product
+    entityId: integer("entity_id").notNull(),
+    url: text("url").notNull(),
+    sourceName: text("source_name").notNull(),
+    fetchedAt: timestamp("fetched_at", { withTimezone: true }).notNull().defaultNow(),
+    rawJson: jsonb("raw_json"),
+  },
+  (t) => [
+    uniqueIndex("sources_entity_source_url_uq").on(t.entityType, t.entityId, t.sourceName, t.url),
+    index("sources_url_idx").on(t.sourceName, t.url),
+  ]
+);
+
+export const crawlRuns = pgTable("crawl_runs", {
+  id: serial("id").primaryKey(),
+  source: text("source").notNull(),
+  startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
+  finishedAt: timestamp("finished_at", { withTimezone: true }),
+  status: text("status").notNull().default("running"), // running | ok | partial | failed
+  args: jsonb("args"),
+  itemsFound: integer("items_found").notNull().default(0),
+  itemsNew: integer("items_new").notNull().default(0),
+  itemsUpdated: integer("items_updated").notNull().default(0),
+  itemsSkipped: integer("items_skipped").notNull().default(0),
+  errors: integer("errors").notNull().default(0),
+  errorLog: jsonb("error_log"),
+});
+
+// Where each source's crawl got to, so the next run carries on instead of starting over.
+export const crawlCheckpoints = pgTable("crawl_checkpoints", {
+  source: text("source").primaryKey(),
+  cursor: jsonb("cursor"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// Every fuzzy decision the deduplicator made, so near-duplicate merges can be reviewed (and undone by hand).
+export const mergeLog = pgTable("merge_log", {
+  id: serial("id").primaryKey(),
+  entityType: text("entity_type").notNull(),
+  keptId: integer("kept_id").notNull(),
+  keptName: text("kept_name").notNull(),
+  incomingName: text("incoming_name").notNull(),
+  similarity: real("similarity"),
+  action: text("action").notNull(), // merged | flagged (similar, but kept apart)
+  crawlRunId: integer("crawl_run_id"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// Results of live lookups (Zomato ratings, news reports, brand links, scans) kept so the site reads them
+// from the database until they go stale, instead of paying for the same lookup again.
+export const fetchCache = pgTable(
+  "fetch_cache",
+  {
+    source: text("source").notNull(),
+    key: text("key").notNull(),
+    payload: jsonb("payload").notNull(),
+    fetchedAt: timestamp("fetched_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.source, t.key] })]
+);
