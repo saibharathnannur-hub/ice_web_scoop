@@ -1,5 +1,5 @@
 // Vercel serverless function for POST /api/sales.
-import { fetchCompanySales } from "../src/companySales.js";
+import { companySales } from "../src/db/live.js";
 import { createRateLimiter, clientIp } from "../src/rateLimit.js";
 
 // One search credit and one Gemini call per lookup, so keep it modest.
@@ -16,7 +16,7 @@ export default async function handler(req, res) {
   }
 
   try {
-    res.status(200).json((await fetchCompanySales(req.body?.brand)) || { figures: [] });
+    res.status(200).json((await companySales(req.body?.brand)) || { figures: [] });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Couldn't look up revenue figures." });

@@ -2,12 +2,13 @@ import "./env.js";
 import express from "express";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { scanSite, ScanError } from "./scan.js";
-import { findBrandLinks, BrandSearchError } from "./brandSearch.js";
-import { lookupZomatoOutlets } from "./zomatoLookup.js";
-import { fetchCompanySales } from "./companySales.js";
+import { ScanError } from "./scan.js";
+import { BrandSearchError } from "./brandSearch.js";
 import { ZomatoError } from "./zomato.js";
-import { buildNewsReport, NewsError } from "./news/report.js";
+import { NewsError } from "./news/report.js";
+import { scanAndStore, brandLinks, zomatoOutlets, companySales, newsReport } from "./db/live.js";
+import { handleDbRoute } from "./db/api.js";
+import { dbMode } from "./db/client.js";
 import { generateInsights, InsightsError } from "./news/insights.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -19,7 +20,7 @@ app.use(express.static(path.join(__dirname, "..", "public")));
 
 app.post("/api/scan", async (req, res) => {
   try {
-    res.json(await scanSite(req.body?.urls ?? req.body?.url, { zomatoUrls: req.body?.zomatoUrls, brand: req.body?.brand }));
+    res.json(await scanAndStore(req.body?.urls ?? req.body?.url, { zomatoUrls: req.body?.zomatoUrls, brand: req.body?.brand }));
   } catch (err) {
     const status = err instanceof ScanError ? err.status : 500;
     if (status === 500) console.error(err);
@@ -29,7 +30,7 @@ app.post("/api/scan", async (req, res) => {
 
 app.post("/api/brand", async (req, res) => {
   try {
-    res.json(await findBrandLinks(req.body?.name));
+    res.json(await brandLinks(req.body?.name, { fresh: Boolean(req.body?.fresh) }));
   } catch (err) {
     const status = err instanceof BrandSearchError ? err.status : 500;
     if (status >= 500) console.error(err);
@@ -39,7 +40,7 @@ app.post("/api/brand", async (req, res) => {
 
 app.post("/api/zomato", async (req, res) => {
   try {
-    res.json(await lookupZomatoOutlets(req.body?.urls ?? req.body?.url));
+    res.json(await zomatoOutlets(req.body?.urls ?? req.body?.url, { fresh: Boolean(req.body?.fresh) }));
   } catch (err) {
     const status = err instanceof ZomatoError ? err.status : 500;
     if (status >= 500) console.error(err);
@@ -49,7 +50,7 @@ app.post("/api/zomato", async (req, res) => {
 
 app.post("/api/sales", async (req, res) => {
   try {
-    res.json((await fetchCompanySales(req.body?.brand)) || { figures: [] });
+    res.json((await companySales(req.body?.brand)) || { figures: [] });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Couldn't look up revenue figures." });
@@ -59,7 +60,7 @@ app.post("/api/sales", async (req, res) => {
 app.post("/api/news", async (req, res) => {
   try {
     const b = req.body || {};
-    res.json(await buildNewsReport({ query: b.query, region: b.region, days: b.days, deep: b.deep, fresh: b.fresh }));
+    res.json(await newsReport({ query: b.query, region: b.region, days: b.days, deep: b.deep, fresh: b.fresh }));
   } catch (err) {
     const status = err instanceof NewsError ? err.status : 500;
     if (status >= 500) console.error(err);
@@ -77,7 +78,14 @@ app.post("/api/news-insights", async (req, res) => {
   }
 });
 
+// Database reads (the Vercel function is api/db.js; same handler).
+app.get("/api/db/:route", async (req, res) => {
+  const { status, body } = await handleDbRoute(req.params.route, req.query);
+  res.status(status).json(body);
+});
+
 app.listen(PORT, () => {
   console.log(`🍦 Ice Cream Scout running at http://localhost:${PORT}`);
   console.log(`📰 News & Trends at http://localhost:${PORT}/news.html`);
+  console.log(`🗄️  Database at http://localhost:${PORT}/database.html (${dbMode() === "neon" ? "Neon" : dbMode() === "pglite" ? "local PGlite in .data/pglite" : "off"})`);
 });

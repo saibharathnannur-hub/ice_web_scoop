@@ -131,7 +131,10 @@ export function extractFlavour(productName, { brandNames = [] } = {}) {
 
 /** dairy | vegan | gelato | sorbet | kulfi | frozen_yogurt | ice_pop | unknown, from names, tags and labels. */
 export function detectBaseType(...texts) {
-  const s = stripAccents(texts.flat().filter(Boolean).join(" ")).toLowerCase();
+  // The catch-all category "ice-creams-and-sorbets" says nothing about this product being a sorbet.
+  const s = stripAccents(texts.flat().filter(Boolean).join(" "))
+    .toLowerCase()
+    .replace(/ice[- ]creams?[- ]and[- ]sorbets?/g, "ice cream");
   if (/kulfi/.test(s)) return "kulfi";
   if (/vegan|plant[- ]based|dairy[- ]free|non[- ]dairy|lactose[- ]free.*(?:oat|soy|almond|coconut)|\boat\b|almond milk|coconut milk|soy(?:a)? milk/.test(s)) return "vegan";
   if (/sorbet|sorbetto|sherbet/.test(s)) return "sorbet";

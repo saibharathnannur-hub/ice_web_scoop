@@ -51,6 +51,7 @@ assert.equal(detectBaseType("Oatly oat frozen dessert"), "vegan");
 assert.equal(detectBaseType("Mango Sorbet"), "sorbet");
 assert.equal(detectBaseType("Kesar Pista Kulfi"), "kulfi");
 assert.equal(detectBaseType("Vanilla ice cream", "en:ice-creams"), "dairy");
+assert.equal(detectBaseType("Klondike Vanilla", "en:ice-creams-and-sorbets"), "dairy"); // the catch-all category is not a sorbet
 assert.equal(detectFormat("Cornetto Double Chocolate Cone"), "cone");
 assert.equal(detectFormat("Vanilla 700ml"), "tub");
 assert.equal(parseSizeMl("4 x 100 ml"), 400);

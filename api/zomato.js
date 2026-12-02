@@ -1,5 +1,5 @@
 // Vercel serverless function for POST /api/zomato.
-import { lookupZomatoOutlets } from "../src/zomatoLookup.js";
+import { zomatoOutlets } from "../src/db/live.js";
 import { ZomatoError } from "../src/zomato.js";
 import { createRateLimiter, clientIp } from "../src/rateLimit.js";
 
@@ -20,7 +20,7 @@ export default async function handler(req, res) {
   }
 
   try {
-    res.status(200).json(await lookupZomatoOutlets(req.body?.urls ?? req.body?.url));
+    res.status(200).json(await zomatoOutlets(req.body?.urls ?? req.body?.url, { fresh: Boolean(req.body?.fresh) }));
   } catch (err) {
     const status = err instanceof ZomatoError ? err.status : 500;
     if (status >= 500) console.error(err);
