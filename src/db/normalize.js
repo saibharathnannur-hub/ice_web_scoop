@@ -199,18 +199,48 @@ export function nameSimilarity(a, b) {
 /**
  * How the deduplicator treats two normalized keys: "merge" (same entity, a spelling variant),
  * "flag" (suspiciously close: logged for a human, kept apart) or null (unrelated).
- * A merge allows 1 edit in names of 5-9 letters and 2 from 10 letters on ("baskinrobin" -> "baskinrobbins").
+ * Merges need isSpellingVariant (below); anything else at least FLAG_AT similar, or one name inside the other, is flagged.
  */
 export const FLAG_AT = 0.7;
-const allowedEdits = (length) => (length >= 10 ? 2 : 1);
 export const MIN_FUZZY_KEY = 5; // "nic" vs "nice" is too short to judge by letters alone
+
+/**
+ * Whether two keys are spelling variants of one name. Short names differ by one letter all the time while
+ * being different businesses ("dreyers" / "breyers", "cream" / "creak"), so:
+ *   under 10 letters: only a trailing "s" (possessive / plural: "friendlys" / "friendly")
+ *   10+ letters:      up to 2 edits ("baskinrobin" / "baskinrobbins"), never in the first letter
+ */
+function isSpellingVariant(a, b) {
+  const longer = Math.max(a.length, b.length);
+  if (longer < 10) return a === b + "s" || b === a + "s";
+  return a[0] === b[0] && editDistance(a, b) <= 2;
+}
 
 export function fuzzyVerdict(a, b, { flagContained = true } = {}) {
   if (a.length < MIN_FUZZY_KEY || b.length < MIN_FUZZY_KEY) return { verdict: null, similarity: 0 };
   const similarity = nameSimilarity(a, b);
-  if (editDistance(a, b) <= allowedEdits(Math.max(a.length, b.length))) return { verdict: "merge", similarity };
+  if (isSpellingVariant(a, b)) return { verdict: "merge", similarity };
   // "kwality" vs "kwalitywalls": one name inside the other is worth a look, never an automatic merge.
   // (Not for flavours: "Chocolate" inside "Chocolate Mousse" is two flavours, not a likely duplicate.)
   if (similarity >= FLAG_AT || (flagContained && (a.startsWith(b) || b.startsWith(a)))) return { verdict: "flag", similarity };
   return { verdict: null, similarity };
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Countries
+// ---------------------------------------------------------------------------------------------------------
+
+const COUNTRY_ALIASES = {
+  us: "United States", usa: "United States", "united states of america": "United States", america: "United States",
+  uk: "United Kingdom", "great britain": "United Kingdom", britain: "United Kingdom", england: "United Kingdom",
+  scotland: "United Kingdom", wales: "United Kingdom", uae: "United Arab Emirates", "republic of ireland": "Ireland",
+  "people's republic of china": "China", prc: "China", "south korea": "South Korea", "republic of korea": "South Korea",
+  "kingdom of the netherlands": "Netherlands", holland: "Netherlands", "russian federation": "Russia",
+};
+
+/** One spelling per country across sources: "US", "USA", "United States of America" -> "United States". */
+export function normalizeCountry(name) {
+  const clean = String(name ?? "").replace(/\[\d+\]/g, "").replace(/\s+/g, " ").trim();
+  if (!clean) return null;
+  return COUNTRY_ALIASES[clean.toLowerCase()] || clean.replace(/\b\w/g, (c) => c.toUpperCase());
 }

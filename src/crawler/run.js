@@ -9,27 +9,40 @@
 //   }
 // ctx: { checkpoint, saveCheckpoint(cursor), emit(record) -> Promise<boolean keepGoing>, log(msg), progress(msg),
 //        db, store, staleDays, limit }
-// A record: { sourceName, url, raw?, company?, brand?, brands?[], product?, flavour? } (see ingest below).
+// A record: { sourceName, url, raw?, owner?, company?, brand?, brands?[], product?, flavour? } (see ingest below).
+//   owner:   the parent of `company` (or, with no company, the brand's owner), e.g. Unilever for Kwality Wall's
 import { Store, startRun, finishRun, getCheckpoint, saveCheckpoint } from "../db/store.js";
 
-/** Writes one record. Returns the ids it touched. */
+/**
+ * Writes one record. Returns the ids it touched.
+ * Source rows (which also mark the record as fetched, for --stale-days) are written last, so a record that
+ * fails halfway is retried by the next run instead of being skipped as fresh.
+ */
 export async function ingest(store, rec) {
-  const src = { url: rec.url, sourceName: rec.sourceName };
+  const sources = [];
+  const cite = (type, id, raw = null) => id && sources.push([type, id, raw]);
+
+  let ownerId = null;
+  if (rec.owner?.name) {
+    ownerId = (await store.company(rec.owner))?.id ?? null;
+    cite("company", ownerId);
+  }
   let companyId = null;
   if (rec.company?.name) {
-    companyId = (await store.company(rec.company))?.id ?? null;
-    await store.source("company", companyId, { ...src, raw: rec.product ? null : rec.raw });
+    const parent = ownerId ? { parentCompanyId: ownerId, parentCompany: rec.owner.name } : {};
+    companyId = (await store.company({ ...rec.company, ...parent }))?.id ?? null;
+    cite("company", companyId, rec.product ? null : rec.raw);
   }
 
   const brandIds = [];
   for (const brand of [rec.brand, ...(rec.brands || [])].filter((b) => b?.name)) {
     // No source named an owner: the brand stands in for its own company until one does (is_inferred).
-    const ownerId =
-      companyId ?? (await store.company({ name: brand.name, country: brand.country, inferred: true }))?.id ?? null;
-    const b = await store.brand({ ...brand, companyId: ownerId });
+    const brandOwnerId =
+      companyId ?? ownerId ?? (await store.company({ name: brand.name, country: brand.country, inferred: true }))?.id ?? null;
+    const b = await store.brand({ ...brand, companyId: brandOwnerId });
     if (!b) continue;
     brandIds.push(b.id);
-    await store.source("brand", b.id, src);
+    cite("brand", b.id, rec.company || rec.product ? null : rec.raw);
   }
 
   let productId = null;
@@ -37,11 +50,13 @@ export async function ingest(store, rec) {
   if (rec.product && brandIds.length) {
     if (rec.flavour) {
       flavourId = (await store.flavour(rec.flavour))?.id ?? null;
-      await store.source("flavour", flavourId, src);
+      cite("flavour", flavourId);
     }
     productId = (await store.product({ ...rec.product, brandId: brandIds[0], flavourId })).id;
-    await store.source("product", productId, { ...src, raw: rec.raw ?? null });
+    cite("product", productId, rec.raw ?? null);
   }
+
+  for (const [type, id, raw] of sources) await store.source(type, id, { url: rec.url, sourceName: rec.sourceName, raw });
   return { companyId, brandIds, flavourId, productId };
 }
 

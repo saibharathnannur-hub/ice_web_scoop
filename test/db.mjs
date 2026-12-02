@@ -31,6 +31,11 @@ assert.equal(fuzzyVerdict("baskinrobbins", "baskinrobin").verdict, "merge");
 assert.equal(fuzzyVerdict("kwality", "kwalitywalls").verdict, "flag"); // one inside the other: a human decides
 assert.equal(fuzzyVerdict("dairyday", "dairydelight").verdict, null);
 assert.equal(fuzzyVerdict("hoco", "hocco").verdict, null); // too short to judge by spelling
+// Real false merges seen in the first crawl: short names one letter apart are different businesses.
+assert.equal(fuzzyVerdict("dreyers", "breyers").verdict, "flag");
+assert.notEqual(fuzzyVerdict("cream", "creak").verdict, "merge");
+assert.equal(fuzzyVerdict("friendlys", "friendly").verdict, "merge"); // possessive / plural
+assert.equal(fuzzyVerdict("brightonicecream", "frightonicecream").verdict, "flag"); // first letter differs
 
 assert.equal(normalizeFlavourName("Cookies 'n' Cream"), normalizeFlavourName("cookies & cream flavour"));
 assert.equal(normalizeFlavourName("Choc Chip"), normalizeFlavourName("Chocolate chip"));

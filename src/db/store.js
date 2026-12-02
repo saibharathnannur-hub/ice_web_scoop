@@ -119,6 +119,7 @@ export class Store {
               country = COALESCE(country, ${c.country ?? null}),
               website = COALESCE(website, ${c.website ?? null}),
               parent_company = COALESCE(parent_company, ${c.parentCompany ?? null}),
+              parent_company_id = COALESCE(parent_company_id, ${c.parentCompanyId ?? null}::int),
               founded_year = COALESCE(founded_year, ${c.foundedYear ?? null}),
               description = COALESCE(description, ${clip(c.description, 1000)}),
               wikidata_id = COALESCE(wikidata_id, ${c.wikidataId ?? null}),
@@ -133,8 +134,8 @@ export class Store {
 
     const row = first(
       await this.db.execute(
-        sql`INSERT INTO companies (name, normalized_name, country, website, parent_company, founded_year, description, wikidata_id, is_inferred)
-            VALUES (${name}, ${key}, ${c.country ?? null}, ${c.website ?? null}, ${c.parentCompany ?? null},
+        sql`INSERT INTO companies (name, normalized_name, country, website, parent_company, parent_company_id, founded_year, description, wikidata_id, is_inferred)
+            VALUES (${name}, ${key}, ${c.country ?? null}, ${c.website ?? null}, ${c.parentCompany ?? null}, ${c.parentCompanyId ?? null}::int,
                     ${c.foundedYear ?? null}, ${clip(c.description, 1000)}, ${c.wikidataId ?? null}, ${inferred})
             ON CONFLICT (normalized_name) DO UPDATE SET updated_at = now()
             RETURNING id, (xmax = 0) AS inserted`
