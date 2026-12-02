@@ -1,0 +1,2 @@
+# Migrations are hashed by content: keep them byte-identical on Windows and in CI.
+drizzle/** text eol=lf

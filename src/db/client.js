@@ -42,7 +42,8 @@ export async function openDb({ mode = dbMode(), dataDir, memory = false } = {}) 
       fs.mkdirSync(dir, { recursive: true });
       release = takeLock(dir);
     }
-    const client = new PGlite(dir, { extensions: { pg_trgm } });
+    const options = { extensions: { pg_trgm } };
+    const client = dir ? new PGlite(dir, options) : new PGlite(options);
     await client.waitReady;
     return {
       db: drizzle(client),

@@ -1,0 +1,143 @@
+// Normalization + deduplication checks, against a throwaway in-memory Postgres (PGlite) with the real migrations.
+//   node test/db.mjs
+import assert from "node:assert/strict";
+import { sql } from "drizzle-orm";
+import { openDb, rowsOf } from "../src/db/client.js";
+import { migrateDb } from "../src/db/migrate.js";
+import { Store, cacheGet, cachePut, saveCheckpoint, getCheckpoint } from "../src/db/store.js";
+import {
+  normalizeEntityName, normalizeFlavourName, extractFlavour, detectBaseType, detectFormat, parseSizeMl, tidyName,
+  fuzzyVerdict,
+} from "../src/db/normalize.js";
+
+// --- pure normalization -------------------------------------------------------------------------------
+const same = (...names) => {
+  const keys = names.map(normalizeEntityName);
+  assert.ok(keys.every((k) => k === keys[0]), `expected one key for ${names.join(" / ")}, got ${keys.join(" / ")}`);
+};
+same("Amul", "AMUL Ice Cream", "Amul Pvt. Ltd.", "amul ice-creams", "Amul Private Limited");
+same("Kwality Wall's", "Kwality Walls", "KWALITY WALLS");
+same("Häagen-Dazs", "Haagen Dazs", "HaagenDazs", "Häagen-Dazs Inc.");
+same("Ben & Jerry's", "Ben and Jerrys");
+same("Baskin Robbins", "Baskin-Robbins India", "The Baskin Robbins");
+assert.notEqual(normalizeEntityName("Dairy Day"), normalizeEntityName("Day")); // generic words only leave the end
+assert.notEqual(normalizeEntityName("Hindustan Unilever"), normalizeEntityName("Unilever"));
+assert.equal(normalizeEntityName("Ice Cream"), ""); // names nothing
+assert.equal(normalizeEntityName("Foods Ltd"), "");
+assert.equal(tidyName("AMUL ICE CREAM®"), "Amul Ice Cream");
+
+assert.equal(fuzzyVerdict("kwalitywalls", "kwalitywall").verdict, "merge");
+assert.equal(fuzzyVerdict("baskinrobbins", "baskinrobin").verdict, "merge");
+assert.equal(fuzzyVerdict("kwality", "kwalitywalls").verdict, "flag"); // one inside the other: a human decides
+assert.equal(fuzzyVerdict("dairyday", "dairydelight").verdict, null);
+assert.equal(fuzzyVerdict("hoco", "hocco").verdict, null); // too short to judge by spelling
+
+assert.equal(normalizeFlavourName("Cookies 'n' Cream"), normalizeFlavourName("cookies & cream flavour"));
+assert.equal(normalizeFlavourName("Choc Chip"), normalizeFlavourName("Chocolate chip"));
+
+const f1 = extractFlavour("Amul Belgian Chocolate Ice Cream 500ml Tub", { brandNames: ["Amul"] });
+assert.deepEqual([f1.name, f1.family, f1.verified], ["Belgian Chocolate", "Chocolate", true]);
+const f2 = extractFlavour("Havmor Rajbhog Ice Cream 1L", { brandNames: ["Havmor"] });
+assert.deepEqual([f2.name, f2.verified], ["Rajbhog", false]); // not in the lexicon: kept, flagged unverified
+assert.equal(extractFlavour("Cookie Dough Vanilla Ice Cream with Chunks of Chocolate Chip Cookie Dough").name, "Cookie Dough Vanilla");
+assert.equal(extractFlavour("Kwality Walls Ice Cream 700 ml", { brandNames: ["Kwality Wall's"] }), null);
+
+assert.equal(detectBaseType("Oatly oat frozen dessert"), "vegan");
+assert.equal(detectBaseType("Mango Sorbet"), "sorbet");
+assert.equal(detectBaseType("Kesar Pista Kulfi"), "kulfi");
+assert.equal(detectBaseType("Vanilla ice cream", "en:ice-creams"), "dairy");
+assert.equal(detectFormat("Cornetto Double Chocolate Cone"), "cone");
+assert.equal(detectFormat("Vanilla 700ml"), "tub");
+assert.equal(parseSizeMl("4 x 100 ml"), 400);
+assert.equal(parseSizeMl("1 L"), 1000);
+assert.equal(parseSizeMl("16 fl oz"), 473);
+assert.equal(parseSizeMl("367 g"), null);
+
+// --- deduplication in the database --------------------------------------------------------------------
+const handle = await openDb({ mode: "pglite", memory: true });
+await migrateDb(handle);
+const { db } = handle;
+const store = new Store(db, { runId: null });
+const count = async (table) => Number(rowsOf(await db.execute(sql.raw(`SELECT count(*)::int AS n FROM ${table}`)))[0].n);
+
+const amul = await store.company({ name: "Amul", country: "India", inferred: true });
+assert.equal(amul.created, true);
+const amul2 = await store.company({ name: "AMUL Ice Cream", website: "https://amul.com/" });
+assert.deepEqual(amul2, { id: amul.id, created: false });
+const amul3 = await store.company({ name: "Amul Pvt. Ltd." });
+assert.equal(amul3.id, amul.id);
+assert.equal(await count("companies"), 1);
+const amulRow = rowsOf(await db.execute(sql`SELECT * FROM companies WHERE id = ${amul.id}`))[0];
+assert.equal(amulRow.website, "https://amul.com/"); // blanks filled from the later record
+assert.equal(amulRow.is_inferred, false); // a record that names the company for real upgrades the guess
+
+// A one-letter misspelling merges, is remembered as an alias, and is logged.
+const kw = await store.company({ name: "Kwality Wall's", country: "India" });
+const kwTypo = await store.company({ name: "Kwality Wall", country: "India" });
+assert.equal(kwTypo.id, kw.id);
+const merges = rowsOf(await db.execute(sql`SELECT * FROM merge_log ORDER BY id`));
+assert.equal(merges.length, 1);
+assert.equal(merges[0].action, "merged");
+assert.equal((await store.company({ name: "kwality wall" })).id, kw.id); // via the alias now, no new log row
+assert.equal(rowsOf(await db.execute(sql`SELECT count(*)::int AS n FROM merge_log`))[0].n, 1);
+
+// Close but different: kept apart, flagged for review.
+const kwality = await store.company({ name: "Kwality", country: "India" });
+assert.notEqual(kwality.id, kw.id);
+assert.equal(rowsOf(await db.execute(sql`SELECT action FROM merge_log ORDER BY id DESC LIMIT 1`))[0].action, "flagged");
+
+// Same spelling-distance, different country: not merged.
+const other = await store.company({ name: "Kwality Wals", country: "Kenya" });
+assert.notEqual(other.id, kw.id);
+
+// Wikidata id beats the name.
+const hd = await store.company({ name: "Häagen-Dazs", wikidataId: "Q1500567" });
+assert.equal((await store.company({ name: "Haagen Dazs Shoppe Company", wikidataId: "Q1500567" })).id, hd.id);
+
+// A brand moves from an inferred owner to a real one, and the orphaned guess is pruned.
+const inferred = await store.company({ name: "Cornetto", inferred: true });
+const cornetto = await store.brand({ name: "Cornetto", companyId: inferred.id });
+const unilever = await store.company({ name: "Unilever", wikidataId: "Q157062" });
+await store.brand({ name: "CORNETTO", companyId: unilever.id });
+assert.equal(rowsOf(await db.execute(sql`SELECT company_id FROM brands WHERE id = ${cornetto.id}`))[0].company_id, unilever.id);
+// ...but a guess never replaces a real owner.
+const guess = await store.company({ name: "Some Guess", inferred: true });
+await store.brand({ name: "Cornetto", companyId: guess.id });
+assert.equal(rowsOf(await db.execute(sql`SELECT company_id FROM brands WHERE id = ${cornetto.id}`))[0].company_id, unilever.id);
+assert.equal(await store.pruneOrphanInferredCompanies(), 2); // "Cornetto" and "Some Guess"
+
+// Flavours: unique per base type; unverified names are kept.
+const choc = await store.flavour({ name: "Chocolate", baseType: "dairy", family: "Chocolate", verified: true });
+assert.equal((await store.flavour({ name: "chocolate flavour", baseType: "dairy" })).id, choc.id);
+assert.notEqual((await store.flavour({ name: "Chocolate", baseType: "vegan" })).id, choc.id);
+const rajbhog = await store.flavour({ name: "Rajbhog", baseType: "dairy", verified: false });
+assert.equal(rowsOf(await db.execute(sql`SELECT verified FROM flavours WHERE id = ${rajbhog.id}`))[0].verified, false);
+
+// Products: barcode is the identity; a re-crawl updates instead of duplicating.
+const brand = await store.brand({ name: "Amul", companyId: amul.id });
+const p1 = await store.product({ brandId: brand.id, flavourId: choc.id, productName: "Amul Chocolate 1L", barcode: "8901262010017", size: "1 L" });
+const p2 = await store.product({ brandId: brand.id, productName: "Amul Chocolate Ice Cream 1 L", barcode: "8901262010017", price: 250, currency: "INR", countries: ["india"] });
+assert.equal(p2.id, p1.id);
+assert.equal(p2.created, false);
+const prod = rowsOf(await db.execute(sql`SELECT * FROM products WHERE id = ${p1.id}`))[0];
+assert.equal(prod.flavour_id, choc.id); // kept: the second record had no flavour
+assert.equal(Number(prod.price), 250);
+assert.deepEqual(prod.countries, ["india"]);
+
+// Sources: one row per (entity, source, url); freshness drives skipping.
+await store.source("product", p1.id, { url: "https://world.openfoodfacts.org/product/8901262010017", sourceName: "openfoodfacts", raw: { a: 1 } });
+await store.source("product", p1.id, { url: "https://world.openfoodfacts.org/product/8901262010017", sourceName: "openfoodfacts" });
+assert.equal(await count("sources"), 1);
+const fresh = await store.freshUrls("openfoodfacts", ["https://world.openfoodfacts.org/product/8901262010017", "https://x/1"], 7);
+assert.deepEqual([...fresh], ["https://world.openfoodfacts.org/product/8901262010017"]);
+
+// Checkpoints and the lookup cache.
+await saveCheckpoint(db, "openfoodfacts", { page: 3 });
+await saveCheckpoint(db, "openfoodfacts", { page: 4 });
+assert.deepEqual(await getCheckpoint(db, "openfoodfacts"), { page: 4 });
+await cachePut(db, "zomato", "k", { rating: 4.2 });
+assert.deepEqual((await cacheGet(db, "zomato", "k", 60_000)).payload, { rating: 4.2 });
+assert.equal(await cacheGet(db, "zomato", "missing", 60_000), null);
+
+await handle.close();
+console.log("Database / dedup checks passed.");
