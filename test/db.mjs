@@ -57,6 +57,9 @@ for (const [name, family] of [["Vanille", "Vanilla"], ["Chocolat", "Chocolate"],
 assert.equal(flavourFamily("Moose Tracks"), null); // still kept, unverified, by extractFlavour
 // Second round, from the Neon report's unverified list.
 assert.equal(flavourFamily("Pomme"), "Apple");
+assert.equal(flavourFamily("Schokoladen"), "Chocolate");
+assert.equal(flavourFamily("Sorbetto Ai Limoni Di Sicilia"), "Orange / Citrus");
+assert.equal(flavourFamily("Schokow"), "Chocolate");
 assert.equal(flavourFamily("Marron"), "Chestnut");
 assert.equal(flavourFamily("Sabor Nata"), "Cream / Fior di Latte");
 assert.equal(flavourFamily("Furst-Puckler-Art"), "Neapolitan");
