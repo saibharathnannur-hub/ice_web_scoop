@@ -102,6 +102,9 @@ export async function* lines(response) {
   const rl = readline.createInterface({ input: body, crlfDelay: Infinity });
   try {
     for await (const line of rl) yield line;
+  } catch (err) {
+    err.downloadFailed = true; // the connection dropped, as opposed to an error while saving a row
+    throw err;
   } finally {
     rl.close();
     body.destroy();
@@ -109,42 +112,64 @@ export async function* lines(response) {
 }
 
 async function fullPass(ctx, cursor) {
-  const controller = new AbortController();
-  const res = await politeStream(EXPORT_URL, { signal: controller.signal });
-  const exportDate = res.headers.get("last-modified");
-  let rowsDone = cursor.exportDate === exportDate ? cursor.rowsDone || 0 : 0;
-  if (cursor.exportDate && cursor.exportDate !== exportDate) ctx.log(`A newer export (${exportDate}) replaced the one being read: starting it from the top.`);
-  else if (rowsDone) ctx.log(`Resuming the export at row ${rowsDone.toLocaleString()}.`);
-
-  let header = null;
-  let row = 0;
+  const reconnects = 3;
+  const reconnectDelayMs = Number(process.env.OFF_RECONNECT_DELAY_MS ?? 30000); // the tests set 0
+  let exportDate = null;
+  let rowsDone = 0;
   let stopped = false;
-  try {
-    for await (const line of lines(res)) {
-      if (!header) {
-        header = line.split("\t");
-        continue;
-      }
-      row++;
-      if (row <= rowsDone) continue;
-      if (row % CHECKPOINT_EVERY_ROWS === 0) {
-        await ctx.saveCheckpoint({ mode: "full", exportDate, rowsDone: row - 1 });
-        ctx.progress(`row ${row.toLocaleString()}`);
-      }
-      // Cheap test before splitting 200 columns.
-      if (!line.includes("ice-cream") && !line.includes("sorbet") && !line.includes("frozen-yogurt") && !line.includes("kulfi")) continue;
-      const cols = line.split("\t");
-      const p = Object.fromEntries(header.map((h, i) => [h, cols[i]]));
-      if (!isIceCream(p.categories_tags)) continue;
-      const keepGoing = await ctx.emit(recordFromProduct(p));
-      if (!keepGoing) {
-        stopped = true;
-        await ctx.saveCheckpoint({ mode: "full", exportDate, rowsDone: row });
-        break;
-      }
+  // The export is one multi-gigabyte gzip, which can't be resumed mid-file. When the connection drops,
+  // download it again and skip the rows already read, instead of losing the whole batch.
+  for (let attempt = 0; ; attempt++) {
+    const controller = new AbortController();
+    const res = await politeStream(EXPORT_URL, { signal: controller.signal });
+    const date = res.headers.get("last-modified");
+    if (attempt === 0) {
+      rowsDone = cursor.exportDate === date ? cursor.rowsDone || 0 : 0;
+      if (cursor.exportDate && cursor.exportDate !== date) ctx.log(`A newer export (${date}) replaced the one being read: starting it from the top.`);
+      else if (rowsDone) ctx.log(`Resuming the export at row ${rowsDone.toLocaleString()}.`);
+    } else if (date !== exportDate) {
+      // Published a new export between attempts: stop; the next run starts it from the top.
+      controller.abort();
+      throw new Error(`The export changed while reconnecting (${date}); the next run starts the new one.`);
     }
-  } finally {
-    controller.abort();
+    exportDate = date;
+
+    let header = null;
+    let row = 0;
+    try {
+      for await (const line of lines(res)) {
+        if (!header) {
+          header = line.split("\t");
+          continue;
+        }
+        row++;
+        if (row <= rowsDone) continue;
+        rowsDone = row - 1;
+        if (row % CHECKPOINT_EVERY_ROWS === 0) {
+          await ctx.saveCheckpoint({ mode: "full", exportDate, rowsDone });
+          ctx.progress(`row ${row.toLocaleString()}`);
+        }
+        // Cheap test before splitting 200 columns.
+        if (!line.includes("ice-cream") && !line.includes("sorbet") && !line.includes("frozen-yogurt") && !line.includes("kulfi")) continue;
+        const cols = line.split("\t");
+        const p = Object.fromEntries(header.map((h, i) => [h, cols[i]]));
+        if (!isIceCream(p.categories_tags)) continue;
+        const keepGoing = await ctx.emit(recordFromProduct(p));
+        rowsDone = row;
+        if (!keepGoing) {
+          stopped = true;
+          await ctx.saveCheckpoint({ mode: "full", exportDate, rowsDone: row });
+          break;
+        }
+      }
+      break; // read to the end, or stopped at the limit
+    } catch (err) {
+      if (!err?.downloadFailed || attempt >= reconnects) throw err;
+      ctx.log(`Download dropped at row ${row.toLocaleString()} (${err.cause?.code || err.message}); reconnecting in ${Math.round(reconnectDelayMs / 1000)}s and skipping the rows already read.`);
+      await new Promise((resolve) => setTimeout(resolve, reconnectDelayMs));
+    } finally {
+      controller.abort();
+    }
   }
   if (!stopped) {
     // Whole export read: from now on only daily deltas newer than this export are needed.

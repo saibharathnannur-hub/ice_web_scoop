@@ -174,6 +174,46 @@ const runs = await q(sql`SELECT status FROM crawl_runs ORDER BY id`);
 assert.deepEqual(runs.map((x) => x.status), ["ok", "ok", "ok", "ok"]);
 await handle.close();
 
+// A dropped export download (ECONNRESET on Neon night 1) reconnects and skips the rows already read,
+// instead of failing the batch.
+{
+  process.env.OFF_RECONNECT_DELAY_MS = "0";
+  const fresh = await openDb({ mode: "pglite", memory: true });
+  await migrateDb(fresh);
+  let downloads = 0;
+  const exportUrl = "https://static.openfoodfacts.org/data/en.openfoodfacts.org.products.csv.gz";
+  const headers = { "last-modified": "Tue, 01 Dec 2026 10:00:00 GMT" };
+  const keep = routes.get(exportUrl);
+  route(exportUrl, () => {
+    downloads++;
+    if (downloads > 1) return new Response(exportGz, { headers });
+    // First attempt: the header and some rows arrive, then the connection resets.
+    const plain = [COLS.join("\t"), ...exportRows.map(row)].join("\n") + "\n";
+    const partial = zlib.gzipSync(Buffer.from(plain.split("\n").slice(0, 3).join("\n") + "\n"), { finishFlush: zlib.constants.Z_SYNC_FLUSH });
+    const reset = Object.assign(new TypeError("terminated"), { cause: Object.assign(new Error("read ECONNRESET"), { code: "ECONNRESET" }) });
+    const body = new ReadableStream({
+      start(c) {
+        c.enqueue(partial.subarray(0, partial.length - 8)); // drop the gzip trailer: the file is cut off
+      },
+      pull(c) {
+        c.error(reset);
+      },
+    });
+    return new Response(body, { headers });
+  });
+  const logs = [];
+  const run = await runAdapter(fresh.db, openfoodfacts, { limit: 100, log: (m) => logs.push(m) });
+  assert.equal(run.status, "ok", logs.join(" | "));
+  assert.equal(downloads, 2);
+  assert.ok(logs.some((m) => m.includes("reconnecting")));
+  // Every product once: the rows read before the drop were not ingested twice.
+  assert.equal(run.found, 4);
+  assert.equal(rowsOf(await fresh.db.execute(sql`SELECT count(*)::int n FROM products`))[0].n, 4);
+  route(exportUrl, keep);
+  delete process.env.OFF_RECONNECT_DELAY_MS;
+  await fresh.close();
+}
+
 // --- Wikidata ------------------------------------------------------------------------------------------
 const lit = (value) => ({ type: "literal", value });
 const wd = recordsFromBindings([
