@@ -93,6 +93,7 @@ const NOT_FLAVOUR = [
   // Range and pack names seen in the Neon crawl that were being saved as flavours ("Snack Size", "Quality", "Bio").
   "snack size", "fun size", "premium quality", "quality", "artisan(?:al)?", "bio", "classics?", "sammies", "treats?",
   "petits?", "maxi", "stecchi(?:ni)?", "coni", "vaschetta", "barattolo",
+  "eiscreme", "speiseeis", "artisanale?", "artigianale", "artesanal", "mix", "b[uû]ches? glac[ée]es?",
 ];
 
 // Flavour words in the languages Open Food Facts is mostly written in (French, German, Italian, Spanish, Dutch,
@@ -129,7 +130,11 @@ const PRODUCT_FLAVOURS = [
   ["Banana", ["bananes?", "banane"]],
   ["Pineapple", ["ananas"]],
   ["Berries (mixed)", ["fruits rouges", "frutti di bosco", "waldfr(?:u|ue)chte?", "fruits des bois", "frutos rojos"]],
-  ["Neapolitan", ["napolitaine", "neapolitan(?:o)?", "napolitano", "fuerst puckler"]],
+  ["Neapolitan", ["napolitaine", "neapolitan(?:o)?", "napolitano", "fuerst puckler", "furst[- ]puckler"]],
+  ["Apple", ["pommes?", "mela", "apfel", "manzana", "appel", "apple"]],
+  ["Melon", ["melons?", "melone", "melon"]],
+  ["Chestnut", ["marrons?(?: glaces?)?", "castagn[ae]", "marrone", "kastanien?", "chestnut"]],
+  ["Cream / Fior di Latte", ["nata", "panna", "fior di latte", "creme fraiche", "sahne"]],
 ].map(([family, pats]) => [family, new RegExp(`\\b(?:${pats.join("|")})\\b`, "u")]);
 const COMPOUND_FLAVOURS = 3; // the first entries name two things ("caramel beurre salé"): checked before any single word
 
