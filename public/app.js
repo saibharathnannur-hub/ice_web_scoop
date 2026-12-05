@@ -151,9 +151,12 @@ function render(data) {
   resultsEl.hidden = false;
   renderComparison(data.comparison);
 
-  // Revenue is looked up separately so it can never hold up or break the table.
+  // Revenue is looked up separately so it can never hold up or break the table. A brand shown from the
+  // database only gets figures already stored: opening it must not spend search credits or Gemini calls
+  // ("Refresh live" fetches them).
   if (data.brand) {
-    postJson("/api/sales", { brand: data.brand }).then(renderSales, () => {});
+    const cachedOnly = Boolean(data._meta?.fromDatabase);
+    postJson("/api/sales", { brand: data.brand, cachedOnly }).then(renderSales, () => {});
   }
 }
 

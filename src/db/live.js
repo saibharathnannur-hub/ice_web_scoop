@@ -32,8 +32,11 @@ async function dbOrNull() {
   }
 }
 
-/** Runs `fetchLive` unless a fresh stored copy exists; stores what it fetched. Adds `_cache` to the result. */
-export async function cached(source, key, fetchLive, { fresh = false, maxAgeMs = MAX_AGE[source] } = {}) {
+/**
+ * Runs `fetchLive` unless a fresh stored copy exists; stores what it fetched. Adds `_cache` to the result.
+ * `cachedOnly`: never fetch live (no search credits, no Gemini); null when nothing is stored.
+ */
+export async function cached(source, key, fetchLive, { fresh = false, cachedOnly = false, maxAgeMs = MAX_AGE[source] } = {}) {
   const db = await dbOrNull();
   if (db && !fresh) {
     try {
@@ -43,6 +46,7 @@ export async function cached(source, key, fetchLive, { fresh = false, maxAgeMs =
       warn(`reading ${source} cache`, err);
     }
   }
+  if (cachedOnly) return null;
   const result = await fetchLive();
   if (db && result) {
     try {

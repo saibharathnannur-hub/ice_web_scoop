@@ -16,7 +16,9 @@ export default async function handler(req, res) {
   }
 
   try {
-    res.status(200).json((await companySales(req.body?.brand)) || { figures: [] });
+    // cachedOnly: the page asks this for brands shown from the database, which must not spend search credits.
+    const opts = { cachedOnly: req.body?.cachedOnly === true };
+    res.status(200).json((await companySales(req.body?.brand, opts)) || { figures: [] });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Couldn't look up revenue figures." });

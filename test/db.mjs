@@ -243,5 +243,18 @@ assert.equal(s.totals.products, 3);
   assert.equal(await reverifyFlavours(db), 0); // a second run has nothing left to do
 }
 
+// cachedOnly never runs the live lookup: a brand shown from the database must not spend Tavily / Gemini calls.
+{
+  process.env.DATABASE_URL = ""; // this check must never reach a real database
+  process.env.DB_DISABLED = "1";
+  const { cached } = await import("../src/db/live.js");
+  let live = 0;
+  const fetchLive = async () => (live++, { figures: [1] });
+  assert.equal(await cached("sales", "klondike", fetchLive, { cachedOnly: true }), null);
+  assert.equal(live, 0);
+  assert.deepEqual((await cached("sales", "klondike", fetchLive)).figures, [1]); // without it, the live lookup runs
+  assert.equal(live, 1);
+}
+
 await handle.close();
 console.log("Database / dedup checks passed.");

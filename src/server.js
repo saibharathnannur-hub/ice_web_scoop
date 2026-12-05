@@ -50,7 +50,7 @@ app.post("/api/zomato", async (req, res) => {
 
 app.post("/api/sales", async (req, res) => {
   try {
-    res.json((await companySales(req.body?.brand)) || { figures: [] });
+    res.json((await companySales(req.body?.brand, { cachedOnly: req.body?.cachedOnly === true })) || { figures: [] });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Couldn't look up revenue figures." });
