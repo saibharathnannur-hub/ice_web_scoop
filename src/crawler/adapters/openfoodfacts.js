@@ -73,7 +73,7 @@ export function recordFromProduct(p) {
     product: {
       productName,
       barcode: code,
-      size: p.quantity ? String(p.quantity).trim() : null,
+      size: p.quantity ? String(p.quantity).trim().replace(/[\s,;:.]+$/, "") || null : null, // "118 ml," -> "118 ml"
       sizeMl: parseSizeMl(p.quantity),
       format: detectFormat(productName, categories, list(p.packaging_tags)),
       ingredients: p.ingredients_text ? String(p.ingredients_text).replace(/\s+/g, " ").trim() : null,

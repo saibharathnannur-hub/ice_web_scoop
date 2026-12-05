@@ -90,6 +90,8 @@ const NOT_FLAVOUR = [
   "all natural", "reduced fat", "fat free", "non ?fat", "nonfat", "low ?fat", "no sugar added", "sugar free",
   "no added sugar", "lactose free", "gluten free", "organic", "flavou?r(?:ed|s)?", "greek(?: style)?", "light",
   "keto", "high protein", "protein", "recipe", "limited edition", "frozen", "dairy dessert", "artificially", "yog(?:h)?urt",
+  // Range and pack names seen in the Neon crawl that were being saved as flavours ("Snack Size", "Quality", "Bio").
+  "snack size", "fun size", "premium quality", "quality", "artisan(?:al)?", "bio", "classics?", "sammies", "treats?",
 ];
 const NOT_FLAVOUR_RE = new RegExp(`\\b(?:${NOT_FLAVOUR.join("|")})\\b`, "giu");
 const SIZE_RE = /\b\d+(?:[.,]\d+)?\s*(?:x\s*\d+(?:[.,]\d+)?\s*)?(?:ml|l|ltr|litres?|liters?|g|gm|grams?|kg|oz|fl\.? ?oz|pcs?|pieces?)\b|\b\d+\s*x\b|\bx\s*\d+\b/giu;

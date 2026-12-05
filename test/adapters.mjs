@@ -85,6 +85,8 @@ route("https://static.openfoodfacts.org/data/en.openfoodfacts.org.products.csv.g
 );
 
 const rec = recordFromProduct(Object.fromEntries(COLS.map((c, i) => [c, row(exportRows[4]).split("\t")[i]])));
+// Stray punctuation from the export is trimmed off sizes ("118 ml," was showing on the database page).
+assert.equal(recordFromProduct({ code: "1", product_name: "Oreo Sandwich", brands: "Klondike", quantity: "118 ml,", categories_tags: "en:ice-creams" }).product.size, "118 ml");
 assert.equal(rec.company.name, "Unilever");
 assert.equal(rec.brand.country, "United States"); // "World" isn't a country
 assert.equal(rec.flavour.name, "Cookie Dough");

@@ -51,6 +51,12 @@ const f2 = extractFlavour("Havmor Rajbhog Ice Cream 1L", { brandNames: ["Havmor"
 assert.deepEqual([f2.name, f2.verified], ["Rajbhog", false]); // not in the lexicon: kept, flagged unverified
 assert.equal(extractFlavour("Cookie Dough Vanilla Ice Cream with Chunks of Chocolate Chip Cookie Dough").name, "Cookie Dough Vanilla");
 assert.equal(extractFlavour("Kwality Walls Ice Cream 700 ml", { brandNames: ["Kwality Wall's"] }), null);
+// Range and pack words are not flavours (seen in the first Neon crawl).
+assert.equal(extractFlavour("Klondike Snack Size Ice Cream Bars", { brandNames: ["Klondike"] }), null);
+assert.equal(extractFlavour("Premium Quality Ice Cream"), null);
+assert.equal(extractFlavour("Gelatelli Bio Mango Sorbet", { brandNames: ["Gelatelli"] }).name, "Mango");
+assert.equal(extractFlavour("Classic Vanilla Ice Cream").name, "Vanilla");
+assert.equal(extractFlavour("Kroger Cookies & Cream Sammies", { brandNames: ["Kroger"] }).name, "Cookies & Cream");
 
 assert.equal(detectBaseType("Oatly oat frozen dessert"), "vegan");
 assert.equal(detectBaseType("Mango Sorbet"), "sorbet");
