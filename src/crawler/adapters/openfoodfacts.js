@@ -89,9 +89,16 @@ export function recordFromProduct(p) {
   };
 }
 
-async function* lines(response) {
-  const body = Readable.fromWeb(response.body).pipe(zlib.createGunzip());
-  body.on("error", () => {}); // an early stop aborts the download mid-stream; that's not an error
+export async function* lines(response) {
+  const download = Readable.fromWeb(response.body);
+  const body = download.pipe(zlib.createGunzip());
+  // An early stop (--limit) aborts the download mid-stream. pipe() doesn't forward errors, so without a
+  // listener on the download itself that abort crashed the whole process before the run was recorded.
+  // A real network error is passed on so the adapter stops (and the run is logged as partial).
+  download.on("error", (err) => {
+    if (err?.name !== "AbortError") body.destroy(err);
+  });
+  body.on("error", () => {}); // reported through readline below
   const rl = readline.createInterface({ input: body, crlfDelay: Infinity });
   try {
     for await (const line of rl) yield line;

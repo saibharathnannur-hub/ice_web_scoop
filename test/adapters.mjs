@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import zlib from "node:zlib";
 import { sql } from "drizzle-orm";
 import { configureHttp, politeFetch, parseRobotsTxt, robotsAllowsPath, CrawlBlockedError, USER_AGENT } from "../src/crawler/http.js";
-import openfoodfacts, { recordFromProduct, pickBrand } from "../src/crawler/adapters/openfoodfacts.js";
+import openfoodfacts, { recordFromProduct, pickBrand, lines } from "../src/crawler/adapters/openfoodfacts.js";
 import { recordsFromBindings } from "../src/crawler/adapters/wikidata.js";
 import { parseBrandList, wikidataIdFromArticle } from "../src/crawler/adapters/wikipedia.js";
 import { shopifyProducts, jsonLdProducts, headingProduct } from "../src/crawler/adapters/brandsites.js";
@@ -85,6 +85,31 @@ route("https://static.openfoodfacts.org/data/en.openfoodfacts.org.products.csv.g
 );
 
 const rec = recordFromProduct(Object.fromEntries(COLS.map((c, i) => [c, row(exportRows[4]).split("\t")[i]])));
+// Stopping early aborts the export download mid-stream; that must not crash the process
+// (it did on Neon: an unhandled 'error' event on the download killed every batch that hit --limit).
+{
+  const { gzipSync } = await import("node:zlib");
+  const crashes = [];
+  const onCrash = (err) => crashes.push(err);
+  process.on("uncaughtException", onCrash);
+  const zipped = gzipSync(Array.from({ length: 5000 }, (_, i) => `row ${i}`).join("\n"));
+  let ctrl;
+  const response = {
+    body: new ReadableStream({
+      start(c) { ctrl = c; c.enqueue(zipped.subarray(0, 2000)); },
+      pull() {},
+    }),
+  };
+  for await (const line of lines(response)) {
+    assert.equal(line.startsWith("row "), true);
+    break;
+  }
+  ctrl.error(new DOMException("This operation was aborted", "AbortError"));
+  await new Promise((r) => setTimeout(r, 50));
+  process.off("uncaughtException", onCrash);
+  assert.deepEqual(crashes, []);
+}
+
 // Stray punctuation from the export is trimmed off sizes ("118 ml," was showing on the database page).
 assert.equal(recordFromProduct({ code: "1", product_name: "Oreo Sandwich", brands: "Klondike", quantity: "118 ml,", categories_tags: "en:ice-creams" }).product.size, "118 ml");
 assert.equal(rec.company.name, "Unilever");
