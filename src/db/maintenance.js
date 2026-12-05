@@ -13,7 +13,9 @@ export async function reverifyFlavours(db, { batchSize = 500 } = {}) {
   const changes = [];
   for (const row of rows) {
     const family = flavourFamily(row.name);
-    if (family && (family !== row.family || !row.verified)) changes.push([row.id, row.family ?? family]);
+    // Only rows that gain something: unverified, or verified without a family. A row whose stored family
+    // differs from today's guess keeps it, so it isn't counted (or touched) on every run.
+    if (family && (!row.verified || row.family == null)) changes.push([row.id, row.family ?? family]);
   }
   // Keep an existing family (a source may have set a more specific one); fill it when missing.
   for (let i = 0; i < changes.length; i += batchSize) {

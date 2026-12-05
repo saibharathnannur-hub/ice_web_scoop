@@ -243,6 +243,9 @@ assert.equal(s.totals.products, 3);
   const q = async (query) => rowsOf(await db.execute(query));
   await db.execute(sql`INSERT INTO flavours (name, normalized_name, base_type, verified) VALUES
     ('Fraise', 'fraise', 'sorbet', false), ('Moose Tracks', 'moosetracks', 'dairy', false)`);
+  // A verified flavour whose stored family differs from today's guess is left alone (and not counted).
+  await db.execute(sql`INSERT INTO flavours (name, normalized_name, base_type, family, verified) VALUES
+    ('Caramel Beurre Sale', 'caramelbeurresale', 'dairy', 'Caramel', true)`);
   const before = (await q(sql`SELECT count(*)::int n FROM flavours`))[0].n;
   const verifiedBefore = (await q(sql`SELECT count(*)::int n FROM flavours WHERE verified`))[0].n;
   assert.ok((await reverifyFlavours(db)) >= 1);
@@ -251,6 +254,7 @@ assert.equal(s.totals.products, 3);
   assert.equal((await q(sql`SELECT count(*)::int n FROM flavours`))[0].n, before);
   assert.ok((await q(sql`SELECT count(*)::int n FROM flavours WHERE verified`))[0].n >= verifiedBefore + 1);
   assert.equal(await reverifyFlavours(db), 0); // a second run has nothing left to do
+  assert.equal((await q(sql`SELECT family FROM flavours WHERE name = 'Caramel Beurre Sale'`))[0].family, "Caramel");
 }
 
 // cachedOnly never runs the live lookup: a brand shown from the database must not spend Tavily / Gemini calls.
