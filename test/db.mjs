@@ -1,0 +1,280 @@
+// Normalization + deduplication checks, against a throwaway in-memory Postgres (PGlite) with the real migrations.
+//   node test/db.mjs
+import assert from "node:assert/strict";
+import { sql } from "drizzle-orm";
+import { openDb, rowsOf, retryingFetch } from "../src/db/client.js";
+import { describeError } from "../src/crawler/run.js";
+import { migrateDb } from "../src/db/migrate.js";
+import { Store, cacheGet, cachePut, saveCheckpoint, getCheckpoint } from "../src/db/store.js";
+import { search, lookupBrand, listFlavours, getCompany, stats, QueryError } from "../src/db/queries.js";
+import {
+  normalizeEntityName, normalizeFlavourName, extractFlavour, detectBaseType, detectFormat, parseSizeMl, tidyName,
+  fuzzyVerdict, flavourFamily,
+} from "../src/db/normalize.js";
+
+// --- pure normalization -------------------------------------------------------------------------------
+const same = (...names) => {
+  const keys = names.map(normalizeEntityName);
+  assert.ok(keys.every((k) => k === keys[0]), `expected one key for ${names.join(" / ")}, got ${keys.join(" / ")}`);
+};
+same("Amul", "AMUL Ice Cream", "Amul Pvt. Ltd.", "amul ice-creams", "Amul Private Limited");
+same("Kwality Wall's", "Kwality Walls", "KWALITY WALLS");
+same("Häagen-Dazs", "Haagen Dazs", "HaagenDazs", "Häagen-Dazs Inc.");
+same("Ben & Jerry's", "Ben and Jerrys");
+same("Baskin Robbins", "Baskin-Robbins India", "The Baskin Robbins");
+assert.notEqual(normalizeEntityName("Dairy Day"), normalizeEntityName("Day")); // generic words only leave the end
+assert.notEqual(normalizeEntityName("Hindustan Unilever"), normalizeEntityName("Unilever"));
+assert.equal(normalizeEntityName("Ice Cream"), ""); // names nothing
+assert.equal(normalizeEntityName("Foods Ltd"), "");
+assert.equal(tidyName("AMUL ICE CREAM®"), "Amul Ice Cream");
+
+assert.equal(fuzzyVerdict("kwalitywalls", "kwalitywall").verdict, "merge");
+assert.equal(fuzzyVerdict("baskinrobbins", "baskinrobin").verdict, "merge");
+assert.equal(fuzzyVerdict("kwality", "kwalitywalls").verdict, "flag"); // one inside the other: a human decides
+assert.equal(fuzzyVerdict("dairyday", "dairydelight").verdict, null);
+assert.equal(fuzzyVerdict("hoco", "hocco").verdict, null); // too short to judge by spelling
+// Real false merges seen in the first crawl: short names one letter apart are different businesses.
+assert.equal(fuzzyVerdict("dreyers", "breyers").verdict, "flag");
+assert.notEqual(fuzzyVerdict("cream", "creak").verdict, "merge");
+assert.equal(fuzzyVerdict("friendlys", "friendly").verdict, "merge"); // possessive / plural
+assert.notEqual(fuzzyVerdict("2024christmascoma", "2025christmascoma").verdict, "merge"); // numbers differ: a series
+assert.notEqual(fuzzyVerdict("chocoladeletterx", "chocoladelettera").verdict, "merge"); // last letter: a series
+// False merges from the Neon crawl's merge log: two edits at 10-11 letters, or one name extending the other.
+for (const [a, b] of [["gelatobolo", "gelatoboy"], ["hexenherz", "hexenkerze"], ["vanilleeis", "vanilleet"],
+  ["nocciola", "nocciolata"], ["cornettogo", "cornetto"], ["almendras", "almendrado"], ["biscottone", "biscotto"]]) {
+  assert.notEqual(fuzzyVerdict(a, b).verdict, "merge", `${a} / ${b}`);
+}
+assert.equal(fuzzyVerdict("gellateriacallipo", "gelateriacallipo").verdict, "merge"); // one typo in a long name still merges
+// Flavour families beyond English: Open Food Facts is mostly French, German, Italian and Spanish.
+for (const [name, family] of [["Vanille", "Vanilla"], ["Chocolat", "Chocolate"], ["Fraise", "Strawberry"], ["Pistache", "Pista / Pistachio"],
+  ["Citron", "Orange / Citrus"], ["Framboise", "Raspberry"], ["Café", "Coffee"], ["Noix De Coco", "Coconut"], ["Rhum Raisins", "Rum & Raisin"],
+  ["Caramel Beurre Salé", "Salted Caramel"], ["Menthe Chocolat", "Mint Chocolate Chip"], ["Stracciatella", "Stracciatella"],
+  ["Vainilla", "Vanilla"], ["Erdbeere", "Strawberry"], ["Nocciola", "Hazelnut / Nutella"], ["Fruits Rouges", "Berries (mixed)"]]) {
+  const f = extractFlavour(name);
+  assert.equal(f.family, family, name);
+  assert.equal(f.verified, true, name);
+}
+assert.equal(flavourFamily("Moose Tracks"), null); // still kept, unverified, by extractFlavour
+// Second round, from the Neon report's unverified list.
+assert.equal(flavourFamily("Pomme"), "Apple");
+assert.equal(flavourFamily("Schokoladen"), "Chocolate");
+assert.equal(flavourFamily("Sorbetto Ai Limoni Di Sicilia"), "Orange / Citrus");
+assert.equal(flavourFamily("Schokow"), "Chocolate");
+assert.equal(flavourFamily("Marron"), "Chestnut");
+assert.equal(flavourFamily("Sabor Nata"), "Cream / Fior di Latte");
+assert.equal(flavourFamily("Furst-Puckler-Art"), "Neapolitan");
+assert.equal(extractFlavour("Bûche Glacée Chocolat").name, "Chocolat");
+assert.equal(extractFlavour("Vanille Eiscreme").name, "Vanille");
+// Pack counts and articles don't make a new flavour.
+for (const name of ["6 Caramel Beurre Sale", "Caramel Beurre Sale*6", "L' Caramel Beurre Sale", "8 Petits Caramel Beurre Sale"]) {
+  assert.equal(extractFlavour(name).name, "Caramel Beurre Sale", name);
+}
+assert.equal(fuzzyVerdict("batonnetsvanille", "batonnetvanille").verdict, "merge");
+assert.equal(extractFlavour("Bac Vanille De Madagascar Cg", { brandNames: ["Adelie"] }).name, "Vanille De Madagascar");
+assert.equal(fuzzyVerdict("brightonicecream", "frightonicecream").verdict, "flag"); // first letter differs
+
+assert.equal(normalizeFlavourName("Cookies 'n' Cream"), normalizeFlavourName("cookies & cream flavour"));
+assert.equal(normalizeFlavourName("Choc Chip"), normalizeFlavourName("Chocolate chip"));
+
+const f1 = extractFlavour("Amul Belgian Chocolate Ice Cream 500ml Tub", { brandNames: ["Amul"] });
+assert.deepEqual([f1.name, f1.family, f1.verified], ["Belgian Chocolate", "Chocolate", true]);
+const f2 = extractFlavour("Havmor Rajbhog Ice Cream 1L", { brandNames: ["Havmor"] });
+assert.deepEqual([f2.name, f2.verified], ["Rajbhog", false]); // not in the lexicon: kept, flagged unverified
+assert.equal(extractFlavour("Cookie Dough Vanilla Ice Cream with Chunks of Chocolate Chip Cookie Dough").name, "Cookie Dough Vanilla");
+assert.equal(extractFlavour("Kwality Walls Ice Cream 700 ml", { brandNames: ["Kwality Wall's"] }), null);
+// Neon fetch retries: network failures and 429/5xx gateway errors are retried, SQL errors (400) are not.
+{
+  const noWait = { sleep: async () => {}, retries: 3 };
+  let calls = 0;
+  const flaky = retryingFetch(async () => { if (++calls < 3) throw new TypeError("fetch failed"); return { status: 200 }; }, noWait);
+  assert.equal((await flaky("u")).status, 200);
+  assert.equal(calls, 3);
+  calls = 0;
+  const sqlError = retryingFetch(async () => { calls++; return { status: 400 }; }, noWait);
+  assert.equal((await sqlError("u")).status, 400);
+  assert.equal(calls, 1);
+  calls = 0;
+  const busy = retryingFetch(async () => { calls++; return { status: calls < 2 ? 503 : 200 }; }, noWait);
+  assert.equal((await busy("u")).status, 200);
+  const down = retryingFetch(async () => { throw new TypeError("fetch failed"); }, noWait);
+  await assert.rejects(down("u"), /fetch failed/);
+  const wrapped = new Error("Failed query: SELECT 1\nparams: ");
+  wrapped.cause = new TypeError("fetch failed");
+  assert.equal(describeError(wrapped), "Failed query: SELECT 1 (cause: fetch failed)");
+}
+
+// Range and pack words are not flavours (seen in the first Neon crawl).
+assert.equal(extractFlavour("Klondike Snack Size Ice Cream Bars", { brandNames: ["Klondike"] }), null);
+assert.equal(extractFlavour("Premium Quality Ice Cream"), null);
+assert.equal(extractFlavour("Gelatelli Bio Mango Sorbet", { brandNames: ["Gelatelli"] }).name, "Mango");
+assert.equal(extractFlavour("Classic Vanilla Ice Cream").name, "Vanilla");
+assert.equal(extractFlavour("Kroger Cookies & Cream Sammies", { brandNames: ["Kroger"] }).name, "Cookies & Cream");
+
+assert.equal(detectBaseType("Oatly oat frozen dessert"), "vegan");
+assert.equal(detectBaseType("Mango Sorbet"), "sorbet");
+assert.equal(detectBaseType("Kesar Pista Kulfi"), "kulfi");
+assert.equal(detectBaseType("Vanilla ice cream", "en:ice-creams"), "dairy");
+assert.equal(detectBaseType("Klondike Vanilla", "en:ice-creams-and-sorbets"), "dairy"); // the catch-all category is not a sorbet
+assert.equal(detectFormat("Cornetto Double Chocolate Cone"), "cone");
+assert.equal(detectFormat("Vanilla 700ml"), "tub");
+assert.equal(parseSizeMl("4 x 100 ml"), 400);
+assert.equal(parseSizeMl("1 L"), 1000);
+assert.equal(parseSizeMl("16 fl oz"), 473);
+assert.equal(parseSizeMl("367 g"), null);
+
+// --- deduplication in the database --------------------------------------------------------------------
+const handle = await openDb({ mode: "pglite", memory: true });
+await migrateDb(handle);
+const { db } = handle;
+const store = new Store(db, { runId: null });
+const count = async (table) => Number(rowsOf(await db.execute(sql.raw(`SELECT count(*)::int AS n FROM ${table}`)))[0].n);
+
+const amul = await store.company({ name: "Amul", country: "India", inferred: true });
+assert.equal(amul.created, true);
+const amul2 = await store.company({ name: "AMUL Ice Cream", website: "https://amul.com/" });
+assert.deepEqual(amul2, { id: amul.id, created: false });
+const amul3 = await store.company({ name: "Amul Pvt. Ltd." });
+assert.equal(amul3.id, amul.id);
+assert.equal(await count("companies"), 1);
+const amulRow = rowsOf(await db.execute(sql`SELECT * FROM companies WHERE id = ${amul.id}`))[0];
+assert.equal(amulRow.website, "https://amul.com/"); // blanks filled from the later record
+assert.equal(amulRow.is_inferred, false); // a record that names the company for real upgrades the guess
+
+// A one-letter misspelling merges, is remembered as an alias, and is logged.
+const kw = await store.company({ name: "Kwality Wall's", country: "India" });
+const kwTypo = await store.company({ name: "Kwality Wall", country: "India" });
+assert.equal(kwTypo.id, kw.id);
+const merges = rowsOf(await db.execute(sql`SELECT * FROM merge_log ORDER BY id`));
+assert.equal(merges.length, 1);
+assert.equal(merges[0].action, "merged");
+assert.equal((await store.company({ name: "kwality wall" })).id, kw.id); // via the alias now, no new log row
+assert.equal(rowsOf(await db.execute(sql`SELECT count(*)::int AS n FROM merge_log`))[0].n, 1);
+
+// Close but different: kept apart, flagged for review.
+const kwality = await store.company({ name: "Kwality", country: "India" });
+assert.notEqual(kwality.id, kw.id);
+assert.equal(rowsOf(await db.execute(sql`SELECT action FROM merge_log ORDER BY id DESC LIMIT 1`))[0].action, "flagged");
+
+// Same spelling-distance, different country: not merged.
+const other = await store.company({ name: "Kwality Wals", country: "Kenya" });
+assert.notEqual(other.id, kw.id);
+
+// Wikidata id beats the name.
+const hd = await store.company({ name: "Häagen-Dazs", wikidataId: "Q1500567" });
+assert.equal((await store.company({ name: "Haagen Dazs Shoppe Company", wikidataId: "Q1500567" })).id, hd.id);
+
+// A brand moves from an inferred owner to a real one, and the orphaned guess is pruned.
+const inferred = await store.company({ name: "Cornetto", inferred: true });
+const cornetto = await store.brand({ name: "Cornetto", companyId: inferred.id });
+const unilever = await store.company({ name: "Unilever", wikidataId: "Q157062" });
+await store.brand({ name: "CORNETTO", companyId: unilever.id });
+assert.equal(rowsOf(await db.execute(sql`SELECT company_id FROM brands WHERE id = ${cornetto.id}`))[0].company_id, unilever.id);
+// ...but a guess never replaces a real owner.
+const guess = await store.company({ name: "Some Guess", inferred: true });
+await store.brand({ name: "Cornetto", companyId: guess.id });
+assert.equal(rowsOf(await db.execute(sql`SELECT company_id FROM brands WHERE id = ${cornetto.id}`))[0].company_id, unilever.id);
+assert.equal(await store.pruneOrphanInferredCompanies(), 2); // "Cornetto" and "Some Guess"
+// A placeholder's country (where one product was sold) never fills in a real company's blank country;
+// a real source still does. (Neon crawl: Unilever became "Czech Republic" this way.)
+await store.company({ name: "Unilever", country: "Czech Republic", inferred: true });
+assert.equal(rowsOf(await db.execute(sql`SELECT country FROM companies WHERE id = ${unilever.id}`))[0].country, null);
+await store.company({ name: "Unilever", country: "United Kingdom" });
+assert.equal(rowsOf(await db.execute(sql`SELECT country FROM companies WHERE id = ${unilever.id}`))[0].country, "United Kingdom");
+
+// Flavours: unique per base type; unverified names are kept.
+const choc = await store.flavour({ name: "Chocolate", baseType: "dairy", family: "Chocolate", verified: true });
+assert.equal((await store.flavour({ name: "chocolate flavour", baseType: "dairy" })).id, choc.id);
+assert.notEqual((await store.flavour({ name: "Chocolate", baseType: "vegan" })).id, choc.id);
+const rajbhog = await store.flavour({ name: "Rajbhog", baseType: "dairy", verified: false });
+assert.equal(rowsOf(await db.execute(sql`SELECT verified FROM flavours WHERE id = ${rajbhog.id}`))[0].verified, false);
+
+// Products: barcode is the identity; a re-crawl updates instead of duplicating.
+const brand = await store.brand({ name: "Amul", companyId: amul.id });
+const p1 = await store.product({ brandId: brand.id, flavourId: choc.id, productName: "Amul Chocolate 1L", barcode: "8901262010017", size: "1 L" });
+const p2 = await store.product({ brandId: brand.id, productName: "Amul Chocolate Ice Cream 1 L", barcode: "8901262010017", price: 250, currency: "INR", countries: ["india"] });
+assert.equal(p2.id, p1.id);
+assert.equal(p2.created, false);
+const prod = rowsOf(await db.execute(sql`SELECT * FROM products WHERE id = ${p1.id}`))[0];
+assert.equal(prod.flavour_id, choc.id); // kept: the second record had no flavour
+assert.equal(Number(prod.price), 250);
+assert.deepEqual(prod.countries, ["india"]);
+
+// Sources: one row per (entity, source, url); freshness drives skipping.
+await store.source("product", p1.id, { url: "https://world.openfoodfacts.org/product/8901262010017", sourceName: "openfoodfacts", raw: { a: 1 } });
+await store.source("product", p1.id, { url: "https://world.openfoodfacts.org/product/8901262010017", sourceName: "openfoodfacts" });
+assert.equal(await count("sources"), 1);
+const fresh = await store.freshUrls("openfoodfacts", ["https://world.openfoodfacts.org/product/8901262010017", "https://x/1"], 7);
+assert.deepEqual([...fresh], ["https://world.openfoodfacts.org/product/8901262010017"]);
+
+// Checkpoints and the lookup cache.
+await saveCheckpoint(db, "openfoodfacts", { page: 3 });
+await saveCheckpoint(db, "openfoodfacts", { page: 4 });
+assert.deepEqual(await getCheckpoint(db, "openfoodfacts"), { page: 4 });
+await cachePut(db, "zomato", "k", { rating: 4.2 });
+assert.deepEqual((await cacheGet(db, "zomato", "k", 60_000)).payload, { rating: 4.2 });
+assert.equal(await cacheGet(db, "zomato", "missing", 60_000), null);
+
+// --- the read side (/api/db/*) ------------------------------------------------------------------------
+const hd2 = await store.brand({ name: "Häagen-Dazs", companyId: hd.id, country: "United States" });
+await store.product({ brandId: hd2.id, flavourId: choc.id, productName: "Häagen-Dazs Belgian Chocolate", size: "460 ml", sizeMl: 460, price: 6.5, currency: "USD" });
+await store.product({ brandId: hd2.id, flavourId: choc.id, productName: "Häagen-Dazs Belgian Chocolate", size: "100 ml", sizeMl: 100 });
+
+const found = await search(db, { q: "hagen dazs", type: "all" });
+assert.equal(found.results.brand.items[0].name, "Häagen-Dazs"); // typo + missing accent still finds it
+assert.equal(found.results.company.items[0].id, hd.id);
+const paged = await search(db, { q: "kwality", type: "company", page: 1, pageSize: 1 });
+assert.equal(paged.items.length, 1);
+assert.ok(paged.total >= 2);
+await assert.rejects(search(db, { q: "a" }), QueryError);
+
+const table = await lookupBrand(db, "Haagen Dazs");
+assert.equal(table.found, true);
+assert.equal(table.products.length, 1); // one row per flavour...
+assert.deepEqual(table.products[0].sizes.map((s) => s.ml).sort((a, b) => a - b), [100, 460]); // ...with every size under it
+assert.equal(table._meta.fromDatabase, true);
+assert.equal((await lookupBrand(db, "Nonexistent Creamery")).found, false);
+
+const indian = await listFlavours(db, { country: "india" });
+assert.ok(indian.items.some((f) => f.id === choc.id)); // via the Amul product sold in India
+assert.equal((await listFlavours(db, { base_type: "vegan" })).items.length, 1);
+const company = await getCompany(db, unilever.id);
+assert.ok(company.brands.some((b) => b.id === cornetto.id));
+await assert.rejects(getCompany(db, 999999), (e) => e.status === 404);
+const s = await stats(db);
+assert.equal(s.totals.products, 3);
+
+// db:reverify: flavours saved before the lexicon knew them become verified; nothing is deleted or downgraded.
+{
+  const { reverifyFlavours } = await import("../src/db/maintenance.js");
+  const q = async (query) => rowsOf(await db.execute(query));
+  await db.execute(sql`INSERT INTO flavours (name, normalized_name, base_type, verified) VALUES
+    ('Fraise', 'fraise', 'sorbet', false), ('Moose Tracks', 'moosetracks', 'dairy', false)`);
+  // A verified flavour whose stored family differs from today's guess is left alone (and not counted).
+  await db.execute(sql`INSERT INTO flavours (name, normalized_name, base_type, family, verified) VALUES
+    ('Caramel Beurre Sale', 'caramelbeurresale', 'dairy', 'Caramel', true)`);
+  const before = (await q(sql`SELECT count(*)::int n FROM flavours`))[0].n;
+  const verifiedBefore = (await q(sql`SELECT count(*)::int n FROM flavours WHERE verified`))[0].n;
+  assert.ok((await reverifyFlavours(db)) >= 1);
+  const rows = await q(sql`SELECT name, family, verified FROM flavours WHERE name IN ('Fraise', 'Moose Tracks') ORDER BY name`);
+  assert.deepEqual(rows.map((r) => [r.name, r.family, r.verified]), [["Fraise", "Strawberry", true], ["Moose Tracks", null, false]]);
+  assert.equal((await q(sql`SELECT count(*)::int n FROM flavours`))[0].n, before);
+  assert.ok((await q(sql`SELECT count(*)::int n FROM flavours WHERE verified`))[0].n >= verifiedBefore + 1);
+  assert.equal(await reverifyFlavours(db), 0); // a second run has nothing left to do
+  assert.equal((await q(sql`SELECT family FROM flavours WHERE name = 'Caramel Beurre Sale'`))[0].family, "Caramel");
+}
+
+// cachedOnly never runs the live lookup: a brand shown from the database must not spend Tavily / Gemini calls.
+{
+  process.env.DATABASE_URL = ""; // this check must never reach a real database
+  process.env.DB_DISABLED = "1";
+  const { cached } = await import("../src/db/live.js");
+  let live = 0;
+  const fetchLive = async () => (live++, { figures: [1] });
+  assert.equal(await cached("sales", "klondike", fetchLive, { cachedOnly: true }), null);
+  assert.equal(live, 0);
+  assert.deepEqual((await cached("sales", "klondike", fetchLive)).figures, [1]); // without it, the live lookup runs
+  assert.equal(live, 1);
+}
+
+await handle.close();
+console.log("Database / dedup checks passed.");

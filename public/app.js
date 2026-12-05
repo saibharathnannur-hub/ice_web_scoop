@@ -31,6 +31,11 @@ const salesTitleEl = document.getElementById("sales-title");
 const salesListEl = document.getElementById("sales-list");
 const salesNoteEl = document.getElementById("sales-note");
 
+const storedBarEl = document.getElementById("stored-bar");
+const storedTextEl = document.getElementById("stored-text");
+const refreshLiveBtn = document.getElementById("refresh-live");
+const pagesScannedLabelEl = document.getElementById("pages-scanned-label");
+
 const CURRENCY_SYMBOLS = { INR: "₹", USD: "$", EUR: "€", GBP: "£", AUD: "A$", CAD: "C$", SGD: "S$", AED: "AED " };
 const MISSING = `<span class="missing">Not found</span>`;
 
@@ -115,6 +120,14 @@ function render(data) {
     }
   }
 
+  const fromDb = Boolean(data._meta?.fromDatabase);
+  storedBarEl.hidden = !fromDb;
+  if (fromDb) {
+    const when = data._meta.lastUpdated ? new Date(data._meta.lastUpdated).toLocaleDateString() : "an earlier crawl";
+    storedTextEl.textContent = `📦 From the saved database: ${data._meta.productCount} products, last updated ${when}. No live scan was needed.`;
+  }
+  pagesScannedLabelEl.textContent = fromDb ? "Sources" : "Pages scanned";
+
   const sitesScanned = data._meta?.sitesScanned || [];
   notesEl.textContent = [
     data.notes,
@@ -138,9 +151,12 @@ function render(data) {
   resultsEl.hidden = false;
   renderComparison(data.comparison);
 
-  // Revenue is looked up separately so it can never hold up or break the table.
+  // Revenue is looked up separately so it can never hold up or break the table. A brand shown from the
+  // database only gets figures already stored: opening it must not spend search credits or Gemini calls
+  // ("Refresh live" fetches them).
   if (data.brand) {
-    postJson("/api/sales", { brand: data.brand }).then(renderSales, () => {});
+    const cachedOnly = Boolean(data._meta?.fromDatabase);
+    postJson("/api/sales", { brand: data.brand, cachedOnly }).then(renderSales, () => {});
   }
 }
 
@@ -379,9 +395,50 @@ searchForm.addEventListener("submit", async (e) => {
   setBusy(true);
   setStatus(`Searching for “${q}”…`);
   try {
-    found = await postJson("/api/brand", { name: q });
-    setStatus("");
-    renderFound(found);
+    // The saved database first: a brand already crawled shows instantly, with no search credits or scan.
+    const stored = await lookupStored(q);
+    if (stored) {
+      lastQuery = q;
+      setStatus("");
+      render(stored);
+      return;
+    }
+    await searchLive(q);
+  } catch (err) {
+    setStatus(err.message, true);
+  } finally {
+    setBusy(false);
+  }
+});
+
+let lastQuery = "";
+
+/** The database's table for this brand, or null when there's no database or nothing stored for it. */
+async function lookupStored(name) {
+  try {
+    const res = await fetch(`/api/db/lookup?name=${encodeURIComponent(name)}`);
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data.found && data.products?.length ? data : null;
+  } catch {
+    return null; // the database is an extra; the live search still works without it
+  }
+}
+
+async function searchLive(name, { fresh = false } = {}) {
+  found = await postJson("/api/brand", { name, fresh });
+  setStatus("");
+  renderFound(found);
+}
+
+refreshLiveBtn.addEventListener("click", async () => {
+  if (!lastQuery) return;
+  resultsEl.hidden = true;
+  storedBarEl.hidden = true;
+  setBusy(true);
+  setStatus(`Searching the web for “${lastQuery}”…`);
+  try {
+    await searchLive(lastQuery);
   } catch (err) {
     setStatus(err.message, true);
   } finally {

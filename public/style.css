@@ -378,3 +378,19 @@ tr:last-child td { border-bottom: none; }
 }
 .topnav a:hover { border-color: var(--border); color: var(--text); }
 .topnav a[aria-current="page"] { background: var(--card); border-color: var(--border); color: var(--text); font-weight: 600; }
+
+/* Results that came from the saved database rather than a live scan. */
+.stored-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  background: var(--bg-deep);
+  border: 2px dashed var(--border);
+  border-radius: 12px;
+  color: var(--muted);
+}
+.stored-bar[hidden] { display: none; }
+.stored-bar button { padding: 6px 14px; font-size: 0.9rem; }

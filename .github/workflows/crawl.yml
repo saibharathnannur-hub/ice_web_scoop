@@ -1,0 +1,68 @@
+# Grows the ice cream database on a schedule. Needs one repository secret:
+#   DATABASE_URL  - the Neon connection string (Settings -> Secrets and variables -> Actions)
+# Each run resumes where the last one stopped (checkpoints live in the database) and skips anything fetched
+# within --stale-days, so a daily run mostly reads Open Food Facts' daily delta file plus brand sites not yet visited.
+name: Crawl ice cream data
+
+on:
+  schedule:
+    - cron: "17 3 * * *" # daily, 03:17 UTC
+  workflow_dispatch:
+    inputs:
+      source:
+        description: "Source: all, wikidata, wikipedia, openfoodfacts, brandsites"
+        default: all
+      limit:
+        description: "Max records per source this run"
+        default: "5000"
+      stale_days:
+        description: "Skip records fetched within this many days (0 = refetch)"
+        default: "7"
+      restart:
+        description: "Ignore saved checkpoints and start each source from the top"
+        type: boolean
+        default: false
+
+# Never two crawls at once: they would fight over the same checkpoints.
+concurrency:
+  group: crawl
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  crawl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Check the secret is set
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::Add the DATABASE_URL repository secret (your Neon connection string) first."
+            exit 1
+          fi
+      - run: npm ci
+      - name: Apply migrations
+        run: npm run db:migrate
+      - name: Crawl
+        # Inputs go through env, never straight into the script, so they can't inject shell.
+        env:
+          SOURCE: ${{ inputs.source || 'all' }}
+          LIMIT: ${{ inputs.limit || '5000' }}
+          STALE_DAYS: ${{ inputs.stale_days || '7' }}
+          RESTART: ${{ inputs.restart && '--restart' || '' }}
+        run: npm run crawl -- --source="$SOURCE" --limit="$LIMIT" --stale-days="$STALE_DAYS" $RESTART
+      - name: Summary
+        if: always()
+        run: |
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          npm run --silent db:report -- --samples=5 >> "$GITHUB_STEP_SUMMARY" 2>&1 || true
+          echo '```' >> "$GITHUB_STEP_SUMMARY"

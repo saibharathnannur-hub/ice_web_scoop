@@ -7,13 +7,24 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
-    "test": "node test/unit.mjs && node test/offline-report.mjs",
-    "news:offline": "node test/serve-offline.mjs"
+    "test": "node test/unit.mjs && node test/db.mjs && node test/adapters.mjs && node test/offline-report.mjs",
+    "news:offline": "node test/serve-offline.mjs",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "node src/db/migrate.js",
+    "crawl": "node scripts/crawl.js",
+    "db:reverify": "node scripts/reverify-flavours.js",
+    "db:report": "node scripts/db-report.js"
   },
   "dependencies": {
+    "@electric-sql/pglite": "^0.6.1",
     "@google/genai": "^0.15.0",
+    "@neondatabase/serverless": "^1.2.2",
     "cheerio": "^1.0.0",
     "dotenv": "^16.4.5",
+    "drizzle-orm": "^0.45.4",
     "express": "^4.19.2"
+  },
+  "devDependencies": {
+    "drizzle-kit": "^0.31.11"
   }
 }

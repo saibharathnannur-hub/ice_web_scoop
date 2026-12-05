@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ice Cream Database</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Titan+One&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="database.css" />
+</head>
+<body>
+  <main class="db-main">
+    <nav class="topnav" aria-label="Pages">
+      <a href="index.html">🍦 Brand scanner</a>
+      <a href="news.html">📰 News &amp; Trends</a>
+      <a href="database.html" aria-current="page">🗄️ Database</a>
+    </nav>
+
+    <header>
+      <h1>🗄️ Ice Cream Database</h1>
+      <p class="subtitle">Every company, brand, flavour and product the crawler has found, saved with where it came from.
+        Searching here never scrapes anything.</p>
+    </header>
+
+    <p id="db-off" class="status error" hidden></p>
+
+    <section id="stats" class="stat-grid" aria-label="Totals"></section>
+    <p id="last-crawl" class="db-muted"></p>
+
+    <section class="card">
+      <h2>🔎 Search</h2>
+      <form id="db-search" class="db-form">
+        <input type="search" id="db-q" placeholder="Company, brand, flavour or product (typos are fine)" autocomplete="off" />
+        <select id="db-type" aria-label="What to search">
+          <option value="all">Everything</option>
+          <option value="company">Companies</option>
+          <option value="brand">Brands</option>
+          <option value="flavour">Flavours</option>
+          <option value="product">Products</option>
+        </select>
+        <button type="submit">Search</button>
+      </form>
+      <div id="search-results"></div>
+    </section>
+
+    <section id="company" class="card" hidden></section>
+
+    <section class="card">
+      <h2>🍨 Flavours</h2>
+      <form id="flavour-filters" class="db-form">
+        <input type="text" id="f-q" placeholder="Flavour or family (e.g. mango)" />
+        <input type="text" id="f-country" placeholder="Country (e.g. India)" />
+        <input type="text" id="f-brand" placeholder="Brand (e.g. Amul)" />
+        <select id="f-base" aria-label="Base"><option value="">Any base</option></select>
+        <select id="f-verified" aria-label="Verified">
+          <option value="">All names</option>
+          <option value="true">In the flavour list</option>
+          <option value="false">Unverified only</option>
+        </select>
+        <button type="submit">Filter</button>
+      </form>
+      <div id="flavour-results"></div>
+    </section>
+  </main>
+
+  <script src="database.js"></script>
+</body>
+</html>
