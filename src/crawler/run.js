@@ -57,7 +57,7 @@ export async function ingest(store, rec) {
     cite("product", productId, rec.raw ?? null);
   }
 
-  for (const [type, id, raw] of sources) await store.source(type, id, { url: rec.url, sourceName: rec.sourceName, raw });
+  await store.sources(sources, { url: rec.url, sourceName: rec.sourceName });
   return { companyId, brandIds, flavourId, productId };
 }
 

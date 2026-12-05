@@ -26,6 +26,19 @@ export class Store {
     this.db = db;
     this.runId = runId;
     this.stats = { new: 0, updated: 0 };
+    // Within one run the same company / brand / flavour arrives again and again (every Open Food Facts product
+    // repeats its brand). Applying an identical input twice changes nothing (the updates only fill blanks),
+    // so the second time we reuse the answer instead of paying the round trips to a remote database again.
+    this.memo = new Map();
+  }
+
+  async memoized(type, input, resolve) {
+    const memoKey = `${type}|${JSON.stringify(input)}`;
+    if (this.memo.has(memoKey)) return this.memo.get(memoKey);
+    const result = await resolve();
+    if (this.memo.size > 50000) this.memo.clear();
+    if (result) this.memo.set(memoKey, { id: result.id, created: false });
+    return result;
   }
 
   async exec(query) {
@@ -106,6 +119,10 @@ export class Store {
    * Returns { id, created } or null when the name is empty / generic.
    */
   async company(c) {
+    return this.memoized("company", c, () => this.resolveCompany(c));
+  }
+
+  async resolveCompany(c) {
     const name = tidyName(c.name);
     const key = normalizeEntityName(name);
     if (!key) return null;
@@ -150,6 +167,10 @@ export class Store {
    * or if its current owner was only inferred (a real owner always beats a guess).
    */
   async brand(b) {
+    return this.memoized("brand", b, () => this.resolveBrand(b));
+  }
+
+  async resolveBrand(b) {
     const name = tidyName(b.name);
     const key = normalizeEntityName(name);
     if (!key) return null;
@@ -192,6 +213,10 @@ export class Store {
 
   /** Finds or creates a flavour (unique per name + base type). Unverified names are kept, never dropped. */
   async flavour(f) {
+    return this.memoized("flavour", f, () => this.resolveFlavour(f));
+  }
+
+  async resolveFlavour(f) {
     const key = f.normalizedName || normalizeFlavourName(f.name);
     if (!key || key.length < 3) return null;
     const baseType = f.baseType || "unknown";
@@ -253,10 +278,27 @@ export class Store {
 
   /** Records where an entity's data came from; a repeat fetch of the same URL just moves fetched_at forward. */
   async source(entityType, entityId, { url, sourceName, raw = null }) {
-    if (!entityId || !url) return;
+    await this.sources([[entityType, entityId, raw]], { url, sourceName });
+  }
+
+  /** Several source rows for one fetched URL, in one statement. `rows` are [entityType, entityId, raw]. */
+  async sources(rows, { url, sourceName }) {
+    if (!url) return;
+    const seen = new Map();
+    for (const [type, id, raw] of rows) {
+      if (!id) continue;
+      const k = `${type}:${id}`;
+      if (!seen.has(k) || (raw != null && seen.get(k)[2] == null)) seen.set(k, [type, id, raw]);
+    }
+    if (!seen.size) return;
+    const values = sql.join(
+      [...seen.values()].map(
+        ([type, id, raw]) => sql`(${type}, ${id}, ${url}, ${sourceName}, ${raw == null ? null : JSON.stringify(raw)}::jsonb)`
+      ),
+      sql`, `
+    );
     await this.db.execute(
-      sql`INSERT INTO sources (entity_type, entity_id, url, source_name, raw_json)
-          VALUES (${entityType}, ${entityId}, ${url}, ${sourceName}, ${raw == null ? null : JSON.stringify(raw)}::jsonb)
+      sql`INSERT INTO sources (entity_type, entity_id, url, source_name, raw_json) VALUES ${values}
           ON CONFLICT (entity_type, entity_id, source_name, url)
           DO UPDATE SET fetched_at = now(), raw_json = COALESCE(EXCLUDED.raw_json, sources.raw_json)`
     );
