@@ -6,8 +6,7 @@ import { getDb } from "./client.js";
 import { cacheGet, cachePut, Store } from "./store.js";
 import { lookupBrand } from "./queries.js";
 import { ingest } from "../crawler/run.js";
-import { detectBaseType, normalizeEntityName, extractFlavour } from "./normalize.js";
-import { findFlavours } from "../news/analyze.js";
+import { detectBaseType, normalizeEntityName, extractFlavour, flavourFamily } from "./normalize.js";
 import { findBrandLinks } from "../brandSearch.js";
 import { lookupZomatoOutlets } from "../zomatoLookup.js";
 import { buildNewsReport } from "../news/report.js";
@@ -103,7 +102,7 @@ export async function saveScan(db, result, { sites = [], brand: typedName } = {}
     if (!p.flavor) continue;
     const ingredients = (p.ingredients || []).join(", ") || null;
     const flavourName = extractFlavour(p.flavor, { brandNames: [brandName] })?.name || p.flavor;
-    const family = findFlavours(flavourName)[0] ?? null;
+    const family = flavourFamily(flavourName);
     const flavour = {
       name: flavourName,
       family,

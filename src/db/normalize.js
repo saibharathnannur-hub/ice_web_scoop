@@ -92,10 +92,59 @@ const NOT_FLAVOUR = [
   "keto", "high protein", "protein", "recipe", "limited edition", "frozen", "dairy dessert", "artificially", "yog(?:h)?urt",
   // Range and pack names seen in the Neon crawl that were being saved as flavours ("Snack Size", "Quality", "Bio").
   "snack size", "fun size", "premium quality", "quality", "artisan(?:al)?", "bio", "classics?", "sammies", "treats?",
+  "petits?", "maxi", "stecchi(?:ni)?", "coni", "vaschetta", "barattolo",
 ];
+
+// Flavour words in the languages Open Food Facts is mostly written in (French, German, Italian, Spanish, Dutch,
+// Portuguese) -> a flavour family. Product names only: the news lexicon stays English, where "cafe" or "citron"
+// would mis-tag articles. Patterns run on accent-free lowercase text. Families not in the news lexicon
+// (Coconut, Mint, Peach...) are product-only.
+const PRODUCT_FLAVOURS = [
+  ["Salted Caramel", ["caramel (?:au )?beurre sale", "caramello salato", "gesalzene?s? karamell", "caramelo salado", "salted caramel"]],
+  ["Mint Chocolate Chip", ["menthe[- ]chocolat", "menta(?: e)? cioccolato", "minz(?:e)?[- ]schoko"]],
+  ["Rum & Raisin", ["rhum[- ]raisins?", "malaga", "rum[- ]?rosinen?", "ron con pasas", "rum[- ]uvetta"]],
+  ["Vanilla", ["vanille", "vaniglia", "vainilla", "baunilha", "vanilj[ae]?", "wanili[ao]?", "vanilla"]],
+  ["Chocolate", ["chocolat", "cioccolat[oa]", "schoko(?:lade)?", "chocolade", "chocolate", "cacao", "kakao", "czekolad\\w*", "chokolade"]],
+  ["Strawberry", ["fraises?", "fragol[ae]", "fresas?", "erdbeer(?:e|en)?", "aardbei(?:en)?", "morangos?"]],
+  ["Pista / Pistachio", ["pistaches?", "pistacchio", "pistazien?", "pistachos?", "pistache"]],
+  ["Orange / Citrus", ["citron(?:s)?", "limone", "limon", "zitronen?", "citroen", "arancia", "naranja", "mandarine", "lemon", "lime", "orange"]],
+  ["Raspberry", ["framboises?", "lampone", "himbeer(?:e|en)?", "frambuesa", "framboos"]],
+  ["Coffee", ["cafe", "caffe", "kaffee", "koffie", "moka", "capuccino", "cappuccino"]],
+  ["Mango / Alphonso", ["mangues?", "mango"]],
+  ["Coconut", ["noix de coco", "coco", "cocco", "kokos(?:nuss)?", "coconut"]],
+  ["Caramel", ["caramel", "caramello", "karamell?", "toffee", "dulce de leche"]],
+  ["Black Currant", ["cassis", "johannisbeer\\w*", "ribes nero"]],
+  ["Pear", ["poires?", "pera", "birnen?", "pear"]],
+  ["Mint", ["menthe", "menta", "minze", "mint"]],
+  ["Hazelnut / Nutella", ["noisettes?", "nocciol[ae]", "haselnuss", "avellanas?", "gianduja", "praline"]],
+  ["Stracciatella", ["stracciatella"]],
+  ["Nougat", ["nougat", "nougatine", "torrone", "turron"]],
+  ["Crème Brûlée", ["creme brulee", "crema catalana"]],
+  ["Cherry", ["cerises?", "amarena", "griottes?", "kirsch", "ciliegi[ae]", "kirschen?", "cereza"]],
+  ["Peach", ["peches?", "pesca", "pfirsich", "melocoton", "peach"]],
+  ["Apricot", ["abricots?", "albicocca", "aprikosen?", "apricot"]],
+  ["Blueberry", ["myrtilles?", "mirtill[oi]", "heidelbeer\\w*", "arandanos?", "blaubeer\\w*"]],
+  ["Passion Fruit", ["fruits? de la passion", "maracuja", "passion"]],
+  ["Badam / Almond", ["amandes?", "mandorl[ae]", "mandeln?", "almendras?"]],
+  ["Banana", ["bananes?", "banane"]],
+  ["Pineapple", ["ananas"]],
+  ["Berries (mixed)", ["fruits rouges", "frutti di bosco", "waldfr(?:u|ue)chte?", "fruits des bois", "frutos rojos"]],
+  ["Neapolitan", ["napolitaine", "neapolitan(?:o)?", "napolitano", "fuerst puckler"]],
+].map(([family, pats]) => [family, new RegExp(`\\b(?:${pats.join("|")})\\b`, "u")]);
+const COMPOUND_FLAVOURS = 3; // the first entries name two things ("caramel beurre salé"): checked before any single word
+
+/** The flavour family a product's flavour name belongs to: compound translations, the English lexicon, then the rest. */
+export function flavourFamily(name) {
+  const text = stripAccents(name).toLowerCase();
+  for (const [family, re] of PRODUCT_FLAVOURS.slice(0, COMPOUND_FLAVOURS)) if (re.test(text)) return family;
+  const english = findFlavours(name)[0];
+  if (english) return english;
+  for (const [family, re] of PRODUCT_FLAVOURS.slice(COMPOUND_FLAVOURS)) if (re.test(text)) return family;
+  return null;
+}
 const NOT_FLAVOUR_RE = new RegExp(`\\b(?:${NOT_FLAVOUR.join("|")})\\b`, "giu");
 const SIZE_RE = /\b\d+(?:[.,]\d+)?\s*(?:x\s*\d+(?:[.,]\d+)?\s*)?(?:ml|l|ltr|litres?|liters?|g|gm|grams?|kg|oz|fl\.? ?oz|pcs?|pieces?)\b|\b\d+\s*x\b|\bx\s*\d+\b/giu;
-const LEADING_FILLER = /^(?:with|and|of|in|au|aux|à la|a la|de|du|des|con|mit|al|alla|di|met|flavou?r(?:ed)?|-|:)\s+/iu;
+const LEADING_FILLER = /^(?:with|and|of|in|au|aux|à la|a la|de|du|des|con|mit|al|alla|di|met|en|le|la|les|il|flavou?r(?:ed)?|-|:)\s+|^l['’]\s*/iu;
 
 function titleCase(text) {
   return text.replace(/(^|[\s\-/(&])(\p{L})/gu, (m, p, c) => p + c.toUpperCase());
@@ -115,6 +164,8 @@ export function extractFlavour(productName, { brandNames = [] } = {}) {
     text = stripAccents(text).replace(new RegExp(`(^|\\W)${pattern}(?=\\W|$)`, "giu"), " ");
   }
   text = text.replace(SIZE_RE, " ").replace(/\(\s*\)/g, " ");
+  // Pack counts: "6 Caramel Beurre Salé", "Vanille Fruits Rouges*6", "8 Petits ..." name the same flavour.
+  text = text.replace(/[*×]\s*\d+\b/gu, " ").replace(/(^|\s)\d+(?=\s|$)/gu, " ");
   // "Cookie Dough Vanilla Ice Cream with Chunks of Chocolate Chip Cookie Dough": the flavour is the head.
   text = text.replace(NOT_FLAVOUR_RE, " ");
   text = text.split(/\s+with\s+|\s+avec\s+|\s+mit\s+|\s+con\s+|\s*[|•–—]\s*|\s+-\s+|,/iu)[0];
@@ -126,7 +177,7 @@ export function extractFlavour(productName, { brandNames = [] } = {}) {
   if (text.split(" ").length > 8) return null; // a sentence, not a flavour name
 
   const name = titleCase(tidyName(text).toLowerCase()).replace(/\bAnd\b/g, "&").replace(/\bN\b/g, "'n'");
-  const family = findFlavours(name)[0] ?? null;
+  const family = flavourFamily(name);
   return { name, normalizedName: key, family, verified: family != null };
 }
 
@@ -216,16 +267,23 @@ export const MIN_FUZZY_KEY = 5; // "nic" vs "nice" is too short to judge by lett
  * Whether two keys are spelling variants of one name. Short names differ by one letter all the time while
  * being different businesses ("dreyers" / "breyers", "cream" / "creak"), so:
  *   under 10 letters: only a trailing "s" (possessive / plural: "friendlys" / "friendly")
- *   10+ letters:      up to 2 edits ("baskinrobin" / "baskinrobbins"), never in the first letter
+ *   10-11 letters:    one edit; 12+ letters: up to 2 ("baskinrobin" / "baskinrobbins"); never in the first letter
  * and never when the numbers differ ("2024 christmas coma" / "2025 ...") or only the last letter is swapped
- * ("chocoladeletter a" / "... x": a series, not a typo).
+ * ("chocoladeletter a" / "... x": a series, not a typo), or when one name just extends the other
+ * ("nocciola" / "nocciolata", "cornetto" / "cornettogo": a different product more often than a typo).
+ * The Neon crawl's merge log showed what 2 edits at 10 letters merges: "gelatobolo" / "gelatoboy",
+ * "hexenherz" / "hexenkerze", "vanilleeis" / "vanilleet".
  */
 function isSpellingVariant(a, b) {
   if (a === b + "s" || b === a + "s") return true;
-  if (Math.max(a.length, b.length) < 10) return false;
+  const longest = Math.max(a.length, b.length);
+  if (longest < 10) return false;
   if (a.replace(/\D/g, "") !== b.replace(/\D/g, "")) return false;
   if (a.length === b.length && a.slice(0, -1) === b.slice(0, -1)) return false;
-  return a[0] === b[0] && editDistance(a, b) <= 2;
+  if (a.startsWith(b) || b.startsWith(a)) return false;
+  if (a[0] !== b[0]) return false;
+  const distance = editDistance(a, b);
+  return distance <= 1 || (distance === 2 && longest >= 12);
 }
 
 export function fuzzyVerdict(a, b, { flagContained = true } = {}) {

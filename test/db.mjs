@@ -9,7 +9,7 @@ import { Store, cacheGet, cachePut, saveCheckpoint, getCheckpoint } from "../src
 import { search, lookupBrand, listFlavours, getCompany, stats, QueryError } from "../src/db/queries.js";
 import {
   normalizeEntityName, normalizeFlavourName, extractFlavour, detectBaseType, detectFormat, parseSizeMl, tidyName,
-  fuzzyVerdict,
+  fuzzyVerdict, flavourFamily,
 } from "../src/db/normalize.js";
 
 // --- pure normalization -------------------------------------------------------------------------------
@@ -39,6 +39,26 @@ assert.notEqual(fuzzyVerdict("cream", "creak").verdict, "merge");
 assert.equal(fuzzyVerdict("friendlys", "friendly").verdict, "merge"); // possessive / plural
 assert.notEqual(fuzzyVerdict("2024christmascoma", "2025christmascoma").verdict, "merge"); // numbers differ: a series
 assert.notEqual(fuzzyVerdict("chocoladeletterx", "chocoladelettera").verdict, "merge"); // last letter: a series
+// False merges from the Neon crawl's merge log: two edits at 10-11 letters, or one name extending the other.
+for (const [a, b] of [["gelatobolo", "gelatoboy"], ["hexenherz", "hexenkerze"], ["vanilleeis", "vanilleet"],
+  ["nocciola", "nocciolata"], ["cornettogo", "cornetto"], ["almendras", "almendrado"], ["biscottone", "biscotto"]]) {
+  assert.notEqual(fuzzyVerdict(a, b).verdict, "merge", `${a} / ${b}`);
+}
+assert.equal(fuzzyVerdict("gellateriacallipo", "gelateriacallipo").verdict, "merge"); // one typo in a long name still merges
+// Flavour families beyond English: Open Food Facts is mostly French, German, Italian and Spanish.
+for (const [name, family] of [["Vanille", "Vanilla"], ["Chocolat", "Chocolate"], ["Fraise", "Strawberry"], ["Pistache", "Pista / Pistachio"],
+  ["Citron", "Orange / Citrus"], ["Framboise", "Raspberry"], ["Café", "Coffee"], ["Noix De Coco", "Coconut"], ["Rhum Raisins", "Rum & Raisin"],
+  ["Caramel Beurre Salé", "Salted Caramel"], ["Menthe Chocolat", "Mint Chocolate Chip"], ["Stracciatella", "Stracciatella"],
+  ["Vainilla", "Vanilla"], ["Erdbeere", "Strawberry"], ["Nocciola", "Hazelnut / Nutella"], ["Fruits Rouges", "Berries (mixed)"]]) {
+  const f = extractFlavour(name);
+  assert.equal(f.family, family, name);
+  assert.equal(f.verified, true, name);
+}
+assert.equal(flavourFamily("Moose Tracks"), null); // still kept, unverified, by extractFlavour
+// Pack counts and articles don't make a new flavour.
+for (const name of ["6 Caramel Beurre Sale", "Caramel Beurre Sale*6", "L' Caramel Beurre Sale", "8 Petits Caramel Beurre Sale"]) {
+  assert.equal(extractFlavour(name).name, "Caramel Beurre Sale", name);
+}
 assert.equal(fuzzyVerdict("batonnetsvanille", "batonnetvanille").verdict, "merge");
 assert.equal(extractFlavour("Bac Vanille De Madagascar Cg", { brandNames: ["Adelie"] }).name, "Vanille De Madagascar");
 assert.equal(fuzzyVerdict("brightonicecream", "frightonicecream").verdict, "flag"); // first letter differs
