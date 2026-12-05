@@ -94,6 +94,7 @@ npm run crawl -- --source=brandsites --stale-days=0    # refetch even what was f
 npm run crawl -- --source=wikidata --restart           # ignore the checkpoint, start from the top
 npm run crawl -- --list                                # the sources
 npm run db:report                                      # rows per table, sample companies, merges, last runs
+npm run db:reverify                                    # after growing the flavour lexicon: re-check stored flavours
 ```
 
 Runs are **resumable** (each source saves a checkpoint in `crawl_checkpoints`; the next run carries on),
@@ -103,6 +104,11 @@ CLI or the GitHub Action, never in a Vercel function.
 
 Locally, PGlite allows one process at a time: stop `npm start` while a crawl writes to `.data/pglite` (the second
 process is refused with a clear message rather than corrupting the folder). Neon has no such limit.
+
+Against Neon the first full Open Food Facts pass reads ~4 million export rows and stores ~20,000 ice creams, at
+about 3 products a second (each one is a few round trips to the database): run it in batches of
+`--limit=5000`, each carrying on from the last. Resuming re-reads the export up to the checkpoint (a few
+minutes); if the download drops, the run reconnects by itself (up to 3 times). Neon network blips are retried.
 
 | Source | What it adds | How it is read |
 | --- | --- | --- |
