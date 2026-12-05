@@ -12,6 +12,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node src/db/migrate.js",
     "crawl": "node scripts/crawl.js",
+    "db:reverify": "node scripts/reverify-flavours.js",
     "db:report": "node scripts/db-report.js"
   },
   "dependencies": {

@@ -227,5 +227,21 @@ await assert.rejects(getCompany(db, 999999), (e) => e.status === 404);
 const s = await stats(db);
 assert.equal(s.totals.products, 3);
 
+// db:reverify: flavours saved before the lexicon knew them become verified; nothing is deleted or downgraded.
+{
+  const { reverifyFlavours } = await import("../src/db/maintenance.js");
+  const q = async (query) => rowsOf(await db.execute(query));
+  await db.execute(sql`INSERT INTO flavours (name, normalized_name, base_type, verified) VALUES
+    ('Fraise', 'fraise', 'sorbet', false), ('Moose Tracks', 'moosetracks', 'dairy', false)`);
+  const before = (await q(sql`SELECT count(*)::int n FROM flavours`))[0].n;
+  const verifiedBefore = (await q(sql`SELECT count(*)::int n FROM flavours WHERE verified`))[0].n;
+  assert.ok((await reverifyFlavours(db)) >= 1);
+  const rows = await q(sql`SELECT name, family, verified FROM flavours WHERE name IN ('Fraise', 'Moose Tracks') ORDER BY name`);
+  assert.deepEqual(rows.map((r) => [r.name, r.family, r.verified]), [["Fraise", "Strawberry", true], ["Moose Tracks", null, false]]);
+  assert.equal((await q(sql`SELECT count(*)::int n FROM flavours`))[0].n, before);
+  assert.ok((await q(sql`SELECT count(*)::int n FROM flavours WHERE verified`))[0].n >= verifiedBefore + 1);
+  assert.equal(await reverifyFlavours(db), 0); // a second run has nothing left to do
+}
+
 await handle.close();
 console.log("Database / dedup checks passed.");
