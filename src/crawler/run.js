@@ -61,6 +61,13 @@ export async function ingest(store, rec) {
   return { companyId, brandIds, flavourId, productId };
 }
 
+/** Drizzle's "Failed query: <sql>" hides the reason; the driver's error (network, SQL) is in `cause`. */
+export function describeError(err) {
+  const message = String(err?.message || err).split("\nparams:")[0];
+  const cause = err?.cause?.message || err?.cause?.cause?.message;
+  return cause && !message.includes(cause) ? `${message.slice(0, 120)} (cause: ${cause})` : message;
+}
+
 export async function runAdapter(db, adapter, { limit = 1000, staleDays = 7, restart = false, log = console.log } = {}) {
   const runId = await startRun(db, adapter.name, { limit, staleDays, restart });
   const store = new Store(db, { runId });
@@ -94,8 +101,9 @@ export async function runAdapter(db, adapter, { limit = 1000, staleDays = 7, res
       try {
         await ingest(store, rec);
       } catch (err) {
-        errors.push({ url: rec.url, error: String(err.message || err).slice(0, 300) });
-        if (errors.length <= 5) log(`[${adapter.name}] error on ${rec.url}: ${err.message}`);
+        const message = describeError(err);
+        errors.push({ url: rec.url, error: message.slice(0, 300) });
+        if (errors.length <= 5) log(`[${adapter.name}] error on ${rec.url}: ${message}`);
       }
       ctx.progress("working");
       return found < limit;
@@ -109,12 +117,19 @@ export async function runAdapter(db, adapter, { limit = 1000, staleDays = 7, res
     if (errors.length) status = "partial";
   } catch (err) {
     status = found > 0 ? "partial" : "failed";
-    errors.push({ url: null, error: `adapter stopped: ${String(err.message || err).slice(0, 300)}` });
-    log(`[${adapter.name}] stopped: ${err.message}`);
+    errors.push({ url: null, error: `adapter stopped: ${describeError(err).slice(0, 300)}` });
+    log(`[${adapter.name}] stopped: ${describeError(err)}`);
   }
-  const pruned = await store.pruneOrphanInferredCompanies();
   const summary = { status, found, created: startNew(), updated: store.stats.updated, skipped, errors };
-  await finishRun(db, runId, summary);
+  let pruned = 0;
+  try {
+    pruned = await store.pruneOrphanInferredCompanies();
+    await finishRun(db, runId, summary);
+  } catch (err) {
+    // The database itself is unreachable: the next run marks this one "aborted" and resumes from the checkpoint.
+    log(`[${adapter.name}] couldn't record the end of run #${runId}: ${describeError(err)}`);
+    if (status === "ok") summary.status = status = "partial";
+  }
   log(
     `[${adapter.name}] run #${runId} ${status}: ${found} found, ${summary.created} new rows, ${skipped} skipped as fresh, ` +
       `${errors.length} errors${pruned ? `, ${pruned} placeholder companies replaced by real owners` : ""}` +

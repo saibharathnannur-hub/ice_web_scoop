@@ -24,10 +24,35 @@ const PGLITE = "@electric-sql/pglite";
 const PGLITE_TRGM = "@electric-sql/pglite/contrib/pg_trgm";
 const DRIZZLE_PGLITE = "drizzle-orm/pglite";
 
+/**
+ * fetch for Neon's HTTP driver that retries what a network blip causes (a dropped connection, 429, 502-504)
+ * with backoff. SQL errors come back as 4xx and are not retried. Seen in the first Neon crawl: one
+ * "fetch failed" stopped an Open Food Facts batch halfway.
+ */
+export function retryingFetch(fetchImpl = globalThis.fetch, { retries = 4, baseDelayMs = 500, sleep } = {}) {
+  const wait = sleep || ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
+  return async (url, init) => {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        const res = await fetchImpl(url, init);
+        if (attempt < retries && [429, 502, 503, 504].includes(res.status)) {
+          await wait(baseDelayMs * 2 ** attempt);
+          continue;
+        }
+        return res;
+      } catch (err) {
+        if (attempt >= retries || err?.name === "AbortError") throw err;
+        await wait(baseDelayMs * 2 ** attempt);
+      }
+    }
+  };
+}
+
 /** Opens a database. `memory: true` gives a throwaway in-memory PGlite (used by the tests). */
 export async function openDb({ mode = dbMode(), dataDir, memory = false } = {}) {
   if (mode === "neon") {
-    const { neon } = await import("@neondatabase/serverless");
+    const { neon, neonConfig } = await import("@neondatabase/serverless");
+    neonConfig.fetchFunction = retryingFetch();
     const { drizzle } = await import("drizzle-orm/neon-http");
     return { db: drizzle(neon(process.env.DATABASE_URL)), mode, close: async () => {} };
   }

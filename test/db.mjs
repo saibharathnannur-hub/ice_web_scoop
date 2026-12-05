@@ -2,7 +2,8 @@
 //   node test/db.mjs
 import assert from "node:assert/strict";
 import { sql } from "drizzle-orm";
-import { openDb, rowsOf } from "../src/db/client.js";
+import { openDb, rowsOf, retryingFetch } from "../src/db/client.js";
+import { describeError } from "../src/crawler/run.js";
 import { migrateDb } from "../src/db/migrate.js";
 import { Store, cacheGet, cachePut, saveCheckpoint, getCheckpoint } from "../src/db/store.js";
 import { search, lookupBrand, listFlavours, getCompany, stats, QueryError } from "../src/db/queries.js";
@@ -51,6 +52,27 @@ const f2 = extractFlavour("Havmor Rajbhog Ice Cream 1L", { brandNames: ["Havmor"
 assert.deepEqual([f2.name, f2.verified], ["Rajbhog", false]); // not in the lexicon: kept, flagged unverified
 assert.equal(extractFlavour("Cookie Dough Vanilla Ice Cream with Chunks of Chocolate Chip Cookie Dough").name, "Cookie Dough Vanilla");
 assert.equal(extractFlavour("Kwality Walls Ice Cream 700 ml", { brandNames: ["Kwality Wall's"] }), null);
+// Neon fetch retries: network failures and 429/5xx gateway errors are retried, SQL errors (400) are not.
+{
+  const noWait = { sleep: async () => {}, retries: 3 };
+  let calls = 0;
+  const flaky = retryingFetch(async () => { if (++calls < 3) throw new TypeError("fetch failed"); return { status: 200 }; }, noWait);
+  assert.equal((await flaky("u")).status, 200);
+  assert.equal(calls, 3);
+  calls = 0;
+  const sqlError = retryingFetch(async () => { calls++; return { status: 400 }; }, noWait);
+  assert.equal((await sqlError("u")).status, 400);
+  assert.equal(calls, 1);
+  calls = 0;
+  const busy = retryingFetch(async () => { calls++; return { status: calls < 2 ? 503 : 200 }; }, noWait);
+  assert.equal((await busy("u")).status, 200);
+  const down = retryingFetch(async () => { throw new TypeError("fetch failed"); }, noWait);
+  await assert.rejects(down("u"), /fetch failed/);
+  const wrapped = new Error("Failed query: SELECT 1\nparams: ");
+  wrapped.cause = new TypeError("fetch failed");
+  assert.equal(describeError(wrapped), "Failed query: SELECT 1 (cause: fetch failed)");
+}
+
 // Range and pack words are not flavours (seen in the first Neon crawl).
 assert.equal(extractFlavour("Klondike Snack Size Ice Cream Bars", { brandNames: ["Klondike"] }), null);
 assert.equal(extractFlavour("Premium Quality Ice Cream"), null);
