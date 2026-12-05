@@ -174,6 +174,12 @@ const guess = await store.company({ name: "Some Guess", inferred: true });
 await store.brand({ name: "Cornetto", companyId: guess.id });
 assert.equal(rowsOf(await db.execute(sql`SELECT company_id FROM brands WHERE id = ${cornetto.id}`))[0].company_id, unilever.id);
 assert.equal(await store.pruneOrphanInferredCompanies(), 2); // "Cornetto" and "Some Guess"
+// A placeholder's country (where one product was sold) never fills in a real company's blank country;
+// a real source still does. (Neon crawl: Unilever became "Czech Republic" this way.)
+await store.company({ name: "Unilever", country: "Czech Republic", inferred: true });
+assert.equal(rowsOf(await db.execute(sql`SELECT country FROM companies WHERE id = ${unilever.id}`))[0].country, null);
+await store.company({ name: "Unilever", country: "United Kingdom" });
+assert.equal(rowsOf(await db.execute(sql`SELECT country FROM companies WHERE id = ${unilever.id}`))[0].country, "United Kingdom");
 
 // Flavours: unique per base type; unverified names are kept.
 const choc = await store.flavour({ name: "Chocolate", baseType: "dairy", family: "Chocolate", verified: true });

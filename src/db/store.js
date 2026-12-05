@@ -131,10 +131,13 @@ export class Store {
 
     if (found) {
       const id = found.row.id;
+      // A placeholder's country is only where one product was sold (Open Food Facts listed "Unilever" as the
+      // brand of a Czech-only product, which made Unilever Czech): it never fills in a real company.
+      const guess = inferred ? sql`AND is_inferred` : sql``;
       await this.db.execute(
         sql`UPDATE companies SET
-              country = COALESCE(country, ${c.country ?? null}),
-              website = COALESCE(website, ${c.website ?? null}),
+              country = CASE WHEN country IS NULL ${guess} THEN ${c.country ?? null} ELSE country END,
+              website = CASE WHEN website IS NULL ${guess} THEN ${c.website ?? null} ELSE website END,
               parent_company = COALESCE(parent_company, ${c.parentCompany ?? null}),
               parent_company_id = COALESCE(parent_company_id, ${c.parentCompanyId ?? null}::int),
               founded_year = COALESCE(founded_year, ${c.foundedYear ?? null}),
