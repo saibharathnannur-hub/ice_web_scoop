@@ -97,6 +97,18 @@ function renderPrices(p) {
   return single ? `<strong>${escapeHtml(single)}</strong>` : MISSING;
 }
 
+// A brand site refused our crawler (we follow robots.txt and never log in): say so, and say what filled in.
+function fallbackText(f) {
+  const hosts = [...new Set((f.blocked || []).map((b) => new URL(b.url).hostname))].join(", ");
+  const why = f.blocked?.[0]?.message || "it refused automated visits";
+  const used = [
+    f.storedRows ? `${f.storedRows} saved rows${f.storedLastUpdated ? ` (updated ${new Date(f.storedLastUpdated).toLocaleDateString()})` : ""}` : "",
+    f.openFoodFacts ? "Open Food Facts pack data" : "",
+    f.zomatoMenuRows ? `the cached Zomato menu (${f.zomatoMenuRows} items${f.zomatoFetchedAt ? `, from ${new Date(f.zomatoFetchedAt).toLocaleDateString()}` : ""})` : "",
+  ].filter(Boolean);
+  return `🚫 ${hosts}: ${why}, so it wasn't read live. Showing ${used.length ? used.join(" + ") : "what else could be found"} instead.`;
+}
+
 function render(data) {
   brandNameEl.textContent = data.brand ? `🏷️ ${data.brand}` : "Results";
   notesEl.textContent = data.notes || "";
@@ -121,10 +133,13 @@ function render(data) {
   }
 
   const fromDb = Boolean(data._meta?.fromDatabase);
-  storedBarEl.hidden = !fromDb;
+  const fallback = data._meta?.fallback;
+  storedBarEl.hidden = !fromDb && !fallback;
   if (fromDb) {
     const when = data._meta.lastUpdated ? new Date(data._meta.lastUpdated).toLocaleDateString() : "an earlier crawl";
     storedTextEl.textContent = `📦 From the saved database: ${data._meta.productCount} products, last updated ${when}. No live scan was needed.`;
+  } else if (fallback) {
+    storedTextEl.textContent = fallbackText(fallback);
   }
   pagesScannedLabelEl.textContent = fromDb ? "Sources" : "Pages scanned";
 

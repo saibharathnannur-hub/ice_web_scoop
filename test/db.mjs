@@ -384,5 +384,42 @@ assert.equal(s.totals.products, 3);
   assert.equal((await q(sql`SELECT url FROM sources WHERE entity_type = 'brand' AND entity_id = ${b.id} AND source_name = 'seeds'`))[0].url, "https://qulfi.test/");
 }
 
+// A site that refuses the crawler: the scan's table is filled from stored rows (Open Food Facts included) and the
+// last cached Zomato menu, and says so. Pack labels come from stored Open Food Facts products, not a live search.
+{
+  process.env.DATABASE_URL = "";
+  process.env.DB_DISABLED = "1";
+  const { withStoredFallback } = await import("../src/db/live.js");
+  const { fetchPackagedProducts } = await import("../src/openFoodFacts.js");
+  const { ingest } = await import("../src/crawler/run.js");
+  await ingest(new Store(db), {
+    sourceName: "openfoodfacts", url: "https://world.openfoodfacts.org/product/890000000001",
+    brand: { name: "Blocky Creamery" }, flavour: { name: "Kesar Pista", baseType: "dairy" },
+    product: { productName: "Blocky Kesar Pista", barcode: "890000000001", size: "500 ml", ingredients: "Milk, sugar, pistachio" },
+  });
+  await cachePut(db, "zomato", "https://www.zomato.com/x/blocky", {
+    outlets: [{ url: "https://www.zomato.com/x/blocky", menu: [{ name: "Tender Coconut", description: "seasonal" }, { name: "Kesar Pista" }] }],
+  });
+  const blocked = [{ url: "https://blocky.test/", reason: "robots", message: "its robots.txt asks crawlers to stay out" }];
+
+  // Nothing read live: the stored table + the cached menu, without its duplicate flavour.
+  const filled = await withStoredFallback(db, null, { brand: "Blocky Creamery", zomatoUrls: ["https://www.zomato.com/x/blocky"], blocked });
+  assert.deepEqual(filled.products.map((p) => p.flavor), ["Kesar Pista", "Tender Coconut"]);
+  assert.deepEqual([filled.brand, filled._meta.fallback.storedRows, filled._meta.fallback.zomatoMenuRows, filled._meta.fallback.openFoodFacts],
+    ["Blocky Creamery", 1, 1, true]);
+  assert.equal(filled._meta.blocked[0].reason, "robots");
+  // A partial live result keeps its own rows first.
+  const partial = { brand: "Blocky Creamery", products: [{ flavor: "Kesar Pista", sizes: [{ label: "1 L", price: 300 }] }], _meta: { pagesScanned: ["https://dmart.test"] } };
+  const merged = await withStoredFallback(db, partial, { blocked });
+  assert.equal(merged.products.length, 1);
+  assert.equal(merged.products[0].sizes[0].label, "1 L");
+  // Nothing stored and no menu: nothing to show.
+  assert.equal(await withStoredFallback(db, null, { brand: "Nobody Gelato", blocked }), null);
+
+  const labels = await fetchPackagedProducts("Blocky Creamery", { db });
+  assert.deepEqual(labels, [{ name: "Blocky Kesar Pista", quantity: "500 ml", ingredients: "Milk, sugar, pistachio" }]);
+  assert.deepEqual(await fetchPackagedProducts("Nobody Gelato", { db }), []);
+}
+
 await handle.close();
 console.log("Database / dedup checks passed.");

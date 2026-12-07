@@ -1,5 +1,5 @@
 // Shared scan logic: used by the local Express server (src/server.js) and the Vercel function (api/scan.js).
-import { crawlSiteForFlavors } from "./fetchSite.js";
+import { crawlSiteForFlavors, CrawlBlockedError } from "./fetchSite.js";
 import { extractFlavorsWithGemini } from "./gemini.js";
 import { fetchZomatoMenus } from "./zomatoLookup.js";
 import { fetchRetailPrices, retailPricesAsPage, lastRetailError } from "./retailPrices.js";
@@ -9,10 +9,23 @@ import { fetchWebPriceMentions, webPriceMentionsAsPage } from "./webPrices.js";
 import { compareWithMyBrand } from "./compare.js";
 
 export class ScanError extends Error {
-  constructor(message, status = 400) {
+  constructor(message, status = 400, blocked = []) {
     super(message);
     this.status = status;
+    this.blocked = blocked; // sites that refused the crawler (robots.txt, 401/403, login wall, long Crawl-delay)
   }
+}
+
+// What the reader is told about a site that refused us.
+const BLOCK_REASONS = {
+  robots: "its robots.txt asks crawlers to stay out",
+  forbidden: "it refused automated visits (HTTP 401/403)",
+  login: "it sends visitors to a login page",
+  slow: "it asks crawlers to wait too long between pages",
+};
+
+function blockedSite(url, err) {
+  return { url, reason: err.reason, message: BLOCK_REASONS[err.reason] || err.message };
 }
 
 const MAX_SITES = 3;
@@ -194,6 +207,7 @@ export async function scanSite(urlOrUrls, { zomatoUrls = [], brand = null } = {}
   const pages = [];
   const errors = [];
   const scanned = [];
+  const blocked = [];
   crawls.forEach((c, i) => {
     if (c.status === "fulfilled") {
       pages.push(...c.value.pages);
@@ -201,6 +215,7 @@ export async function scanSite(urlOrUrls, { zomatoUrls = [], brand = null } = {}
       scanned.push(sites[i]);
     } else {
       errors.push({ url: sites[i], error: c.reason?.message || String(c.reason) });
+      if (c.reason instanceof CrawlBlockedError) blocked.push(blockedSite(sites[i], c.reason));
     }
   });
 
@@ -275,7 +290,8 @@ export async function scanSite(urlOrUrls, { zomatoUrls = [], brand = null } = {}
       firstCrawlError
         ? `Couldn't read that brand: ${firstCrawlError}, and no retail or Zomato data was found either.`
         : "Couldn't read flavors from that site, its Zomato menu, or retail listings.",
-      502
+      502,
+      blocked
     );
   }
 
@@ -298,6 +314,7 @@ export async function scanSite(urlOrUrls, { zomatoUrls = [], brand = null } = {}
       usedProductLabels,
       usedShoppingPrices,
       usedWebPrices,
+      blocked,
       pageFetchErrors: errors,
     },
   };

@@ -11,7 +11,8 @@ import { findBrandLinks } from "../brandSearch.js";
 import { lookupZomatoOutlets } from "../zomatoLookup.js";
 import { buildNewsReport } from "../news/report.js";
 import { fetchCompanySales } from "../companySales.js";
-import { scanSite } from "../scan.js";
+import { scanSite, ScanError } from "../scan.js";
+import { compareWithMyBrand } from "../compare.js";
 
 const DAY = 24 * 60 * 60 * 1000;
 export const MAX_AGE = {
@@ -81,18 +82,92 @@ export async function databaseLookup(name) {
   }
 }
 
-/** A live scan, then its table saved into the permanent tables so the next search for the brand is instant. */
+/**
+ * A live scan, then its table saved into the permanent tables so the next search for the brand is instant.
+ * When a brand site refuses the crawler (robots.txt, 401/403, login wall), the table is filled from what is
+ * already stored instead (crawled products, Open Food Facts included) plus the last cached Zomato menu, and
+ * `_meta.fallback` says so for the UI.
+ */
 export async function scanAndStore(urls, options = {}) {
-  const result = await scanSite(urls, options);
+  let result = null;
+  let failure = null;
+  try {
+    result = await scanSite(urls, options);
+  } catch (err) {
+    failure = err;
+  }
   const db = await dbOrNull();
-  if (db) {
+  if (db && result) {
     try {
       await saveScan(db, result, { sites: Array.isArray(urls) ? urls : [urls], brand: options.brand });
     } catch (err) {
       warn("saving scan", err);
     }
   }
+  const blocked = result?._meta?.blocked ?? failure?.blocked ?? [];
+  if (!blocked.length) {
+    if (failure) throw failure;
+    return result;
+  }
+  const filled = db ? await withStoredFallback(db, result, { ...options, blocked }).catch((err) => (warn("fallback", err), null)) : null;
+  if (filled) return filled;
+  if (failure) {
+    const sites = blocked.map((b) => new URL(b.url).hostname).join(", ");
+    throw new ScanError(`${sites}: ${blocked[0].message}, and nothing is stored for this brand yet.`, failure.status || 502, blocked);
+  }
   return result;
+}
+
+const flavourKey = (name) => String(name || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+
+/**
+ * Adds stored rows and the cached Zomato menu to a scan whose site refused us. `result` may be null (nothing
+ * read live at all). Returns null when there is nothing stored to show either.
+ */
+export async function withStoredFallback(db, result, { brand, zomatoUrls = [], blocked = [] } = {}) {
+  const name = result?.brand || brand;
+  const stored = name ? await lookupBrand(db, name) : { found: false };
+  const zomatoHit = zomatoUrls?.length ? await cacheGet(db, "zomato", listKey(zomatoUrls), Infinity) : null;
+  const menu = (zomatoHit?.payload?.outlets || []).flatMap((o) => (o.menu || []).map((m) => ({ ...m, url: o.url })));
+
+  const products = [...(result?.products || [])];
+  const seen = new Set(products.map((p) => flavourKey(p.flavor)));
+  let storedRows = 0;
+  for (const p of stored.found ? stored.products : []) {
+    if (seen.has(flavourKey(p.flavor))) continue;
+    seen.add(flavourKey(p.flavor));
+    products.push(p);
+    storedRows++;
+  }
+  let menuRows = 0;
+  for (const m of menu) {
+    if (!m.name || seen.has(flavourKey(m.name))) continue;
+    seen.add(flavourKey(m.name));
+    products.push({ flavor: m.name, description: m.description || null, ingredients: [], sizes: [], price: null, currency: null, sourcePageUrl: m.url });
+    menuRows++;
+  }
+  if (!products.length) return null;
+
+  const sources = stored.found ? stored._meta.sources : [];
+  const base = result || { brand: stored.brand || name, notes: null, products: [] };
+  const filled = { ...base, brand: base.brand || stored.brand || name, products };
+  return {
+    ...filled,
+    comparison: compareWithMyBrand(filled),
+    _meta: {
+      ...(result?._meta || { sitesScanned: [], pagesScanned: [], pageFetchErrors: [] }),
+      pagesScanned: [...(result?._meta?.pagesScanned || []), ...sources],
+      blocked,
+      fallback: {
+        blocked,
+        storedRows,
+        storedLastUpdated: stored.found ? stored._meta.lastUpdated : null,
+        openFoodFacts: Boolean(result?._meta?.usedProductLabels) || sources.some((u) => u.includes("openfoodfacts.org")),
+        zomatoMenuRows: menuRows,
+        zomatoFetchedAt: zomatoHit?.fetchedAt ?? null,
+      },
+    },
+  };
 }
 
 /** Writes a scan's table (brand, flavours, sizes, prices) through the same deduplicating store as the crawler. */

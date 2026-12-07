@@ -4,6 +4,9 @@
 //   - spaces requests to each host (per-host minimum interval; the larger of ours and the site's Crawl-delay)
 //   - retries 429 / 5xx / network errors / maintenance pages with exponential backoff, honouring Retry-After
 //   - never goes near a login: login-looking URLs are refused, and so is any redirect to one, or a 401/403
+//   - follows redirects itself, so every hop gets the same robots / login checks (and the caller's `guard`)
+// The site's live scan uses it too (src/fetchSite.js), with fewer retries, a private-address guard and a cap
+// on how long a site's Crawl-delay may make a visitor wait.
 export const USER_AGENT = "IceCreamScoutBot/1.0 (+https://github.com/saibharathnannur-hub/ice_web_scoop)";
 const AGENT_TOKEN = "icecreamscoutbot";
 
@@ -27,9 +30,11 @@ export function configureHttp(overrides) {
 export class CrawlBlockedError extends Error {
   constructor(message, reason) {
     super(message);
-    this.reason = reason; // robots | login | forbidden
+    this.reason = reason; // robots | login | forbidden | slow (Crawl-delay longer than the caller can wait)
   }
 }
+
+const MAX_REDIRECTS = 5;
 
 const LOGIN_PATH = /(^|\/)(log-?in|sign-?in|sign-?up|register|account|my-account|auth|oauth|sso|cart|checkout|wp-admin|wp-login)(\/|\.|\?|$)/i;
 
@@ -139,7 +144,7 @@ async function waitForTurn(host, crawlDelayMs) {
 // Fetching
 // ---------------------------------------------------------------------------------------------------------
 
-async function rawFetch(url, { accept, method = "GET", body, headers = {}, timeoutMs = settings.timeoutMs }) {
+async function rawFetch(url, { accept, method = "GET", body, headers = {}, timeoutMs = settings.timeoutMs, redirect = "follow" }) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -148,7 +153,7 @@ async function rawFetch(url, { accept, method = "GET", body, headers = {}, timeo
       body,
       headers: { "User-Agent": USER_AGENT, Accept: accept, ...headers },
       signal: controller.signal,
-      redirect: "follow",
+      redirect,
     });
   } finally {
     clearTimeout(timer);
@@ -171,21 +176,34 @@ function retryAfterMs(res) {
   return Number.isFinite(when) ? Math.min(Math.max(when - Date.now(), 0), 120000) : null;
 }
 
-/**
- * Polite GET. `as`: "json" | "text". `retries` / `timeoutMs` override the defaults for this call (brand sites
- * use fewer, so a dead site doesn't hold the crawl up for minutes).
- * Throws CrawlBlockedError when robots.txt, a login wall or a 401/403 stands in the way: those are never retried.
- * robots.txt is checked for every URL; there is no way to skip it.
- */
-export async function politeFetch(url, { as = "text", accept, method, body, headers, retries = settings.retries, timeoutMs } = {}) {
+/** The checks every URL (and every redirect hop) must pass before it is fetched. Returns its robots rules. */
+async function admit(url, { guard, maxCrawlDelayMs }) {
   const u = new URL(url);
   if (u.protocol !== "https:" && u.protocol !== "http:") throw new Error(`Not a web URL: ${url}`);
   if (LOGIN_PATH.test(u.pathname)) throw new CrawlBlockedError(`Skipped login/account page ${url}`, "login");
-
+  if (guard) await guard(url);
   const robots = await robotsFor(u.origin);
-  if (!robotsAllowsPath(robots, u.pathname + u.search)) {
-    throw new CrawlBlockedError(`robots.txt disallows ${url}`, "robots");
+  if (!robotsAllowsPath(robots, u.pathname + u.search)) throw new CrawlBlockedError(`robots.txt disallows ${url}`, "robots");
+  if (maxCrawlDelayMs != null && robots.crawlDelayMs > maxCrawlDelayMs) {
+    throw new CrawlBlockedError(`${u.host} asks crawlers to wait ${robots.crawlDelayMs / 1000}s between requests`, "slow");
   }
+  return robots;
+}
+
+/**
+ * Polite GET. `as`: "json" | "text". `retries` / `timeoutMs` override the defaults for this call (brand sites
+ * use fewer, so a dead site doesn't hold the crawl up for minutes).
+ *   guard(url)          async check run on the URL and on every redirect hop (the live scan's private-address check)
+ *   contentType(ct)     return false to refuse a response by its Content-Type
+ *   maxCrawlDelayMs     refuse (CrawlBlockedError "slow") a site whose Crawl-delay is longer than this
+ * Throws CrawlBlockedError when robots.txt, a login wall or a 401/403 stands in the way: those are never retried.
+ * robots.txt is checked for every URL and every redirect hop; there is no way to skip it.
+ */
+export async function politeFetch(
+  url,
+  { as = "text", accept, method, body, headers, retries = settings.retries, timeoutMs, guard, contentType, maxCrawlDelayMs } = {}
+) {
+  const first = await admit(url, { guard, maxCrawlDelayMs });
 
   const wantJson = as === "json";
   let lastError;
@@ -194,31 +212,47 @@ export async function politeFetch(url, { as = "text", accept, method, body, head
       const backoff = lastError?.retryAfterMs ?? settings.retryBaseMs * 2 ** (attempt - 1) * (1 + Math.random() * 0.25);
       await sleep(backoff);
     }
-    await waitForTurn(u.host, robots.crawlDelayMs);
     try {
-      const res = await rawFetch(url, {
-        accept: accept || (wantJson ? "application/json" : "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"),
-        method,
-        body,
-        headers,
-        timeoutMs,
-      });
-      if (res.redirected && LOGIN_PATH.test(new URL(res.url).pathname)) {
-        throw new CrawlBlockedError(`${url} redirects to a login page`, "login");
+      let current = url;
+      let robots = first;
+      let res;
+      for (let hop = 0; ; hop++) {
+        await waitForTurn(new URL(current).host, robots.crawlDelayMs);
+        res = await rawFetch(current, {
+          accept: accept || (wantJson ? "application/json" : "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"),
+          method: hop ? "GET" : method,
+          body: hop ? undefined : body,
+          headers,
+          timeoutMs,
+          redirect: "manual",
+        });
+        const location = res.headers.get("location");
+        if (!(res.status >= 300 && res.status < 400 && location)) break;
+        if (hop >= MAX_REDIRECTS) throw new Error(`Too many redirects for ${url}`);
+        res.body?.cancel?.();
+        current = new URL(location, current).toString();
+        try {
+          robots = await admit(current, { guard, maxCrawlDelayMs });
+        } catch (err) {
+          if (err instanceof CrawlBlockedError && err.reason === "login") throw new CrawlBlockedError(`${url} redirects to a login page`, "login");
+          throw err;
+        }
       }
-      if (res.status === 401 || res.status === 403) throw new CrawlBlockedError(`HTTP ${res.status} for ${url}`, "forbidden");
-      if (res.status === 429 || res.status >= 500) throw new RetryableError(`HTTP ${res.status} for ${url}`, retryAfterMs(res));
-      if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
+      if (res.status === 401 || res.status === 403) throw new CrawlBlockedError(`HTTP ${res.status} for ${current}`, "forbidden");
+      if (res.status === 429 || res.status >= 500) throw new RetryableError(`HTTP ${res.status} for ${current}`, retryAfterMs(res));
+      if (!res.ok) throw new Error(`HTTP ${res.status} for ${current}`);
+      const type = res.headers.get("content-type") || "";
+      if (contentType && !contentType(type)) throw new Error(`Unexpected content type (${type}) for ${current}`);
 
       const length = Number(res.headers.get("content-length") || 0);
-      if (length > settings.maxBytes) throw new Error(`Response too large (${length} bytes) for ${url}`);
+      if (length > settings.maxBytes) throw new Error(`Response too large (${length} bytes) for ${current}`);
       const text = await res.text();
       if (!wantJson) return text;
       try {
         return JSON.parse(text);
       } catch {
         // Open Food Facts answers overload with a 200 HTML "temporarily unavailable" page.
-        throw new RetryableError(`Expected JSON from ${url}, got ${text.slice(0, 60).replace(/\s+/g, " ")}`);
+        throw new RetryableError(`Expected JSON from ${current}, got ${text.slice(0, 60).replace(/\s+/g, " ")}`);
       }
     } catch (err) {
       if (err instanceof CrawlBlockedError) throw err;

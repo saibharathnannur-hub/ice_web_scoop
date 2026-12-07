@@ -1,14 +1,19 @@
+// The live scan's view of a brand site. Every request goes through the crawler's polite HTTP layer
+// (src/crawler/http.js): the same honest User-Agent, robots.txt, per-host spacing and no-login rules, plus a
+// private-address guard on every redirect hop (the server fetches URLs visitors type). A site that refuses us
+// throws CrawlBlockedError; the scan then falls back to stored data (see scanAndStore in src/db/live.js).
 import * as cheerio from "cheerio";
 import dns from "node:dns/promises";
 import net from "node:net";
+import { politeFetch, CrawlBlockedError } from "./crawler/http.js";
 
-const UA =
-  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
+export { CrawlBlockedError };
 
 const MAX_CHARS_PER_PAGE = 12000; // keep prompts small and cheap
 const MAX_LINKED_PAGES = 8; // how many extra product/flavor pages to follow
 const FETCH_TIMEOUT_MS = 12000;
-const MAX_REDIRECTS = 5;
+const LIVE_RETRIES = 1; // a visitor is waiting: one retry, not the crawler's four
+const MAX_LIVE_CRAWL_DELAY_MS = 10000; // a site asking for longer gaps than this can't be scanned while someone waits
 const MAX_STRUCTURED_CHARS = 4000;
 const MAX_EMBEDDED_CHARS = 45000; // app data (e.g. Next.js) can hold the whole catalog
 const MAX_EMBEDDED_FIELD_CHARS = 300;
@@ -83,37 +88,16 @@ async function assertPublicUrl(url) {
   }
 }
 
-async function fetchPage(url, { accept, isAllowedType }) {
-  const controller = new AbortController();
-  const t = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
-  try {
-    let current = url;
-    // Follow redirects by hand so every hop gets the private-address check.
-    for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-      await assertPublicUrl(current);
-      const res = await fetch(current, {
-        headers: { "User-Agent": UA, Accept: accept },
-        signal: controller.signal,
-        redirect: "manual",
-      });
-
-      const location = res.headers.get("location");
-      if (res.status >= 300 && res.status < 400 && location) {
-        current = new URL(location, current).toString();
-        continue;
-      }
-
-      if (!res.ok) throw new Error(`HTTP ${res.status} for ${current}`);
-      const contentType = res.headers.get("content-type") || "";
-      if (!isAllowedType(contentType)) {
-        throw new Error(`Unexpected content type (${contentType}) for ${current}`);
-      }
-      return await res.text();
-    }
-    throw new Error(`Too many redirects for ${url}`);
-  } finally {
-    clearTimeout(t);
-  }
+function fetchPage(url, { accept, isAllowedType, as = "text" }) {
+  return politeFetch(url, {
+    as,
+    accept,
+    retries: LIVE_RETRIES,
+    timeoutMs: FETCH_TIMEOUT_MS,
+    guard: assertPublicUrl,
+    contentType: isAllowedType,
+    maxCrawlDelayMs: MAX_LIVE_CRAWL_DELAY_MS,
+  });
 }
 
 export function fetchHtml(url) {
@@ -123,9 +107,8 @@ export function fetchHtml(url) {
   });
 }
 
-async function fetchJson(url) {
-  const text = await fetchPage(url, { accept: "application/json", isAllowedType: (ct) => ct.includes("json") });
-  return JSON.parse(text);
+function fetchJson(url) {
+  return fetchPage(url, { as: "json", accept: "application/json", isAllowedType: (ct) => ct.includes("json") });
 }
 
 function stripHtml(value) {

@@ -322,4 +322,50 @@ assert.deepEqual(ld.map((p) => p.name), ["Wild Blueberry Shortcake"]);
 assert.equal(headingProduct("<h1>Rajbhog</h1>", "https://havmor.test/products/rajbhog").productName, "Rajbhog");
 assert.equal(headingProduct("<h1>About us</h1>", "https://havmor.test/about-us"), null);
 
+
+// --- the polite layer follows redirects itself: every hop is checked ---------------------------------------
+{
+  const redirect = (to) => () => new Response(null, { status: 301, headers: { location: to } });
+  route("https://hop.test/robots.txt", text("User-agent: *\nDisallow: /private"));
+  route("https://hop.test/old", redirect("/new"));
+  route("https://hop.test/new", text("<html>new</html>", 200, { "content-type": "text/html" }));
+  route("https://hop.test/to-private", redirect("https://hop.test/private/page"));
+  route("https://hop.test/to-login", redirect("/account/login"));
+  route("https://hop.test/data.json", () => Response.json({ ok: true }));
+  const guarded = [];
+  assert.equal(await politeFetch("https://hop.test/old", { guard: async (u) => guarded.push(u) }), "<html>new</html>");
+  assert.deepEqual(guarded, ["https://hop.test/old", "https://hop.test/new"]); // the guard saw both hops
+  await assert.rejects(politeFetch("https://hop.test/to-private"), (e) => e instanceof CrawlBlockedError && e.reason === "robots");
+  await assert.rejects(politeFetch("https://hop.test/to-login"), (e) => e instanceof CrawlBlockedError && e.reason === "login");
+  await assert.rejects(politeFetch("https://hop.test/old", { guard: async () => { throw new Error("private address"); } }), /private address/);
+  await assert.rejects(politeFetch("https://hop.test/data.json", { contentType: (ct) => ct.includes("html") }), /Unexpected content type/);
+  route("https://slow.test/robots.txt", text("User-agent: *\nCrawl-delay: 30"));
+  await assert.rejects(politeFetch("https://slow.test/", { maxCrawlDelayMs: 10000 }), (e) => e instanceof CrawlBlockedError && e.reason === "slow");
+}
+
+// --- the live scan goes through it: honest User-Agent, robots.txt; a refusing site is reported as blocked ----
+{
+  process.env.DATABASE_URL = ""; // never reach a real database from this test
+  process.env.DB_DISABLED = "1";
+  process.env.SERPER_API_KEY = "";
+  process.env.GEMINI_API_KEY = process.env.GEMINI_API_KEY || "test-key"; // checked before scanning; never called here
+  const { fetchHtml } = await import("../src/fetchSite.js");
+  const { scanSite, ScanError } = await import("../src/scan.js");
+  // IP-literal hosts: the private-address guard needs no DNS lookup for them.
+  const open = "http://93.184.216.34";
+  const closed = "http://93.184.216.35";
+  route(`${open}/robots.txt`, text("User-agent: *\nAllow: /"));
+  route(`${open}/`, text("<html><title>Open</title></html>", 200, { "content-type": "text/html" }));
+  route(`${closed}/robots.txt`, text("User-agent: *\nDisallow: /"));
+  const before = calls.length;
+  assert.match(await fetchHtml(`${open}/`), /Open/);
+  assert.ok(calls.slice(before).every((c) => c.ua === USER_AGENT)); // no browser disguise
+  await assert.rejects(fetchHtml(`${closed}/`), (e) => e instanceof CrawlBlockedError && e.reason === "robots");
+  await assert.rejects(fetchHtml("http://127.0.0.1/"), /private or local address/);
+  const err = await scanSite(`${closed}/`, { brand: "Closed Creamery" }).catch((e) => e);
+  assert.ok(err instanceof ScanError);
+  assert.deepEqual(err.blocked.map((b) => [b.url, b.reason]), [[`${closed}/`, "robots"]]);
+  assert.match(err.blocked[0].message, /robots\.txt/);
+}
+
 console.log("Adapter checks passed.");

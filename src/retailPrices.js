@@ -1,9 +1,8 @@
 // Packaged brands (Amul, Havmor, Kwality Wall's...) rarely publish prices on their own sites, and delivery apps
 // hide them. DMart's storefront API is public, needs no key, and carries MRP, selling price and pack size.
+// Read through the crawler's polite layer: honest User-Agent, robots.txt, per-host spacing.
 import { distinctiveWords, mentionsBrand } from "./textMatch.js";
-
-const UA =
-  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
+import { politeFetch, CrawlBlockedError } from "./crawler/http.js";
 const SEARCH_URL = "https://digital.dmart.in/api/v2/search";
 const STORE_ID = "10151"; // DMart prices vary slightly by store; this is their default web store
 const TIMEOUT_MS = 12000;
@@ -25,25 +24,19 @@ export async function fetchRetailPrices(brandName) {
   const words = distinctiveWords(brandName);
   if (words.length === 0) return [];
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   let data;
   try {
-    const res = await fetch(
+    data = await politeFetch(
       `${SEARCH_URL}/${encodeURIComponent(`${brandName} ice cream`)}?page=1&size=40&channel=web&storeId=${STORE_ID}`,
-      { headers: { "User-Agent": UA, Accept: "application/json" }, signal: controller.signal }
+      { as: "json", retries: 1, timeoutMs: TIMEOUT_MS, maxCrawlDelayMs: 10000 }
     );
-    if (!res.ok) {
-      lastError = `DMart returned HTTP ${res.status}`;
-      return [];
-    }
-    data = await res.json();
   } catch (err) {
     // a missing price source should never fail the whole scan, but record why it was missing
-    lastError = `DMart request failed: ${err.name === "AbortError" ? "timed out" : err.message}`;
+    lastError =
+      err instanceof CrawlBlockedError
+        ? `DMart refuses automated visits (${err.message})`
+        : `DMart request failed: ${err.name === "AbortError" ? "timed out" : err.message}`;
     return [];
-  } finally {
-    clearTimeout(timer);
   }
 
   const items = [];
