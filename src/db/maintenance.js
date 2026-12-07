@@ -449,12 +449,14 @@ export async function applyReviewDecisions(db, rows, { dryRun = false } = {}) {
  * crawl would, without re-downloading anything. Each product is re-pointed at the flavour its name now gives
  * (found or created through the deduplicating store, keeping the old flavour's base type) and the flavour
  * cites the product's own sources. Returns counts and before/after examples; with dryRun nothing is written.
+ * `only(row)` limits it to some products (row: product_name, old_name); the others are left as they are.
  */
-export async function rederiveFlavours(db, { dryRun = false, examples = 20, batchSize = 500, log = () => {} } = {}) {
-  const rows = rowsOf(await db.execute(sql`SELECT p.id, p.product_name, p.ingredients, p.flavour_id, f.name AS old_name,
+export async function rederiveFlavours(db, { dryRun = false, examples = 20, batchSize = 500, log = () => {}, only = null } = {}) {
+  const all = rowsOf(await db.execute(sql`SELECT p.id, p.product_name, p.ingredients, p.flavour_id, f.name AS old_name,
       f.normalized_name AS old_key, f.base_type, b.name AS brand,
       ARRAY(SELECT a.name FROM aliases a WHERE a.entity_type = 'brand' AND a.entity_id = b.id) AS brand_aliases
     FROM products p JOIN brands b ON b.id = p.brand_id LEFT JOIN flavours f ON f.id = p.flavour_id ORDER BY p.id`));
+  const rows = only ? all.filter(only) : all;
   const counts = { products: rows.length, unchanged: 0, changed: 0, cleared: 0, added: 0 };
   const changes = [];
   for (const r of rows) {

@@ -150,6 +150,16 @@ export function flavourFamily(name) {
 const NOT_FLAVOUR_RE = new RegExp(`\\b(?:${NOT_FLAVOUR.join("|")})\\b`, "giu");
 const SIZE_RE = /\b\d+(?:[.,]\d+)?\s*(?:x\s*\d+(?:[.,]\d+)?\s*)?(?:ml|l|ltr|litres?|liters?|g|gm|grams?|kg|oz|fl\.? ?oz|pcs?|pieces?)\b|\b\d+\s*x\b|\bx\s*\d+\b/giu;
 const LEADING_FILLER = /^(?:with|and|of|in|au|aux|à la|a la|de|du|des|con|mit|al|alla|di|met|en|le|la|les|il|flavou?r(?:ed)?|-|:)\s+|^l['’]\s*/iu;
+// Words that end a product name without being part of the flavour: language / country codes from labels
+// ("Mangue Passion Fr"), a dangling link word left by a cut-off name ("Fraise De", "Crema Di", "Vanille Et"),
+// the Nordic word for ice cream ("Pistasj Is") and pack abbreviations ("Tk" frozen, "Pt" pint, "Nr").
+const TRAILING_NOISE = /\s+(?:fr|de|it|es|en|nl|pt|be|ch|uk|us|gb|la|le|di|et|du|des|au|aux|a|à|y|e|con|mit|und|is|tk|nr)\.?$/iu;
+
+/** True when a name of 2+ words ends in one of those words (what `db:cleanup --step=flavours --trailing` re-derives). */
+export function hasTrailingNoise(name) {
+  const s = String(name ?? "").trim();
+  return s.split(/\s+/).length > 1 && TRAILING_NOISE.test(s);
+}
 
 function titleCase(text) {
   return text.replace(/(^|[\s\-/(&])(\p{L})/gu, (m, p, c) => p + c.toUpperCase());
@@ -176,6 +186,7 @@ export function extractFlavour(productName, { brandNames = [] } = {}) {
   text = text.split(/\s+with\s+|\s+avec\s+|\s+mit\s+|\s+con\s+|\s*[|•–—]\s*|\s+-\s+|,/iu)[0];
   text = text.replace(/[()[\]{}"“”]/g, " ").replace(/\s+/g, " ").trim();
   for (let i = 0; i < 3; i++) text = text.replace(LEADING_FILLER, "").replace(/\s+(?:and|with|of|&|-)$/i, "").trim();
+  for (let i = 0; i < 3 && hasTrailingNoise(text); i++) text = text.replace(TRAILING_NOISE, "").replace(/\s+(?:and|with|of|&|-)$/i, "").trim();
 
   const key = normalizeFlavourName(text);
   if (key.length < 3 || /^\d+$/.test(key)) return null;

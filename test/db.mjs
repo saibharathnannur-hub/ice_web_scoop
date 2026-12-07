@@ -488,6 +488,33 @@ Manualo Dairy,Tender Coconut,,,,from the pack
   assert.equal(Number(after[0].price), 35);
 }
 
+// Trailing language / country codes and dangling link words aren't part of a flavour; a targeted re-derive
+// touches only the products they affect.
+{
+  const { hasTrailingNoise } = await import("../src/db/normalize.js");
+  const m = await import("../src/db/maintenance.js");
+  const q = async (query) => rowsOf(await db.execute(query));
+  for (const [name, flavour] of [["Sorbet mangue passion fr", "Mangue Passion"], ["Fraise de", "Fraise"], ["Pistasj is", "Pistasj"],
+    ["Paysanne de la", "Paysanne"], ["Vanille Tk", "Vanille"], ["Fior di latte", "Fior Di Latte"], ["Push Up", "Push Up"]]) {
+    assert.equal(extractFlavour(name)?.name, flavour, name);
+  }
+  assert.equal(hasTrailingNoise("Mangue Passion Fr"), true);
+  assert.equal(hasTrailingNoise("Fr"), false); // a one-word name is never stripped to nothing
+  assert.equal(hasTrailingNoise("Fior Di Latte"), false);
+
+  const brand = (await q(sql`INSERT INTO brands (name, normalized_name) VALUES ('Trailing Glacier', 'trailingglacier') RETURNING id`))[0].id;
+  const fr = (await q(sql`INSERT INTO flavours (name, normalized_name, base_type) VALUES ('Mangue Passion Fr', 'manguepassionfr', 'sorbet') RETURNING id`))[0].id;
+  const odd = (await q(sql`INSERT INTO flavours (name, normalized_name, base_type) VALUES ('Something Else', 'somethingelse', 'dairy') RETURNING id`))[0].id;
+  const p1 = (await q(sql`INSERT INTO products (brand_id, flavour_id, product_name, dedup_key) VALUES (${brand}, ${fr}, 'Sorbet mangue passion fr', 'n:tr:1') RETURNING id`))[0].id;
+  // Its stored flavour doesn't match its name, but nothing trails: --trailing leaves it alone.
+  const p2 = (await q(sql`INSERT INTO products (brand_id, flavour_id, product_name, dedup_key) VALUES (${brand}, ${odd}, 'Chocolat noir', 'n:tr:2') RETURNING id`))[0].id;
+  const only = (r) => hasTrailingNoise(r.product_name) || hasTrailingNoise(r.old_name);
+  const done = await m.rederiveFlavours(db, { only });
+  assert.equal(done.counts.products, 1);
+  assert.equal((await q(sql`SELECT f.name FROM products p JOIN flavours f ON f.id = p.flavour_id WHERE p.id = ${p1}`))[0].name, "Mangue Passion");
+  assert.equal((await q(sql`SELECT flavour_id FROM products WHERE id = ${p2}`))[0].flavour_id, odd);
+}
+
 // A site that refuses the crawler: the scan's table is filled from stored rows (Open Food Facts included) and the
 // last cached Zomato menu, and says so. Pack labels come from stored Open Food Facts products, not a live search.
 {

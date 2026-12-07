@@ -8,8 +8,10 @@
 //                                                       Wikidata or the company's own site (review/country_changes.csv)
 //   npm run db:cleanup -- --step=junk [--dry-run]       re-verify flavours, then delete unverified flavours no
 //                                                       product uses (count + examples printed first)
-//   npm run db:cleanup -- --step=flavours [--dry-run]   re-derive every product's flavour from its name under the current
-//                                                       rules, then delete flavours left with no products
+//   npm run db:cleanup -- --step=flavours [--trailing] [--dry-run]
+//                                                       re-derive every product's flavour (or, with --trailing, only those
+//                                                       whose name ends in a code like "Fr") from its name under the
+//                                                       current rules, then delete flavours left with no products
 //   npm run db:cleanup -- --step=review [--force]       split the held-back near-duplicates into
 //                                                       review/near_dupes_tier{1,2,3}.csv with an empty decision column
 //                                                       (won't overwrite a file that already has decisions without --force)
@@ -23,6 +25,7 @@ import {
   deleteJunkFlavours, toCsv, reviewTier, rederiveFlavours, unusedFlavours, parseCsv, applyReviewDecisions, REVIEW_COLUMNS,
 } from "../src/db/maintenance.js";
 import { lookupCompanyCountry } from "../src/crawler/company-country.js";
+import { hasTrailingNoise } from "../src/db/normalize.js";
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => a.replace(/^--/, "").split("=")).map(([k, v]) => [k, v ?? true]));
 const dryRun = Boolean(args["dry-run"]);
@@ -91,7 +94,9 @@ try {
   }
 
   if (step === "flavours") {
-    const result = await rederiveFlavours(db, { dryRun, log: (m) => console.log(m) });
+    // --trailing: only products whose name or flavour ends in a code / dangling word ("Mangue Passion Fr").
+    const only = args.trailing ? (r) => hasTrailingNoise(r.product_name) || hasTrailingNoise(r.old_name) : null;
+    const result = await rederiveFlavours(db, { dryRun, only, log: (m) => console.log(m) });
     const c = result.counts;
     console.log(`${c.products} products: ${c.unchanged} keep their flavour, ${c.changed} change flavour, ${c.cleared} lose it (no flavour in the name), ${c.added} gain one.`);
     console.log("Examples (product | before -> after):");
