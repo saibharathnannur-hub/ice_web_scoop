@@ -276,5 +276,88 @@ assert.equal(s.totals.products, 3);
   assert.equal(live, 1);
 }
 
+// --- cleanup: squashed-name merges, review list, guessed countries, junk flavours, seeds ------------------
+{
+  const m = await import("../src/db/maintenance.js");
+  const q = async (query) => rowsOf(await db.execute(query));
+  const id = async (query) => (await q(query))[0]?.id;
+
+  assert.equal(m.squashName("Haagens dazs"), m.squashName("Häagen-Dazs"));
+  assert.equal(m.squashName("Ben & Jerry"), m.squashName("Ben & Jerry's"));
+  assert.equal(m.squashName("Gelato-Co."), m.squashName("gelato co"));
+  assert.notEqual(m.squashName("Paleta loca"), m.squashName("Paleta Local"));
+  assert.notEqual(m.squashName("Mes Petites Folies"), m.squashName("Les Petites Folies"));
+
+  // Two spellings of one brand, each with its stand-in company and a product the other also has.
+  const realCo = await id(sql`INSERT INTO companies (name, normalized_name, wikidata_id) VALUES ('Zeta Dairy', 'zetadairy', 'Q999001') RETURNING id`);
+  const stand = await id(sql`INSERT INTO companies (name, normalized_name, is_inferred, country) VALUES ('Zetas Glace', 'zetasglace', true, 'France') RETURNING id`);
+  const good = await id(sql`INSERT INTO brands (name, normalized_name, company_id) VALUES ('Zéta-Glace', 'zetaglace', ${realCo}) RETURNING id`);
+  const bad = await id(sql`INSERT INTO brands (name, normalized_name, company_id, website) VALUES ('Zetas glace', 'zetasglace', ${stand}, 'https://zeta.test') RETURNING id`);
+  const keep = await id(sql`INSERT INTO products (brand_id, product_name, dedup_key) VALUES (${good}, 'Vanilla', ${`n:${good}:vanilla:`}) RETURNING id`);
+  const dupe = await id(sql`INSERT INTO products (brand_id, product_name, dedup_key) VALUES (${bad}, 'Vanilla', ${`n:${bad}:vanilla:`}) RETURNING id`);
+  const moved = await id(sql`INSERT INTO products (brand_id, product_name, dedup_key) VALUES (${bad}, 'Mango', ${`n:${bad}:mango:`}) RETURNING id`);
+  await db.execute(sql`INSERT INTO sources (entity_type, entity_id, url, source_name) VALUES ('product', ${dupe}, 'https://off.test/1', 'openfoodfacts'),
+    ('brand', ${bad}, 'https://off.test/b', 'openfoodfacts')`);
+  // A near-miss the deduplicator held back stays apart (and goes to the review list).
+  const loca = await id(sql`INSERT INTO brands (name, normalized_name, country) VALUES ('Paleta loca', 'paletaloca', 'Mexico') RETURNING id`);
+  await db.execute(sql`INSERT INTO brands (name, normalized_name, country) VALUES ('Paleta Local', 'paletalocal', 'United States')`);
+  await db.execute(sql`INSERT INTO merge_log (entity_type, kept_id, kept_name, incoming_name, similarity, action) VALUES ('brand', ${loca}, 'Paleta loca', 'Paleta Local', 0.8, 'flagged')`);
+
+  const preview = await m.mergeSquashedDuplicates(db, { types: ["brand"], dryRun: true });
+  assert.ok(preview.some((p) => p.keeper.id === good && p.loser.id === bad));
+  assert.ok(await q(sql`SELECT 1 FROM brands WHERE id = ${bad}`).then((r) => r.length === 1)); // a preview changes nothing
+  const merged = await m.mergeSquashedDuplicates(db, { types: ["brand"] });
+  assert.ok(merged.some((p) => p.keeper.id === good && p.loser.id === bad));
+  assert.equal((await q(sql`SELECT count(*)::int n FROM brands WHERE id = ${bad}`))[0].n, 0);
+  const brand = (await q(sql`SELECT * FROM brands WHERE id = ${good}`))[0];
+  assert.equal(brand.website, "https://zeta.test"); // blanks filled from the merged one
+  assert.equal(brand.company_id, realCo); // the named owner kept
+  assert.deepEqual((await q(sql`SELECT id FROM products WHERE brand_id = ${good} ORDER BY id`)).map((r) => r.id), [keep, moved]);
+  assert.equal((await q(sql`SELECT dedup_key FROM products WHERE id = ${moved}`))[0].dedup_key, `n:${good}:mango:`);
+  assert.equal((await q(sql`SELECT entity_id FROM sources WHERE url = 'https://off.test/1'`))[0].entity_id, keep);
+  assert.equal((await q(sql`SELECT entity_id FROM aliases WHERE entity_type = 'brand' AND alias = 'zetasglace'`))[0].entity_id, good);
+  assert.equal((await q(sql`SELECT count(*)::int n FROM companies WHERE id = ${stand}`))[0].n, 0); // its stand-in went too
+  assert.equal((await q(sql`SELECT country FROM companies WHERE id = ${realCo}`))[0].country, null); // ...without its guessed country
+  assert.equal((await q(sql`SELECT count(*)::int n FROM merge_log WHERE action = 'merged' AND kept_id = ${good} AND incoming_name = 'Zetas glace'`))[0].n, 1);
+  // The store finds the merged spelling under the kept brand.
+  assert.equal((await new Store(db).brand({ name: "Zetas glace" })).id, good);
+  assert.equal((await m.mergeSquashedDuplicates(db, { types: ["brand"] })).length, 0); // nothing left to merge
+
+  const review = await m.nearDuplicatesForReview(db);
+  const pair = review.find((r) => r.nameA === "Paleta loca");
+  assert.deepEqual([pair.nameB, pair.score, pair.countriesA, pair.countriesB], ["Paleta Local", "0.80", "Mexico", "United States"]);
+  assert.match(m.toCsv([{ a: 'Ben "BJ", Jerry' }], [["a", "name A"]]), /^name A\n"Ben ""BJ"", Jerry"\n$/);
+
+  // Guessed countries: cleared, then refilled only from what the lookup (Wikidata / own site) says.
+  const lidl = await id(sql`INSERT INTO companies (name, normalized_name, country) VALUES ('Lidl Test', 'lidltest', 'France') RETURNING id`);
+  const kept = await id(sql`INSERT INTO companies (name, normalized_name, country, wikidata_id) VALUES ('Backed Co', 'backedco', 'Italy', 'Q999002') RETURNING id`);
+  await db.execute(sql`INSERT INTO sources (entity_type, entity_id, url, source_name, raw_json)
+    VALUES ('company', ${kept}, 'https://www.wikidata.org/wiki/Q999002', 'wikidata', '{"countries":["Italy"]}'::jsonb)`);
+  const ghost = await id(sql`INSERT INTO companies (name, normalized_name, country) VALUES ('Ghost Co', 'ghostco', 'Spain') RETURNING id`);
+  const suspects = (await m.companiesWithGuessedCountry(db)).map((c) => c.id);
+  assert.ok(suspects.includes(lidl) && suspects.includes(ghost) && !suspects.includes(kept));
+  const lookup = async (c) => (c.id === lidl ? { country: "Germany", wikidataId: "Q999003", url: "https://www.wikidata.org/wiki/Q999003", sourceName: "wikidata" } : null);
+  const changes = await m.refillGuessedCountries(db, lookup);
+  assert.deepEqual(changes.filter((c) => [lidl, ghost].includes(c.id)).map((c) => [c.name, c.before, c.after]), [
+    ["Ghost Co", "Spain", null], ["Lidl Test", "France", "Germany"],
+  ]);
+  assert.equal((await q(sql`SELECT wikidata_id FROM companies WHERE id = ${lidl}`))[0].wikidata_id, "Q999003");
+  assert.equal((await q(sql`SELECT country FROM companies WHERE id = ${kept}`))[0].country, "Italy");
+  assert.ok(!(await m.companiesWithGuessedCountry(db)).some((c) => c.id === lidl)); // now backed by its source
+
+  // Junk flavours: only unverified ones no product uses.
+  const [junk, used, known] = await Promise.all(
+    ["Zzjunk", "Zzused", "Zzknown"].map((n, i) =>
+      id(sql`INSERT INTO flavours (name, normalized_name, verified) VALUES (${n}, ${n.toLowerCase()}, ${i === 2}) RETURNING id`))
+  );
+  await db.execute(sql`UPDATE products SET flavour_id = ${used} WHERE id = ${keep}`);
+  await db.execute(sql`INSERT INTO sources (entity_type, entity_id, url, source_name) VALUES ('flavour', ${junk}, 'https://off.test/f', 'openfoodfacts')`);
+  assert.ok((await m.junkFlavours(db)).some((f) => f.id === junk));
+  assert.ok(!(await m.junkFlavours(db)).some((f) => [used, known].includes(f.id)));
+  assert.ok((await m.deleteJunkFlavours(db)) >= 1);
+  assert.deepEqual((await q(sql`SELECT id FROM flavours WHERE id IN (${junk}, ${used}, ${known}) ORDER BY id`)).map((r) => r.id), [used, known]);
+  assert.equal((await q(sql`SELECT count(*)::int n FROM sources WHERE entity_type = 'flavour' AND entity_id = ${junk}`))[0].n, 0);
+}
+
 await handle.close();
 console.log("Database / dedup checks passed.");
