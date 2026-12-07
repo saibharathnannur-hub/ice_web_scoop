@@ -422,6 +422,36 @@ assert.equal(s.totals.products, 3);
   assert.ok(!review.some((r) => [r.nameA, r.nameB].includes("Gelvatelli Rev")));
 }
 
+// Re-deriving flavours: a product saved under an old rule ("6 Caramel Beurre Salé" as its own flavour) moves to
+// the flavour its name gives today; the flavour left with no products is then deleted.
+{
+  const m = await import("../src/db/maintenance.js");
+  const q = async (query) => rowsOf(await db.execute(query));
+  const brand = (await q(sql`INSERT INTO brands (name, normalized_name) VALUES ('Rederive Glaces', 'rederiveglaces') RETURNING id`))[0].id;
+  const old = (await q(sql`INSERT INTO flavours (name, normalized_name, base_type) VALUES ('6 Caramel Beurre Sale', '6caramelbeurresale', 'dairy') RETURNING id`))[0].id;
+  const p1 = (await q(sql`INSERT INTO products (brand_id, flavour_id, product_name, dedup_key) VALUES (${brand}, ${old}, '6 Caramel Beurre Salé', 'n:rd:1') RETURNING id`))[0].id;
+  const p2 = (await q(sql`INSERT INTO products (brand_id, product_name, dedup_key) VALUES (${brand}, 'Rederive Glaces Pistache 500 ml', 'n:rd:2') RETURNING id`))[0].id;
+  await db.execute(sql`INSERT INTO sources (entity_type, entity_id, url, source_name) VALUES ('product', ${p1}, 'https://off.test/rd1', 'openfoodfacts')`);
+
+  const preview = await m.rederiveFlavours(db, { dryRun: true, examples: 100 });
+  const ex = preview.examples.find((e) => e.product === "6 Caramel Beurre Salé");
+  assert.deepEqual([ex.before, ex.after, ex.kind], ["6 Caramel Beurre Sale", "Caramel Beurre Sale", "changed"]);
+  assert.ok(preview.examples.some((e) => e.product.startsWith("Rederive Glaces Pistache") && e.kind === "added" && e.after === "Pistache"));
+  assert.equal((await q(sql`SELECT flavour_id FROM products WHERE id = ${p1}`))[0].flavour_id, old); // the dry run wrote nothing
+
+  const done = await m.rederiveFlavours(db);
+  assert.ok(done.updated >= 2);
+  const [r1] = await q(sql`SELECT f.name, f.base_type, f.verified FROM products p JOIN flavours f ON f.id = p.flavour_id WHERE p.id = ${p1}`);
+  assert.deepEqual([r1.name, r1.base_type, r1.verified], ["Caramel Beurre Sale", "dairy", true]); // keeps its base type
+  assert.equal((await q(sql`SELECT f.name FROM products p JOIN flavours f ON f.id = p.flavour_id WHERE p.id = ${p2}`))[0].name, "Pistache");
+  const fid = (await q(sql`SELECT flavour_id FROM products WHERE id = ${p1}`))[0].flavour_id;
+  assert.equal((await q(sql`SELECT count(*)::int n FROM sources WHERE entity_type = 'flavour' AND entity_id = ${fid} AND url = 'https://off.test/rd1'`))[0].n, 1);
+  assert.ok((await m.unusedFlavours(db)).some((f) => f.id === old));
+  assert.ok((await m.deleteJunkFlavours(db, { anyUnused: true })) >= 1);
+  assert.equal((await q(sql`SELECT count(*)::int n FROM flavours WHERE id = ${old}`))[0].n, 0);
+  assert.equal((await m.rederiveFlavours(db, { dryRun: true })).counts.changed, 0); // nothing left to move
+}
+
 // A site that refuses the crawler: the scan's table is filled from stored rows (Open Food Facts included) and the
 // last cached Zomato menu, and says so. Pack labels come from stored Open Food Facts products, not a live search.
 {

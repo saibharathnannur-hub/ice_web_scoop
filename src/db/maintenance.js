@@ -2,7 +2,8 @@
 // Every merge is written to merge_log and keeps the merged name as an alias.
 import { sql } from "drizzle-orm";
 import { rowsOf } from "./client.js";
-import { flavourFamily, stripAccents } from "./normalize.js";
+import { flavourFamily, stripAccents, extractFlavour, detectBaseType } from "./normalize.js";
+import { Store } from "./store.js";
 
 /**
  * Re-checks every stored flavour name against the flavour lexicon and its translations, so flavours saved
@@ -318,9 +319,20 @@ export async function junkFlavours(db) {
     WHERE NOT f.verified AND NOT EXISTS (SELECT 1 FROM products p WHERE p.flavour_id = f.id) ORDER BY f.id`));
 }
 
-/** Deletes the junk flavours with their aliases and source rows. Returns how many flavours went. */
-export async function deleteJunkFlavours(db) {
-  const junk = sql`SELECT f.id FROM flavours f WHERE NOT f.verified AND NOT EXISTS (SELECT 1 FROM products p WHERE p.flavour_id = f.id)`;
+/** Flavours no product uses (any, verified or not). */
+export async function unusedFlavours(db) {
+  return rowsOf(await db.execute(sql`SELECT f.id, f.name, f.base_type FROM flavours f
+    WHERE NOT EXISTS (SELECT 1 FROM products p WHERE p.flavour_id = f.id) ORDER BY f.id`));
+}
+
+/**
+ * Deletes the junk flavours (unverified, no products) with their aliases and source rows; with `anyUnused`, every
+ * flavour no product uses. Returns how many flavours went.
+ */
+export async function deleteJunkFlavours(db, { anyUnused = false } = {}) {
+  const junk = anyUnused
+    ? sql`SELECT f.id FROM flavours f WHERE NOT EXISTS (SELECT 1 FROM products p WHERE p.flavour_id = f.id)`
+    : sql`SELECT f.id FROM flavours f WHERE NOT f.verified AND NOT EXISTS (SELECT 1 FROM products p WHERE p.flavour_id = f.id)`;
   await db.execute(sql`DELETE FROM aliases WHERE entity_type = 'flavour' AND entity_id IN (${junk})`);
   await db.execute(sql`DELETE FROM sources WHERE entity_type = 'flavour' AND entity_id IN (${junk})`);
   return rowsOf(await db.execute(sql`DELETE FROM flavours WHERE id IN (${junk}) RETURNING id`)).length;
@@ -428,4 +440,63 @@ export async function applyReviewDecisions(db, rows, { dryRun = false } = {}) {
     if (!dryRun) await mergeEntities(db, type, loser.id, keeper.id, { similarity: Number(r.score) || null });
   }
   return out;
+}
+
+// --- re-deriving flavours from product names ------------------------------------------------------------
+
+/**
+ * Re-reads every stored product's flavour from its name under today's rules (extractFlavour), the way a fresh
+ * crawl would, without re-downloading anything. Each product is re-pointed at the flavour its name now gives
+ * (found or created through the deduplicating store, keeping the old flavour's base type) and the flavour
+ * cites the product's own sources. Returns counts and before/after examples; with dryRun nothing is written.
+ */
+export async function rederiveFlavours(db, { dryRun = false, examples = 20, batchSize = 500, log = () => {} } = {}) {
+  const rows = rowsOf(await db.execute(sql`SELECT p.id, p.product_name, p.ingredients, p.flavour_id, f.name AS old_name,
+      f.normalized_name AS old_key, f.base_type, b.name AS brand,
+      ARRAY(SELECT a.name FROM aliases a WHERE a.entity_type = 'brand' AND a.entity_id = b.id) AS brand_aliases
+    FROM products p JOIN brands b ON b.id = p.brand_id LEFT JOIN flavours f ON f.id = p.flavour_id ORDER BY p.id`));
+  const counts = { products: rows.length, unchanged: 0, changed: 0, cleared: 0, added: 0 };
+  const changes = [];
+  for (const r of rows) {
+    const next = extractFlavour(r.product_name, { brandNames: [r.brand, ...(r.brand_aliases || [])] });
+    const key = next?.normalizedName ?? null;
+    const kind = key === (r.old_key ?? null) ? "unchanged" : !key ? "cleared" : !r.old_key ? "added" : "changed";
+    counts[kind]++;
+    if (kind !== "unchanged") changes.push({ ...r, kind, next });
+  }
+  // Examples from every kind of change, most common first.
+  const sample = [];
+  for (const kind of ["changed", "cleared", "added"]) {
+    const ofKind = changes.filter((c) => c.kind === kind);
+    const share = Math.ceil((examples * ofKind.length) / Math.max(changes.length, 1));
+    const step = Math.max(1, Math.floor(ofKind.length / Math.max(share, 1)));
+    sample.push(...ofKind.filter((_, i) => i % step === 0).slice(0, share));
+  }
+  const result = {
+    counts,
+    examples: sample.slice(0, examples).map((c) => ({ product: c.product_name, before: c.old_name ?? null, after: c.next?.name ?? null, kind: c.kind })),
+  };
+  if (dryRun) return result;
+
+  const store = new Store(db);
+  const updates = [];
+  for (const [i, c] of changes.entries()) {
+    let flavourId = null;
+    if (c.next) {
+      const baseType = c.base_type || detectBaseType(c.product_name, c.ingredients);
+      flavourId = (await store.flavour({ ...c.next, baseType }))?.id ?? null;
+    }
+    if (flavourId !== c.flavour_id) updates.push([c.id, flavourId]);
+    if (i % 1000 === 999) log(`${i + 1} / ${changes.length} resolved`);
+  }
+  for (let i = 0; i < updates.length; i += batchSize) {
+    const values = sql.join(updates.slice(i, i + batchSize).map(([p, f]) => sql`(${p}::int, ${f}::int)`), sql`, `);
+    await db.execute(sql`UPDATE products p SET flavour_id = v.fid, updated_at = now() FROM (VALUES ${values}) AS v(pid, fid) WHERE p.id = v.pid`);
+    await db.execute(sql`INSERT INTO sources (entity_type, entity_id, url, source_name)
+      SELECT 'flavour', v.fid, s.url, s.source_name FROM (VALUES ${values}) AS v(pid, fid)
+      JOIN sources s ON s.entity_type = 'product' AND s.entity_id = v.pid WHERE v.fid IS NOT NULL
+      ON CONFLICT (entity_type, entity_id, source_name, url) DO NOTHING`);
+  }
+  result.updated = updates.length;
+  return result;
 }

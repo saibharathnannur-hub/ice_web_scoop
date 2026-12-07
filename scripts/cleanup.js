@@ -8,6 +8,8 @@
 //                                                       Wikidata or the company's own site (review/country_changes.csv)
 //   npm run db:cleanup -- --step=junk [--dry-run]       re-verify flavours, then delete unverified flavours no
 //                                                       product uses (count + examples printed first)
+//   npm run db:cleanup -- --step=flavours [--dry-run]   re-derive every product's flavour from its name under the current
+//                                                       rules, then delete flavours left with no products
 //   npm run db:cleanup -- --step=review [--force]       split the held-back near-duplicates into
 //                                                       review/near_dupes_tier{1,2,3}.csv with an empty decision column
 //                                                       (won't overwrite a file that already has decisions without --force)
@@ -18,14 +20,14 @@ import { openDb, dbMode } from "../src/db/client.js";
 import { migrateDb } from "../src/db/migrate.js";
 import {
   mergeSquashedDuplicates, nearDuplicatesForReview, refillGuessedCountries, reverifyFlavours, junkFlavours,
-  deleteJunkFlavours, toCsv, reviewTier, parseCsv, applyReviewDecisions, REVIEW_COLUMNS,
+  deleteJunkFlavours, toCsv, reviewTier, rederiveFlavours, unusedFlavours, parseCsv, applyReviewDecisions, REVIEW_COLUMNS,
 } from "../src/db/maintenance.js";
 import { lookupCompanyCountry } from "../src/crawler/company-country.js";
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => a.replace(/^--/, "").split("=")).map(([k, v]) => [k, v ?? true]));
 const dryRun = Boolean(args["dry-run"]);
 const step = String(args.step || "");
-const STEPS = ["dupes", "countries", "junk", "review", "apply-review"];
+const STEPS = ["dupes", "countries", "junk", "flavours", "review", "apply-review"];
 if (!STEPS.includes(step)) {
   console.error(`Use --step=${STEPS.join("|")} (add --dry-run to preview).`);
   process.exit(1);
@@ -86,6 +88,22 @@ try {
     for (const k of result.keptApart) console.log(`${dryRun ? "would keep apart" : "kept apart"} ${k.type}: "${k.a.name}" / "${k.b.name}"`);
     for (const p of result.problems) console.log(`problem: ${p}`);
     console.log(`${result.merged.length} merges, ${result.keptApart.length} kept apart, ${result.skipped} rows without a decision, ${result.problems.length} problems.`);
+  }
+
+  if (step === "flavours") {
+    const result = await rederiveFlavours(db, { dryRun, log: (m) => console.log(m) });
+    const c = result.counts;
+    console.log(`${c.products} products: ${c.unchanged} keep their flavour, ${c.changed} change flavour, ${c.cleared} lose it (no flavour in the name), ${c.added} gain one.`);
+    console.log("Examples (product | before -> after):");
+    for (const e of result.examples) console.log(`  [${e.kind}] ${e.product} | ${e.before ?? "(none)"} -> ${e.after ?? "(none)"}`);
+    if (!dryRun) {
+      console.log(`${result.updated} products re-pointed.`);
+      const unused = await unusedFlavours(db);
+      console.log(`${unused.length} flavours now have no products. Examples:`);
+      const every = Math.max(1, Math.floor(unused.length / 20));
+      for (const f of unused.filter((_, i) => i % every === 0).slice(0, 20)) console.log(`  #${f.id} ${f.name} (${f.base_type})`);
+      console.log(`deleted ${await deleteJunkFlavours(db, { anyUnused: true })} flavours.`);
+    }
   }
 
   if (step === "countries") {
