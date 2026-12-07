@@ -95,6 +95,22 @@ npm run crawl -- --source=wikidata --restart           # ignore the checkpoint, 
 npm run crawl -- --list                                # the sources
 npm run db:report                                      # rows per table, sample companies, merges, last runs
 npm run db:reverify                                    # after growing the flavour lexicon: re-check stored flavours
+npm run crawl -- --source=openfoodfacts-india          # one-off: Indian ice creams and frozen desserts from the export
+```
+
+### Cleanup
+
+Each step has a `--dry-run` that changes nothing and writes its preview to `review/`.
+
+```bash
+npm run db:cleanup -- --step=dupes       # merge names that match once accents, spaces, punctuation and hyphens are
+                                         # removed (plus a word-final "s" in names of 2+ words): "Haagens dazs" ->
+                                         # Häagen-Dazs. The merged name stays as an alias. Writes review/auto_merged.csv
+                                         # and review/near_dupes.csv (the near-misses held back for a human)
+npm run db:cleanup -- --step=countries   # clear company countries no source backs (guesses from before 5bd3fac) and
+                                         # refill them only from Wikidata or the company's own site
+                                         # (review/country_changes.csv)
+npm run db:cleanup -- --step=junk        # re-verify flavours, then delete unverified flavours no product uses
 ```
 
 Runs are **resumable** (each source saves a checkpoint in `crawl_checkpoints`; the next run carries on),
@@ -114,7 +130,8 @@ minutes); if the download drops, the run reconnects by itself (up to 3 times). N
 | --- | --- | --- |
 | `wikidata` | ice cream brands, parlour chains and makers (~280), owners / parent companies, countries, websites, founding years | one SPARQL query on [QLever](https://qlever.dev) (`query.wikidata.org`'s robots.txt disallows `/sparql`) |
 | `wikipedia` | the ~170 brands on *List of ice cream brands*, with country and Wikidata id | the list page and each brand's article page |
-| `openfoodfacts` | packaged ice creams worldwide (~22,000): brand, owner, barcode, size, ingredients, image, countries | the published CSV export, streamed (its robots.txt disallows `/api` and `/facets`); after one full pass, only the daily delta files |
+| `seeds` | major brands the open sources cover thinly (India first), with their maker and checked website | hand-checked lists in `src/crawler/seeds/`, cited to each brand's website |
+| `openfoodfacts` | packaged ice creams worldwide (~22,000): brand, owner, barcode, size, ingredients, image, countries | the published CSV export, streamed (its robots.txt disallows `/api` and `/facets`); after one full pass, only the daily delta files. In India it also takes "frozen desserts": Indian rules require vegetable-fat ice cream to be sold under that name |
 | `brandsites` | flavours, sizes and prices from brand websites the other sources named | Shopify's `/products.json` when allowed, else schema.org Product data on sitemap product pages |
 
 Every request goes through `src/crawler/http.js`: an honest User-Agent (`IceCreamScoutBot/1.0 (+repo URL)`),

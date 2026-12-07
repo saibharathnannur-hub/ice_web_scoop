@@ -12,3 +12,6 @@ deploy.bat
 # Local PGlite database (npm run db:migrate / npm run crawl without DATABASE_URL)
 .data/
 .neon
+
+# db:cleanup --dry-run previews
+review/*.preview.csv
