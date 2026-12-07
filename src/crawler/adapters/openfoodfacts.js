@@ -41,8 +41,14 @@ export function pickBrand(brandNames, owner) {
   return brand;
 }
 
-export function isIceCream(categoriesTags) {
-  return list(categoriesTags).some((t) => ICE_CREAM_CATEGORIES.includes(t));
+// Indian rules (FSSAI) only allow "ice cream" for milk-fat products: the same products made with vegetable fat
+// must be sold as "frozen dessert" (much of Kwality Wall's and Cream Bell), so Open Food Facts files them there.
+const FROZEN_DESSERT_COUNTRIES = ["en:india"];
+
+export function isIceCream(categoriesTags, countriesTags = []) {
+  const categories = list(categoriesTags);
+  if (categories.some((t) => ICE_CREAM_CATEGORIES.includes(t))) return true;
+  return categories.includes("en:frozen-desserts") && list(countriesTags).some((t) => FROZEN_DESSERT_COUNTRIES.includes(t));
 }
 
 /**
@@ -111,7 +117,11 @@ export async function* lines(response) {
   }
 }
 
-async function fullPass(ctx, cursor) {
+/**
+ * Reads the whole export. `only(row)` narrows it (the India pass); `onFinished(exportDate)` saves where a
+ * finished pass leaves off (by default: switch to the daily delta files).
+ */
+async function fullPass(ctx, cursor, { only = null, onFinished = null } = {}) {
   const reconnects = 3;
   const reconnectDelayMs = Number(process.env.OFF_RECONNECT_DELAY_MS ?? 30000); // the tests set 0
   let exportDate = null;
@@ -150,10 +160,10 @@ async function fullPass(ctx, cursor) {
           ctx.progress(`row ${row.toLocaleString()}`);
         }
         // Cheap test before splitting 200 columns.
-        if (!line.includes("ice-cream") && !line.includes("sorbet") && !line.includes("frozen-yogurt") && !line.includes("kulfi")) continue;
+        if (!/ice-cream|sorbet|frozen-yogurt|kulfi|frozen-dessert/.test(line)) continue;
         const cols = line.split("\t");
         const p = Object.fromEntries(header.map((h, i) => [h, cols[i]]));
-        if (!isIceCream(p.categories_tags)) continue;
+        if (!isIceCream(p.categories_tags, p.countries_tags) || (only && !only(p))) continue;
         const keepGoing = await ctx.emit(recordFromProduct(p));
         rowsDone = row;
         if (!keepGoing) {
@@ -171,7 +181,8 @@ async function fullPass(ctx, cursor) {
       controller.abort();
     }
   }
-  if (!stopped) {
+  if (!stopped && onFinished) await onFinished(exportDate);
+  else if (!stopped) {
     // Whole export read: from now on only daily deltas newer than this export are needed.
     const since = Math.floor(new Date(exportDate || Date.now()).getTime() / 1000);
     await ctx.saveCheckpoint({ mode: "delta", since });
@@ -208,7 +219,7 @@ async function deltaPass(ctx, cursor) {
         } catch {
           continue;
         }
-        if (!isIceCream(p.categories_tags)) continue;
+        if (!isIceCream(p.categories_tags, p.countries_tags)) continue;
         if (!(await ctx.emit(recordFromProduct(p)))) {
           await ctx.saveCheckpoint({ mode: "delta", since: cursor.since, file: file.name, line: n });
           return true;
@@ -230,5 +241,27 @@ export default {
   async run(ctx) {
     const cursor = ctx.checkpoint || { mode: "full" };
     return cursor.mode === "delta" ? deltaPass(ctx, cursor) : fullPass(ctx, cursor);
+  },
+};
+
+/**
+ * A one-off pass over the export for products sold in India, so Indian frozen desserts the main pass skipped
+ * (before isIceCream knew them) are read. Run by hand: `npm run crawl -- --source=openfoodfacts-india`.
+ * It keeps its own checkpoint, so the main source's delta position is untouched.
+ */
+export const openfoodfactsIndia = {
+  name: "openfoodfacts-india",
+  manual: true,
+  description: "One-off pass over the Open Food Facts export for ice creams and frozen desserts sold in India",
+  async run(ctx) {
+    const cursor = ctx.checkpoint || { mode: "full" };
+    if (cursor.mode === "done") {
+      ctx.log(`Already read the ${cursor.exportDate} export; use --restart to read it again.`);
+      return false;
+    }
+    return fullPass(ctx, cursor, {
+      only: (p) => list(p.countries_tags).includes("en:india"),
+      onFinished: (exportDate) => ctx.saveCheckpoint({ mode: "done", exportDate }),
+    });
   },
 };

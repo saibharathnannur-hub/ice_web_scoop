@@ -6,7 +6,8 @@ import assert from "node:assert/strict";
 import zlib from "node:zlib";
 import { sql } from "drizzle-orm";
 import { configureHttp, politeFetch, parseRobotsTxt, robotsAllowsPath, CrawlBlockedError, USER_AGENT } from "../src/crawler/http.js";
-import openfoodfacts, { recordFromProduct, pickBrand, lines } from "../src/crawler/adapters/openfoodfacts.js";
+import openfoodfacts, { recordFromProduct, pickBrand, lines, isIceCream, openfoodfactsIndia } from "../src/crawler/adapters/openfoodfacts.js";
+import { countryFromJsonLd, countryName, pickWikidataCountry } from "../src/crawler/company-country.js";
 import { recordsFromBindings } from "../src/crawler/adapters/wikidata.js";
 import { parseBrandList, wikidataIdFromArticle } from "../src/crawler/adapters/wikipedia.js";
 import { shopifyProducts, jsonLdProducts, headingProduct } from "../src/crawler/adapters/brandsites.js";
@@ -213,6 +214,55 @@ await handle.close();
   delete process.env.OFF_RECONNECT_DELAY_MS;
   await fresh.close();
 }
+
+// Indian "frozen desserts" (vegetable-fat ice cream, as Indian rules require it to be sold) count as ice cream
+// in India only; the one-off India pass reads just those rows, with its own checkpoint.
+assert.equal(isIceCream("en:desserts,en:frozen-desserts", "en:india"), true);
+assert.equal(isIceCream("en:desserts,en:frozen-desserts", "en:france"), false); // frozen cakes elsewhere stay out
+assert.equal(isIceCream("en:ice-creams", ""), true);
+{
+  const fresh = await openDb({ mode: "pglite", memory: true });
+  await migrateDb(fresh);
+  const exportUrl = "https://static.openfoodfacts.org/data/en.openfoodfacts.org.products.csv.gz";
+  const keep = routes.get(exportUrl);
+  const rows = [
+    ...exportRows,
+    { code: "8901030000001", product_name: "Cornetto Double Chocolate", brands: "Kwality Wall's", categories_tags: "en:desserts,en:frozen-desserts", countries_tags: "en:india" },
+    { code: "3000000000001", product_name: "Buche glacee", brands: "Picard", categories_tags: "en:desserts,en:frozen-desserts", countries_tags: "en:france" },
+  ];
+  const plain = [COLS.join("\t"), ...rows.map(row)].join("\n") + "\n";
+  route(exportUrl, () => new Response(gz(plain), { headers: { "last-modified": "Tue, 01 Dec 2026 10:00:00 GMT" } }));
+  const quiet = () => {};
+  const run = await runAdapter(fresh.db, openfoodfactsIndia, { limit: 100, log: quiet });
+  assert.equal(run.status, "ok");
+  assert.equal(run.found, 3); // two Amul ice creams + the Kwality Wall's frozen dessert, nothing from elsewhere
+  const names = rowsOf(await fresh.db.execute(sql`SELECT product_name FROM products ORDER BY product_name`)).map((r) => r.product_name);
+  assert.ok(names.includes("Cornetto Double Chocolate") && !names.includes("Buche glacee"));
+  const cps = rowsOf(await fresh.db.execute(sql`SELECT source, cursor FROM crawl_checkpoints ORDER BY source`));
+  assert.deepEqual(cps.map((c) => [c.source, c.cursor.mode]), [["openfoodfacts-india", "done"]]); // the main source untouched
+  const again = await runAdapter(fresh.db, openfoodfactsIndia, { limit: 100, log: quiet });
+  assert.equal(again.found, 0);
+  route(exportUrl, keep);
+  await fresh.close();
+}
+
+// Company countries come only from Wikidata or the company's own schema.org address.
+assert.equal(countryName("US"), "United States");
+assert.equal(countryName({ name: "India" }), "India");
+assert.equal(countryName(""), null);
+assert.equal(
+  countryFromJsonLd('<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","address":{"@type":"PostalAddress","addressCountry":"DE"}}]}</script>'),
+  "Germany"
+);
+assert.equal(countryFromJsonLd('<script type="application/ld+json">{"@type":"Product","address":{"addressCountry":"DE"}}</script>'), null);
+assert.equal(
+  countryFromJsonLd('<script type="application/ld+json">[{"@type":"Organization","address":{"addressCountry":"FR"}},{"@type":"Store","address":{"addressCountry":"US"}}]</script>'),
+  null // two countries: no answer rather than a guess
+);
+const b = (how, countryLabel) => ({ how: { value: how }, countryLabel: { value: countryLabel } });
+assert.equal(pickWikidataCountry([b("p17", "Germany"), b("hq", "Germany")]), "Germany");
+assert.equal(pickWikidataCountry([b("p17", "France"), b("p17", "Belgium"), b("hq", "France")]), "France"); // several countries: its HQ
+assert.equal(pickWikidataCountry([b("p17", "France"), b("p17", "Belgium")]), null);
 
 // --- Wikidata ------------------------------------------------------------------------------------------
 const lit = (value) => ({ type: "literal", value });

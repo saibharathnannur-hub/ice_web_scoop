@@ -359,5 +359,26 @@ assert.equal(s.totals.products, 3);
   assert.equal((await q(sql`SELECT count(*)::int n FROM sources WHERE entity_type = 'flavour' AND entity_id = ${junk}`))[0].n, 0);
 }
 
+// Seeds: a hand-checked brand gets its maker and website, and a listed other spelling is merged into it.
+{
+  const { makeSeedsAdapter, loadSeeds } = await import("../src/crawler/adapters/seeds.js");
+  const { runAdapter } = await import("../src/crawler/run.js");
+  const q = async (query) => rowsOf(await db.execute(query));
+  assert.ok(loadSeeds()[0].brands.some((b) => b.brand === "Amul" && b.website)); // the shipped list parses
+  const store = new Store(db);
+  await store.brand({ name: "Qulfi House" });
+  const dupe = await store.brand({ name: "Qulfi Hous Original", country: "India" });
+  const adapter = makeSeedsAdapter([{ file: "test.json", country: "India", brands: [
+    { brand: "Qulfi House", company: "Qulfi Foods", website: "https://qulfi.test/", sameAs: ["Qulfi Hous Original"] },
+  ] }]);
+  const run = await runAdapter(db, adapter, { limit: 100, staleDays: 0, log: () => {} });
+  assert.equal(run.status, "ok");
+  const [b] = await q(sql`SELECT b.id, b.website, b.country, c.name company, c.country ccountry, c.is_inferred FROM brands b
+    JOIN companies c ON c.id = b.company_id WHERE b.normalized_name = 'qulfihouse'`);
+  assert.deepEqual([b.website, b.company, b.ccountry, b.is_inferred], ["https://qulfi.test/", "Qulfi Foods", "India", false]);
+  assert.equal((await q(sql`SELECT count(*)::int n FROM brands WHERE id = ${dupe.id}`))[0].n, 0);
+  assert.equal((await q(sql`SELECT url FROM sources WHERE entity_type = 'brand' AND entity_id = ${b.id} AND source_name = 'seeds'`))[0].url, "https://qulfi.test/");
+}
+
 await handle.close();
 console.log("Database / dedup checks passed.");

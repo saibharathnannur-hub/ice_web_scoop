@@ -1,6 +1,7 @@
 // npm run crawl -- --source=openfoodfacts --limit=5000
 //
-//   --source=<name|all>   which adapter(s): openfoodfacts, wikidata, wikipedia, brandsites, or all (default: all)
+//   --source=<name|all>   which adapter(s): wikidata, wikipedia, seeds, openfoodfacts, brandsites, or all (default: all);
+//                         one-off passes (openfoodfacts-india) run only when named
 //   --limit=<n>           stop each source after n records (default 1000). The next run resumes where it stopped.
 //   --stale-days=<n>      skip records fetched within n days (default 7; 0 refetches everything)
 //   --restart             ignore the saved checkpoint and start the source from the beginning
@@ -21,12 +22,12 @@ const args = Object.fromEntries(
 );
 
 if (args.list || args.help) {
-  for (const a of ADAPTERS) console.log(`${a.name.padEnd(15)} ${a.description}`);
+  for (const a of ADAPTERS) console.log(`${a.name.padEnd(20)} ${a.description}${a.manual ? " (only when named)" : ""}`);
   process.exit(0);
 }
 
 const wanted = String(args.source || "all");
-const adapters = wanted === "all" ? ADAPTERS : ADAPTERS.filter((a) => a.name === wanted);
+const adapters = wanted === "all" ? ADAPTERS.filter((a) => !a.manual) : ADAPTERS.filter((a) => a.name === wanted);
 if (!adapters.length) {
   console.error(`Unknown source "${wanted}". Use --list to see the sources.`);
   process.exit(1);
