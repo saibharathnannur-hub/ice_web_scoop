@@ -169,7 +169,8 @@ export const mergeLog = pgTable("merge_log", {
   keptName: text("kept_name").notNull(),
   incomingName: text("incoming_name").notNull(),
   similarity: real("similarity"),
-  action: text("action").notNull(), // merged | flagged (similar, but kept apart)
+  action: text("action").notNull(), // merged | flagged (similar, held back) | kept-apart (a reviewer said different)
+  otherId: integer("other_id"), // kept-apart: the second entity of the pair
   crawlRunId: integer("crawl_run_id"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

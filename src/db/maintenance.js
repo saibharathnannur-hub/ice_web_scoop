@@ -227,6 +227,11 @@ export async function nearDuplicatesForReview(db) {
     rowsOf(await db.execute(sql`SELECT p.flavour_id AS id, array_agg(DISTINCT c) AS countries
       FROM products p, unnest(p.countries) AS c WHERE p.flavour_id IS NOT NULL GROUP BY p.flavour_id`)).map((r) => [r.id, r.countries])
   );
+  // Pairs a reviewer already decided to keep apart (merge_log "kept-apart") don't come back.
+  const keptApart = new Set(
+    rowsOf(await db.execute(sql`SELECT entity_type, kept_id, other_id FROM merge_log WHERE action = 'kept-apart'`))
+      .map((r) => [r.entity_type, ...[r.kept_id, r.other_id].sort((x, y) => x - y)].join(":"))
+  );
   const countryOf = (type, e) =>
     type === "flavour" ? (productCountries.get(e.id) || []).slice(0, 5).join("; ") : e.country || "";
   const out = [];
@@ -236,7 +241,7 @@ export async function nearDuplicatesForReview(db) {
     const b = byName[r.entity_type].get(String(r.incoming_name).toLowerCase());
     if (!b || b.id === r.a_id) continue;
     const key = [r.entity_type, ...[r.a_id, b.id].sort((x, y) => x - y)].join(":");
-    if (seen.has(key)) continue;
+    if (seen.has(key) || keptApart.has(key)) continue;
     seen.add(key);
     out.push({
       type: r.entity_type, idA: r.a_id, nameA: r.a_name, idB: b.id, nameB: b.name,
@@ -319,4 +324,108 @@ export async function deleteJunkFlavours(db) {
   await db.execute(sql`DELETE FROM aliases WHERE entity_type = 'flavour' AND entity_id IN (${junk})`);
   await db.execute(sql`DELETE FROM sources WHERE entity_type = 'flavour' AND entity_id IN (${junk})`);
   return rowsOf(await db.execute(sql`DELETE FROM flavours WHERE id IN (${junk}) RETURNING id`)).length;
+}
+
+// --- review tiers and decisions --------------------------------------------------------------------------
+
+/**
+ * Which review pile a near-duplicate pair goes in:
+ *   1  companies / brands scoring 0.9 or more whose countries agree (or one is blank): the likely duplicates
+ *   2  the other companies / brands
+ *   3  flavours
+ */
+export function reviewTier(pair) {
+  if (pair.type === "flavour") return 3;
+  const a = String(pair.countriesA || "").trim();
+  const b = String(pair.countriesB || "").trim();
+  return Number(pair.score) >= 0.9 && (!a || !b || a === b) ? 1 : 2;
+}
+
+/** RFC 4180 CSV text -> rows of objects keyed by the header line. */
+export function parseCsv(text) {
+  const rows = [];
+  let row = [];
+  let cell = "";
+  let quoted = false;
+  const src = String(text).replace(/^\uFEFF/, ""); // Excel's byte-order mark
+  for (let i = 0; i < src.length; i++) {
+    const c = src[i];
+    if (quoted) {
+      if (c === '"' && src[i + 1] === '"') (cell += '"'), i++;
+      else if (c === '"') quoted = false;
+      else cell += c;
+    } else if (c === '"') quoted = true;
+    else if (c === ",") row.push(cell), (cell = "");
+    else if (c === "\n" || c === "\r") {
+      if (c === "\r" && src[i + 1] === "\n") i++;
+      row.push(cell), rows.push(row), (row = []), (cell = "");
+    } else cell += c;
+  }
+  if (cell || row.length) row.push(cell), rows.push(row);
+  const [header = [], ...body] = rows.filter((r) => r.some((v) => v.trim() !== ""));
+  return body.map((r) => Object.fromEntries(header.map((h, i) => [h.trim(), (r[i] ?? "").trim()])));
+}
+
+export const REVIEW_COLUMNS = [
+  ["decision", "decision"], ["keep", "keep"], ["type", "type"], ["nameA", "name A"], ["nameB", "name B"], ["score", "score"],
+  ["countriesA", "countries A"], ["countriesB", "countries B"], ["idA", "id A"], ["idB", "id B"],
+];
+
+/**
+ * Applies a reviewer's decisions from review CSV rows (columns as REVIEW_COLUMNS):
+ *   decision "merge"  merges the pair; "keep" says which survives (A or B; blank: the usual survivor rule)
+ *   decision "keep"   keeps them apart for good (merge_log "kept-apart"), so the pair isn't offered again
+ *   blank             skipped
+ * A row whose ids or names no longer match the database (merged or renamed since) is reported, not applied.
+ */
+export async function applyReviewDecisions(db, rows, { dryRun = false } = {}) {
+  const out = { merged: [], keptApart: [], skipped: 0, problems: [] };
+  for (const [i, r] of rows.entries()) {
+    const line = i + 2; // the header is line 1
+    const decision = String(r.decision || "").toLowerCase();
+    if (!decision) {
+      out.skipped++;
+      continue;
+    }
+    if (!["merge", "keep"].includes(decision)) {
+      out.problems.push(`line ${line}: decision must be "merge" or "keep", not "${r.decision}"`);
+      continue;
+    }
+    const type = r.type;
+    if (!TABLE[type]) {
+      out.problems.push(`line ${line}: unknown type "${type}"`);
+      continue;
+    }
+    const idA = Number(r["id A"]);
+    const idB = Number(r["id B"]);
+    const found = rowsOf(await db.execute(sql`SELECT id, name FROM ${TABLE[type]} WHERE id IN (${idA}, ${idB})`));
+    const a = found.find((e) => e.id === idA);
+    const b = found.find((e) => e.id === idB);
+    if (!a || !b || a.name !== r["name A"] || b.name !== r["name B"]) {
+      out.problems.push(`line ${line}: ${r["name A"]} / ${r["name B"]} changed since the file was written (merged or renamed); skipped`);
+      continue;
+    }
+    if (decision === "keep") {
+      out.keptApart.push({ type, a, b });
+      if (!dryRun) {
+        await db.execute(sql`INSERT INTO merge_log (entity_type, kept_id, kept_name, incoming_name, similarity, action, other_id)
+          VALUES (${type}, ${a.id}, ${a.name}, ${b.name}, ${Number(r.score) || null}, 'kept-apart', ${b.id})`);
+      }
+      continue;
+    }
+    const keep = String(r.keep || "").toUpperCase();
+    if (keep && !["A", "B"].includes(keep)) {
+      out.problems.push(`line ${line}: keep must be A, B or blank, not "${r.keep}"`);
+      continue;
+    }
+    let keeper = keep === "A" ? a : keep === "B" ? b : null;
+    if (!keeper) {
+      const both = (await entitiesFor(db, type)).filter((e) => e.id === a.id || e.id === b.id).sort(survivorOrder);
+      keeper = both[0].id === a.id ? a : b;
+    }
+    const loser = keeper === a ? b : a;
+    out.merged.push({ type, keeper, loser });
+    if (!dryRun) await mergeEntities(db, type, loser.id, keeper.id, { similarity: Number(r.score) || null });
+  }
+  return out;
 }

@@ -384,6 +384,44 @@ assert.equal(s.totals.products, 3);
   assert.equal((await q(sql`SELECT url FROM sources WHERE entity_type = 'brand' AND entity_id = ${b.id} AND source_name = 'seeds'`))[0].url, "https://qulfi.test/");
 }
 
+// Review tiers and a reviewer's decisions: merge (choosing the survivor) or keep apart for good.
+{
+  const m = await import("../src/db/maintenance.js");
+  const q = async (query) => rowsOf(await db.execute(query));
+  assert.equal(m.reviewTier({ type: "brand", score: "0.93", countriesA: "India", countriesB: "" }), 1);
+  assert.equal(m.reviewTier({ type: "company", score: "0.95", countriesA: "France", countriesB: "France" }), 1);
+  assert.equal(m.reviewTier({ type: "brand", score: "0.95", countriesA: "France", countriesB: "Italy" }), 2);
+  assert.equal(m.reviewTier({ type: "brand", score: "0.80", countriesA: "", countriesB: "" }), 2);
+  assert.equal(m.reviewTier({ type: "flavour", score: "0.99" }), 3);
+  assert.deepEqual(m.parseCsv('\uFEFFdecision,name A\r\nmerge,"Ben ""BJ"", Jerry"\n\n,x\n'), [
+    { decision: "merge", "name A": 'Ben "BJ", Jerry' }, { decision: "", "name A": "x" },
+  ]);
+
+  const mk = async (name) => (await q(sql`INSERT INTO brands (name, normalized_name) VALUES (${name}, ${name.toLowerCase().replace(/\W/g, "")}) RETURNING id`))[0].id;
+  const [gelA, gelB, sunA, sunB] = [await mk("Gelvatelli Rev"), await mk("Gelatelli Rev"), await mk("Sun Dae Rev"), await mk("Sundae Ok Rev")];
+  for (const [a, an, bn] of [[gelA, "Gelvatelli Rev", "Gelatelli Rev"], [sunA, "Sun Dae Rev", "Sundae Ok Rev"]]) {
+    await db.execute(sql`INSERT INTO merge_log (entity_type, kept_id, kept_name, incoming_name, similarity, action) VALUES ('brand', ${a}, ${an}, ${bn}, 0.91, 'flagged')`);
+  }
+  const header = m.REVIEW_COLUMNS.map(([, t]) => t).join(",");
+  const csv = [header,
+    `merge,B,brand,Gelvatelli Rev,Gelatelli Rev,0.91,,,${gelA},${gelB}`,
+    `keep,,brand,Sun Dae Rev,Sundae Ok Rev,0.91,,,${sunA},${sunB}`,
+    `merge,,brand,Renamed Since,Gelatelli Rev,0.91,,,${gelA},${gelB}`,
+    `maybe,,brand,Sun Dae Rev,Sundae Ok Rev,0.91,,,${sunA},${sunB}`,
+    `,,brand,Sun Dae Rev,Sundae Ok Rev,0.91,,,${sunA},${sunB}`].join("\n");
+  const preview = await m.applyReviewDecisions(db, m.parseCsv(csv), { dryRun: true });
+  assert.deepEqual([preview.merged.length, preview.keptApart.length, preview.skipped, preview.problems.length], [1, 1, 1, 2]);
+  assert.equal((await q(sql`SELECT count(*)::int n FROM brands WHERE id = ${gelA}`))[0].n, 1); // a dry run changes nothing
+  const done = await m.applyReviewDecisions(db, m.parseCsv(csv));
+  assert.equal(done.merged[0].keeper.id, gelB); // "keep" = B chose the survivor
+  assert.equal((await q(sql`SELECT count(*)::int n FROM brands WHERE id = ${gelA}`))[0].n, 0);
+  assert.equal((await new Store(db).brand({ name: "Gelvatelli Rev" })).id, gelB); // the merged name is an alias
+  assert.equal((await q(sql`SELECT count(*)::int n FROM brands WHERE id IN (${sunA}, ${sunB})`))[0].n, 2);
+  const review = await m.nearDuplicatesForReview(db);
+  assert.ok(!review.some((r) => [r.nameA, r.nameB].includes("Sundae Ok Rev"))); // kept apart: not offered again
+  assert.ok(!review.some((r) => [r.nameA, r.nameB].includes("Gelvatelli Rev")));
+}
+
 // A site that refuses the crawler: the scan's table is filled from stored rows (Open Food Facts included) and the
 // last cached Zomato menu, and says so. Pack labels come from stored Open Food Facts products, not a live search.
 {

@@ -8,20 +8,26 @@
 //                                                       Wikidata or the company's own site (review/country_changes.csv)
 //   npm run db:cleanup -- --step=junk [--dry-run]       re-verify flavours, then delete unverified flavours no
 //                                                       product uses (count + examples printed first)
-import { mkdirSync, writeFileSync } from "node:fs";
+//   npm run db:cleanup -- --step=review [--force]       split the held-back near-duplicates into
+//                                                       review/near_dupes_tier{1,2,3}.csv with an empty decision column
+//                                                       (won't overwrite a file that already has decisions without --force)
+//   npm run db:cleanup -- --step=apply-review --file=review/near_dupes_tier1.csv [--dry-run]
+//                                                       apply the decision column: merge (keep = A / B / blank) or keep
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { openDb, dbMode } from "../src/db/client.js";
 import { migrateDb } from "../src/db/migrate.js";
 import {
   mergeSquashedDuplicates, nearDuplicatesForReview, refillGuessedCountries, reverifyFlavours, junkFlavours,
-  deleteJunkFlavours, toCsv,
+  deleteJunkFlavours, toCsv, reviewTier, parseCsv, applyReviewDecisions, REVIEW_COLUMNS,
 } from "../src/db/maintenance.js";
 import { lookupCompanyCountry } from "../src/crawler/company-country.js";
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => a.replace(/^--/, "").split("=")).map(([k, v]) => [k, v ?? true]));
 const dryRun = Boolean(args["dry-run"]);
 const step = String(args.step || "");
-if (!["dupes", "countries", "junk"].includes(step)) {
-  console.error("Use --step=dupes, --step=countries or --step=junk (add --dry-run to preview).");
+const STEPS = ["dupes", "countries", "junk", "review", "apply-review"];
+if (!STEPS.includes(step)) {
+  console.error(`Use --step=${STEPS.join("|")} (add --dry-run to preview).`);
   process.exit(1);
 }
 
@@ -53,6 +59,33 @@ try {
       ["type", "type"], ["nameA", "name A"], ["nameB", "name B"], ["score", "score"], ["countriesA", "countries A"],
       ["countriesB", "countries B"], ["idA", "id A"], ["idB", "id B"],
     ]);
+  }
+
+  if (step === "review") {
+    const pairs = await nearDuplicatesForReview(db);
+    const tiers = { 1: [], 2: [], 3: [] };
+    for (const p of pairs) tiers[reviewTier(p)].push({ ...p, decision: "", keep: "" });
+    for (const [tier, rows] of Object.entries(tiers)) {
+      const file = `near_dupes_tier${tier}.csv`;
+      const decided = existsSync(`review/${file}`) && parseCsv(readFileSync(`review/${file}`, "utf8")).some((r) => r.decision);
+      if (decided && !args.force) {
+        console.log(`review/${file} already has decisions: left as it is (apply them first, or --force to overwrite)`);
+        continue;
+      }
+      write(file, rows, REVIEW_COLUMNS);
+    }
+    console.log(`tier 1 (companies/brands, score >= 0.9, same or blank country): ${tiers[1].length}`);
+    console.log(`tier 2 (other companies/brands): ${tiers[2].length}`);
+    console.log(`tier 3 (flavours): ${tiers[3].length}`);
+  }
+
+  if (step === "apply-review") {
+    if (!args.file || args.file === true) throw new Error("Give the file: --file=review/near_dupes_tier1.csv");
+    const result = await applyReviewDecisions(db, parseCsv(readFileSync(String(args.file), "utf8")), { dryRun });
+    for (const m of result.merged) console.log(`${dryRun ? "would merge" : "merged"} ${m.type}: "${m.loser.name}" into "${m.keeper.name}"`);
+    for (const k of result.keptApart) console.log(`${dryRun ? "would keep apart" : "kept apart"} ${k.type}: "${k.a.name}" / "${k.b.name}"`);
+    for (const p of result.problems) console.log(`problem: ${p}`);
+    console.log(`${result.merged.length} merges, ${result.keptApart.length} kept apart, ${result.skipped} rows without a decision, ${result.problems.length} problems.`);
   }
 
   if (step === "countries") {
