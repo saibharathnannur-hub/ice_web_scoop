@@ -33,16 +33,18 @@ export async function reverifyFlavours(db, { batchSize = 500 } = {}) {
 
 /**
  * A name with everything but its letters and digits removed: accents, case, spaces, punctuation and hyphens,
- * plus a word-final "s" ("Haagens dazs" / "Häagen-Dazs", "Ben & Jerry" / "Ben & Jerry's"). Two entities whose
+ * plus, in names of two or more words, a word-final "s" ("Haagens dazs" / "Häagen-Dazs", "Ben & Jerry" /
+ * "Ben & Jerry's"). Two entities whose
  * names squash to the same key are the same name written two ways.
  */
 export function squashName(name) {
-  return stripAccents(String(name ?? "").toLowerCase())
+  const words = stripAccents(String(name ?? "").toLowerCase())
     .replace(/['’`]/g, "")
     .split(/[^a-z0-9]+/)
-    .filter(Boolean)
-    .map((w) => (w.length > 3 && w.endsWith("s") ? w.slice(0, -1) : w))
-    .join("");
+    .filter(Boolean);
+  // One-word names must match exactly: "Jacob" / "Jacobs" and "Rebel" / "Rebels" were different businesses.
+  if (words.length < 2) return words.join("");
+  return words.map((w) => (w.length > 3 && w.endsWith("s") ? w.slice(0, -1) : w)).join("");
 }
 
 const TABLE = { company: sql`companies`, brand: sql`brands`, flavour: sql`flavours` };
@@ -257,14 +259,19 @@ export function toCsv(rows, columns) {
 // --- guessed company countries ---------------------------------------------------------------------------
 
 /**
- * Named (not stand-in) companies whose country no Wikidata record of theirs backs up. Before 5bd3fac a
- * stand-in's "sold in" country could land on them, so these countries are guesses.
+ * Named (not stand-in) companies whose country no source backs up: neither a Wikidata record naming that
+ * country nor a hand-checked seed list. Before 5bd3fac a stand-in's "sold in" country could land on them, so
+ * these countries are guesses. `sold_in` lists where the company's products are sold (for plausibility checks).
  */
 export async function companiesWithGuessedCountry(db) {
-  return rowsOf(await db.execute(sql`SELECT c.id, c.name, c.country, c.website, c.wikidata_id FROM companies c
+  return rowsOf(await db.execute(sql`SELECT c.id, c.name, c.country, c.website, c.wikidata_id,
+      ARRAY(SELECT DISTINCT x FROM brands b JOIN products p ON p.brand_id = b.id, unnest(p.countries) AS x
+            WHERE b.company_id = c.id) AS sold_in
+    FROM companies c
     WHERE NOT c.is_inferred AND c.country IS NOT NULL AND NOT EXISTS (
-      SELECT 1 FROM sources s WHERE s.entity_type = 'company' AND s.entity_id = c.id AND s.source_name = 'wikidata'
-        AND s.raw_json ? 'countries' AND s.raw_json->'countries' ? c.country)
+      SELECT 1 FROM sources s WHERE s.entity_type = 'company' AND s.entity_id = c.id
+        AND (s.source_name = 'seeds'
+             OR (s.source_name IN ('wikidata', 'company-site') AND s.raw_json ? 'countries' AND s.raw_json->'countries' ? c.country)))
     ORDER BY c.name`));
 }
 

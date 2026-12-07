@@ -286,6 +286,7 @@ assert.equal(s.totals.products, 3);
   assert.equal(m.squashName("Ben & Jerry"), m.squashName("Ben & Jerry's"));
   assert.equal(m.squashName("Gelato-Co."), m.squashName("gelato co"));
   assert.notEqual(m.squashName("Paleta loca"), m.squashName("Paleta Local"));
+  assert.notEqual(m.squashName("Jacob"), m.squashName("Jacobs")); // one word: only an exact match merges
   assert.notEqual(m.squashName("Mes Petites Folies"), m.squashName("Les Petites Folies"));
 
   // Two spellings of one brand, each with its stand-in company and a product the other also has.
@@ -334,8 +335,11 @@ assert.equal(s.totals.products, 3);
   await db.execute(sql`INSERT INTO sources (entity_type, entity_id, url, source_name, raw_json)
     VALUES ('company', ${kept}, 'https://www.wikidata.org/wiki/Q999002', 'wikidata', '{"countries":["Italy"]}'::jsonb)`);
   const ghost = await id(sql`INSERT INTO companies (name, normalized_name, country) VALUES ('Ghost Co', 'ghostco', 'Spain') RETURNING id`);
+  const seeded = await id(sql`INSERT INTO companies (name, normalized_name, country) VALUES ('Seeded Co', 'seededco', 'India') RETURNING id`);
+  await db.execute(sql`INSERT INTO sources (entity_type, entity_id, url, source_name) VALUES ('company', ${seeded}, 'https://seeded.test/', 'seeds')`);
   const suspects = (await m.companiesWithGuessedCountry(db)).map((c) => c.id);
   assert.ok(suspects.includes(lidl) && suspects.includes(ghost) && !suspects.includes(kept));
+  assert.ok(!suspects.includes(seeded)); // a hand-checked seed list backs its country
   const lookup = async (c) => (c.id === lidl ? { country: "Germany", wikidataId: "Q999003", url: "https://www.wikidata.org/wiki/Q999003", sourceName: "wikidata" } : null);
   const changes = await m.refillGuessedCountries(db, lookup);
   assert.deepEqual(changes.filter((c) => [lidl, ghost].includes(c.id)).map((c) => [c.name, c.before, c.after]), [

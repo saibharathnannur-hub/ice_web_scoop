@@ -83,10 +83,11 @@ SELECT ?how ?countryLabel WHERE {
 }
 
 const LEGAL_TAIL = /[,\s]+(inc|llc|ltd|limited|corp|corporation|co|company|plc|gmbh|s\.?a|b\.?v)\.?$/i;
+const plainName = (name) => name.replace(LEGAL_TAIL, "").replace(/^the\s+/i, "").trim(); // "The Kroger Co." -> "Kroger"
 
 /** The one business on Wikidata labelled exactly like the company (with or without its legal form), if exactly one. */
 export async function wikidataBusinessByName(name) {
-  const labels = [...new Set([name, name.replace(LEGAL_TAIL, "").trim()])].filter(Boolean);
+  const labels = [...new Set([name, name.replace(LEGAL_TAIL, "").trim(), plainName(name)])].filter(Boolean);
   const values = labels.map((l) => JSON.stringify(l) + "@en").join(" ");
   const rows = await sparql(`${PREFIXES}
 SELECT DISTINCT ?item WHERE {
@@ -97,12 +98,18 @@ SELECT DISTINCT ?item WHERE {
   return ids.length === 1 ? ids[0] : null;
 }
 
-/** The lookup refillGuessedCountries needs: Wikidata (by id, then by exact name), then the company's own site. */
+/**
+ * The lookup refillGuessedCountries needs: Wikidata (by the stored id, else by exact name), then the company's
+ * own site. A match found by name alone can be a namesake (an "Oberweis" pâtisserie in Luxembourg for the
+ * Illinois dairy), so it counts only when the company's products are sold in the country it gives.
+ */
 export async function lookupCompanyCountry(company) {
+  const byName = !company.wikidata_id;
   const qid = company.wikidata_id || (await wikidataBusinessByName(company.name));
   if (qid) {
     const country = await wikidataCountry(qid);
-    if (country) return { country, wikidataId: qid, url: `https://www.wikidata.org/wiki/${qid}`, sourceName: "wikidata" };
+    const plausible = !byName || (company.sold_in || []).includes(country);
+    if (country && plausible) return { country, wikidataId: qid, url: `https://www.wikidata.org/wiki/${qid}`, sourceName: "wikidata" };
   }
   if (company.website) {
     const url = new URL(company.website).origin + "/";

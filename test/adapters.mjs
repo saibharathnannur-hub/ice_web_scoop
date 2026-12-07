@@ -7,7 +7,7 @@ import zlib from "node:zlib";
 import { sql } from "drizzle-orm";
 import { configureHttp, politeFetch, parseRobotsTxt, robotsAllowsPath, CrawlBlockedError, USER_AGENT } from "../src/crawler/http.js";
 import openfoodfacts, { recordFromProduct, pickBrand, lines, isIceCream, openfoodfactsIndia } from "../src/crawler/adapters/openfoodfacts.js";
-import { countryFromJsonLd, countryName, pickWikidataCountry } from "../src/crawler/company-country.js";
+import { countryFromJsonLd, countryName, pickWikidataCountry, lookupCompanyCountry } from "../src/crawler/company-country.js";
 import { recordsFromBindings } from "../src/crawler/adapters/wikidata.js";
 import { parseBrandList, wikidataIdFromArticle } from "../src/crawler/adapters/wikipedia.js";
 import { shopifyProducts, jsonLdProducts, headingProduct } from "../src/crawler/adapters/brandsites.js";
@@ -263,6 +263,20 @@ const b = (how, countryLabel) => ({ how: { value: how }, countryLabel: { value: 
 assert.equal(pickWikidataCountry([b("p17", "Germany"), b("hq", "Germany")]), "Germany");
 assert.equal(pickWikidataCountry([b("p17", "France"), b("p17", "Belgium"), b("hq", "France")]), "France"); // several countries: its HQ
 assert.equal(pickWikidataCountry([b("p17", "France"), b("p17", "Belgium")]), null);
+
+// A Wikidata match by name alone can be a namesake: it counts only where the company's products are sold.
+{
+  const sparql = (rows) => Response.json({ results: { bindings: rows } });
+  route("https://qlever.dev/api/wikidata", () => {
+    const query = decodeURIComponent(calls[calls.length - 1].url.split("query=")[1] || "");
+    if (query.includes("Q4830453")) return sparql([{ item: { value: "http://www.wikidata.org/entity/Q98815408" } }]);
+    return sparql([b("p17", "Luxembourg")]);
+  });
+  assert.equal(await lookupCompanyCountry({ name: "Oberweis", sold_in: ["United States"] }), null);
+  assert.equal((await lookupCompanyCountry({ name: "Oberweis", sold_in: ["Luxembourg"] })).country, "Luxembourg");
+  // A stored Wikidata id is the company itself: no corroboration needed.
+  assert.equal((await lookupCompanyCountry({ name: "Oberweis", wikidata_id: "Q98815408", sold_in: [] })).wikidataId, "Q98815408");
+}
 
 // --- Wikidata ------------------------------------------------------------------------------------------
 const lit = (value) => ({ type: "literal", value });
