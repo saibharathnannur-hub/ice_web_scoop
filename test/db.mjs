@@ -452,6 +452,42 @@ assert.equal(s.totals.products, 3);
   assert.equal((await m.rederiveFlavours(db, { dryRun: true })).counts.changed, 0); // nothing left to move
 }
 
+// Hand-entered Indian flavours: valid rows import as cited products, template rows are skipped, bad rows are
+// reported, and a re-import after editing the price updates the same product.
+{
+  const { manualRecords, parsePrice } = await import("../src/crawler/manual-flavours.js");
+  const { parseCsv } = await import("../src/db/maintenance.js");
+  const { ingest } = await import("../src/crawler/run.js");
+  const q = async (query) => rowsOf(await db.execute(query));
+  assert.deepEqual([parsePrice("₹ 1,250.00"), parsePrice("Rs. 60"), parsePrice("60/-"), parsePrice("")], [1250, 60, 60, null]);
+  assert.ok(Number.isNaN(parsePrice("ask")));
+  const csv = (price) => `brand,flavour,format,size,price,source_url
+Manualo Dairy,Kesar Pista,cone,120 ml,₹${price},https://manualo.test/kesar
+Manualo Dairy,,,,,
+Manualo Dairy,Rajbhog,,,ask,https://manualo.test/rajbhog
+,Mango,,,,https://manualo.test/mango
+Manualo Dairy,Tender Coconut,,,,from the pack
+`;
+  const parsed = manualRecords(parseCsv(csv(30)));
+  assert.equal(parsed.records.length, 1);
+  assert.equal(parsed.skipped, 1);
+  assert.equal(parsed.problems.length, 3);
+  assert.match(parsed.problems.join("\n"), /line 4 .*price "ask"/);
+  assert.match(parsed.problems.join("\n"), /line 6 .*source_url/);
+  const store = new Store(db);
+  for (const r of parsed.records) await ingest(store, r);
+  const read = async () => (await q(sql`SELECT p.product_name, p.format, p.size, p.size_ml, p.price, p.currency, p.countries, f.name flavour, f.family,
+      (SELECT url FROM sources s WHERE s.entity_type = 'product' AND s.entity_id = p.id AND s.source_name = 'manual') url
+    FROM products p JOIN brands b ON b.id = p.brand_id LEFT JOIN flavours f ON f.id = p.flavour_id WHERE b.name = 'Manualo Dairy'`));
+  const [row] = await read();
+  assert.deepEqual([row.product_name, row.format, row.size, row.size_ml, Number(row.price), row.currency, row.countries, row.flavour, row.family, row.url],
+    ["Kesar Pista Cone", "cone", "120 ml", 120, 30, "INR", ["India"], "Kesar Pista", "Kesar / Saffron", "https://manualo.test/kesar"]);
+  for (const r of manualRecords(parseCsv(csv(35))).records) await ingest(new Store(db), r);
+  const after = await read();
+  assert.equal(after.length, 1); // the same product, updated
+  assert.equal(Number(after[0].price), 35);
+}
+
 // A site that refuses the crawler: the scan's table is filled from stored rows (Open Food Facts included) and the
 // last cached Zomato menu, and says so. Pack labels come from stored Open Food Facts products, not a live search.
 {

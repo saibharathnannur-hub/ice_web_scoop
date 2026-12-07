@@ -111,6 +111,17 @@ npm run db:cleanup -- --step=countries   # clear company countries no source bac
                                          # refill them only from Wikidata or the company's own site
                                          # (review/country_changes.csv)
 npm run db:cleanup -- --step=junk        # re-verify flavours, then delete unverified flavours no product uses
+npm run db:cleanup -- --step=flavours    # re-derive every product's flavour from its name under the current rules
+                                         # (no re-download), then delete flavours no product uses
+npm run db:cleanup -- --step=review      # split held-back near-duplicates into review/near_dupes_tier1.csv
+                                         # (companies/brands, score >= 0.9, same or blank country), tier2 (other
+                                         # companies/brands) and tier3 (flavours)
+npm run db:cleanup -- --step=apply-review --file=review/near_dupes_tier1.csv --dry-run
+                                         # apply the "decision" column: merge (the "keep" column picks A or B; blank:
+                                         # the usual survivor) or keep (kept apart for good, never offered again)
+npm run db:import-flavours -- --file=review/india_seed_flavours.csv --dry-run
+                                         # hand-entered flavours (brand, flavour, format, size, price in ₹,
+                                         # source_url); re-importing after an edit updates the same product
 ```
 
 Runs are **resumable** (each source saves a checkpoint in `crawl_checkpoints`; the next run carries on),
@@ -137,7 +148,15 @@ minutes); if the download drops, the run reconnects by itself (up to 3 times). N
 Every request goes through `src/crawler/http.js`: an honest User-Agent (`IceCreamScoutBot/1.0 (+repo URL)`),
 robots.txt checked for every URL (our agent's group or `*`, with Crawl-delay), a per-host minimum interval,
 retries with exponential backoff (honouring `Retry-After`) on 429 / 5xx / network errors, and no login pages:
-account / cart / sign-in URLs, redirects to them and 401 / 403 responses are never fetched or retried.
+account / cart / sign-in URLs, redirects to them and 401 / 403 responses are never fetched or retried. It
+follows redirects itself, so every hop gets the same checks.
+
+The site's **live scan** ("Refresh live" and scanning a brand's site) uses the same layer, with one retry, a
+private-address guard on every hop (the server fetches URLs visitors type) and a 10-second cap on a site's
+Crawl-delay. A site that refuses us (robots.txt, 401 / 403, a login wall, a longer Crawl-delay) isn't read; the
+table is filled from the database instead (crawled products, Open Food Facts included, plus the last cached Zomato
+menu) and the page says which site refused and what filled in. Pack labels come from stored Open Food Facts
+products: its robots.txt closes the search API to bots.
 
 **Adding a source** is one file in `src/crawler/adapters/` exporting `{ name, description, run(ctx) }`, added to
 `adapters/index.js`. `run` calls `ctx.emit(record)` for each record (`{ sourceName, url, raw, owner?, company?,

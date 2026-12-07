@@ -14,7 +14,8 @@
     "crawl": "node scripts/crawl.js",
     "db:reverify": "node scripts/reverify-flavours.js",
     "db:report": "node scripts/db-report.js",
-    "db:cleanup": "node scripts/cleanup.js"
+    "db:cleanup": "node scripts/cleanup.js",
+    "db:import-flavours": "node scripts/import-flavours.js"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.1",
