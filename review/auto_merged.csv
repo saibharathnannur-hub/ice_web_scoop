@@ -1,0 +1,64 @@
+type,kept name,merged name (now an alias),kept country,merged country,kept id,merged id
+company,Trader Joe's,Traders Joe,France,United States,402,2392
+company,Gianni (Aldi),Gianni’s (Aldi),France,United Kingdom,1205,2082
+company,Pam & Panorama,Pam Panorama,Italy,Italy,1603,2548
+company,Crosta & Mollica,Crosta Mollica,United Kingdom,United Kingdom,1845,2017
+company,Ben & Jerry's,Ben & Jerry,United States,Netherlands,286,2200
+company,Häagen-Dazs,Haagens dazs,United States,France,57,2163
+company,Mio & Rio,Mio Rio,Lithuania,Lithuania,2299,2300
+company,Protein Pints,Protein pint,Yugoslavia,United States,2359,2623
+company,Huber&Holly,Huber Holly,India,India,2719,2745
+brand,Trader Joe's,Traders Joe,France,United States,408,2349
+brand,Ben & Jerry's,Ben & Jerry,United States,Netherlands,265,2164
+brand,Ben & Jerry's,Ben % Jerry's,United States,,265,1062
+brand,Gianni’s (Aldi),Gianni (Aldi),United Kingdom,France,2050,1209
+brand,Pam & Panorama,Pam Panorama,Italy,Italy,1602,2496
+brand,Crosta & Mollica,Crosta Mollica,United Kingdom,United Kingdom,1827,1989
+brand,Häagen-Dazs,Haagens dazs,United States,France,47,2127
+brand,Mio & Rio,Mio Rio,Lithuania,Lithuania,2260,2261
+brand,Protein Pints,Protein pint,Yugoslavia,United States,2318,2566
+brand,Huber&Holly,Huber Holly,India,India,2655,2681
+flavour,Cookies & Cream,Cookie Cream,,,73,8850
+flavour,Chocolate Cookie,Chocolate & Cookies,,,144,1171
+flavour,Cocoa & Vanilla,Cocoa Vanilla,,,303,6806
+flavour,Strawberry & Vanilla,Strawberry Vanilla,,,3349,88
+flavour,Vanille Caramel,Vanille & Caramel,,,614,421
+flavour,Omelette Norvegienne Glacee,Omelettes Norvegiennes Glacees,,,871,7933
+flavour,Rhum Raisins,Rhum & Raisins,,,416,722
+flavour,Salted Caramel Cheesecake,Salted Caramel & Cheesecake,,,1201,1145
+flavour,Vanilla Cream,Vanilla & Cream,,,186,1149
+flavour,Haagen Dazs Pralines & Cream,Haagen Dazs Pralines Cream,,,1173,2979
+flavour,White Almond,White & Almond,,,2425,1219
+flavour,Caramel Vanilla,Caramel & Vanilla,,,1711,5065
+flavour,Peanut Caramel,Peanuts & Caramel,,,1697,9791
+flavour,Caramel & Nuts,Caramel Nuts,,,2034,9683
+flavour,Chocolate Salted Caramel,Chocolate & Salted Caramel,,,1210,238
+flavour,Cookies & Caramel,Cookie Caramel,,,2802,5000
+flavour,White Chocolate&Cookies,White Chocolate Cookies,,,2718,2800
+flavour,Peanut Cookie,Peanut & Cookies,,,2904,4546
+flavour,Mango & Raspberry,Mango Raspberry,,,1175,3507
+flavour,White Chocolate Almond,White Chocolate & Almond,,,2985,7304
+flavour,Salted Caramel Macadamia,Salted Caramel & Macadamia,,,9044,3572
+flavour,Cherry Vanilla,Cherry & Vanilla,,,3940,3700
+flavour,Mango & Passion Fruit,Mango Passion Fruit,,,369,6715
+flavour,Cookie Dough Vanilla,Cookie Dough & Vanilla,,,3793,6154
+flavour,-Raspberry,& Raspberry,,,5193,3827
+flavour,Fruits Rouges,Fruit Rouge,,,4550,4301
+flavour,Chocolate & Almond,Chocolate Almond,,,5195,5892
+flavour,Chocolate Hazelnut,Chocolate & Hazelnuts,,,6941,5321
+flavour,Lemon&Lime,Lemon Lime,,,5415,10401
+flavour,Brownie Cookie Dough,Brownies & Cookie Dough,,,6088,7787
+flavour,Cookie & Chocolate,Cookies Chocolate,,,6212,7413
+flavour,Salted Caramel Almond,Salted Caramel & Almonds,,,6314,8759
+flavour,Peanut Butter & Banana,Peanut Butter Banana,,,6763,10414
+flavour,Macaron Strawberry Raspberry,Macaron Strawberry & Raspberry,,,7175,8149
+flavour,Macaron Yuzu & Lemon,Macaron Yuzu Lemon,,,7241,8266
+flavour,Salted Caramel Pretzel,Salted Caramel & Pretzel,,,7371,9144
+flavour,Chocolat Blanc & Fraise,Chocolat Blanc Fraise,,,2401,2251
+flavour,Menthe Chocolat,Menthe & Chocolat,,,452,9369
+flavour,Vanille Fruits Rouges,Vanille & Fruits Rouges,,,729,9337
+flavour,Vanille Fruits Exotiques,Vanille & Fruits Exotiques,,,730,9324
+flavour,Menthe & Eclats De Chocolats,Menthe Eclats De Chocolat,,,1072,9338
+flavour,Chocolat Noisette,Chocolat & Noisettes,,,854,950
+flavour,Vanille Fruits Rouges,Vanille & Fruits Rouges,,,3142,7712
+flavour,Pistazie & Vanille,Pistazie Vanille,,,8437,9024

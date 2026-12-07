@@ -1,0 +1,85 @@
+company,guessed country,country now,source,id
+"7-Eleven, Inc.",Italy,,,1372
+Alden's Organic,United States,,,364
+Anita Gelato,Israel,,HTTP 403 for https://www.anita-gelato.com/,82
+"Apollo Food Group, LLC",United States,,,487
+Bassetts Ice Cream Company,United States,,,377
+Belfonte Ice Cream,United States,,,403
+Best Choice,United States,,,333
+Bico de Xeado,Spain,Spain,https://www.wikidata.org/wiki/Q94575629,291
+Bresler's Ice Cream,United States,United States,https://www.wikidata.org/wiki/Q4961860,209
+Breyers,United States,,HTTP 403 for http://www.breyers.com/,210
+Brigham's Ice Cream,United States,United States,https://www.wikidata.org/wiki/Q4967289,211
+Carte d’Or,France,France,https://www.wikidata.org/wiki/Q2940481,189
+Casino,France,,,616
+Chapman's,France,Canada,https://www.wikidata.org/wiki/Q5073251,216
+Choctál,United States,,,423
+Dean Foods,United States,United States,https://www.wikidata.org/wiki/Q645072,267
+Double Rainbow,United States,United States,https://www.wikidata.org/wiki/Q5299868,308
+Enlightened,United States,,no country on Wikidata (retried after a 429),500
+Eskimo,Nicaragua,Nicaragua,https://www.wikidata.org/wiki/Q17010950,163
+Eti Group,Turkey,Turkey,https://www.wikidata.org/wiki/Q6090589,12
+Fatboy,United States,,,385
+First Street,United States,,,1377
+Fresh & Easy,United States,United States,https://www.wikidata.org/wiki/Q1003841,562
+Friendly Ice Cream Corp.,United States,,,309
+Frikom,Serbia,Serbia,https://www.wikidata.org/wiki/Q5504561,236
+Fronen,United States,,,1378
+Gelatissimo,Croatia,,,3
+Gelato Italia,United Kingdom,,,158
+General Mills,France,United States,https://www.wikidata.org/wiki/Q629998,56
+Giant Eagle,United States,United States,https://www.wikidata.org/wiki/Q1522721,1795
+Harris-Teeter Inc.,United States,,,356
+Herrell's Ice Cream,United States,United States,https://www.wikidata.org/wiki/Q5743911,243
+Hershey Creamery Company,United States,United States,https://www.wikidata.org/wiki/Q5744519,244
+Hudsonville Creamery & Ice Cream Company,United States,,,523
+Humboldt Creamery,United States,United States,https://www.wikidata.org/wiki/Q5940314,250
+Invitation à la Ferme,France,,,1407
+Island Creamery,Sri Lanka,,,296
+It's-It Ice Cream Company,United States,,,379
+J.P. Licks,United States,United States,https://www.wikidata.org/wiki/Q16997519,162
+Joe Delucci's,United Kingdom,United Kingdom,http://www.joedeluccis.com/,254
+JonnyPops LLC,United States,,,499
+Kaufland,Czech Republic,Germany,https://www.wikidata.org/wiki/Q685967,813
+Keebler Company,United States,United States,https://www.wikidata.org/wiki/Q6382670,1373
+Kemps LLC,United States,,,317
+Ledo,Croatia,Croatia,https://www.wikidata.org/wiki/Q3069294,195
+Lidl,France,,,592
+Lopez Island Creamery,United States,,,441
+Mario,United States,,,19
+"Meijer, Inc.",United States,United States,https://www.wikidata.org/wiki/Q1917753,451
+Mikawaya,United States,,,347
+Mini Melts,France,,company site unreachable (retried),30
+Mixue Ice Cream & Tea,China,China,https://www.wikidata.org/wiki/Q107406476,25
+Nestlé,Canada,Switzerland,https://www.wikidata.org/wiki/Q160746,83
+New Zealand Natural,New Zealand,Australia,https://www.wikidata.org/wiki/Q7015540,270
+Oberweis,United States,,,439
+Outshine,United States,,,1028
+PET,United States,,,413
+"Perry's Ice Cream Company, Inc.",United States,,,375
+Pierre's Ice Cream Company,United States,United States,https://www.wikidata.org/wiki/Q7191952,272
+"Prairie Farms Dairy, Inc.",United States,United States,https://www.wikidata.org/wiki/Q7237864,365
+Purity,United States,,,343
+Rebel,United States,,,1165
+Red Button Vintage Creamery,United States,,,388
+Roundy's,United States,,,301
+"Ruby Jewel, LLC",United States,,,515
+Selecta,Philippines,,,178
+Skinny Cow,Australia,,,84
+Stater Bros.,United States,United States,https://www.wikidata.org/wiki/Q7604016,371
+Stewart's Shops,United States,United States,https://www.wikidata.org/wiki/Q7615690,279
+Straus Family Creamery,United States,United States,https://www.wikidata.org/wiki/Q7622318,468
+"Supervalu, Inc.",Ireland,,,314
+The Kroger Co.,United States,,,300
+The Magnum Ice Cream Company,Denmark,Netherlands,https://www.wikidata.org/wiki/Q136341037,159
+The Schwan Food Company,United States,,,358
+"Thrive Frozen Nutrition, LLC",United States,,,528
+"Tops Markets, LLC",United States,,,344
+Unilever,Czech Republic,,,36
+"UpStar Nutrition, LLC",United States,,,1382
+Valsoia,France,,,476
+Veganista,Austria,,,14
+Velvet,United States,,,342
+"Western Family Foods, Inc.",Canada,United States,https://www.wikidata.org/wiki/Q7987827,303
+"Whole Foods Market, Inc.",United States,United States,https://www.wikidata.org/wiki/Q1809448,421
+Yasso,United States,,,1094
