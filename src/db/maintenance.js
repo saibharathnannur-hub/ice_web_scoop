@@ -533,3 +533,50 @@ export async function scoreIngredientsQuality(db, { dryRun = false, batchSize = 
   low.sort(() => Math.random() - 0.5);
   return { scored: rows.length, changed: changes.length, flagged: low.length, buckets, examples: low.slice(0, examples) };
 }
+
+/**
+ * USDA's category "Ice Cream & Frozen Yogurt" made every product in it a frozen yogurt (fixed in the adapter on
+ * 2026-12-08). Re-derives the base type of each such product from its name alone and moves it to the flavour of
+ * that base type. Products whose name says yogurt keep theirs. Returns { products, moves: [{ from, to, base, n }] }.
+ */
+export async function repairUsdaBaseTypes(db, { dryRun = false, batchSize = 500 } = {}) {
+  const rows = rowsOf(await db.execute(sql`
+    SELECT p.id, p.product_name, f.id AS flavour_id, f.name, f.normalized_name, f.family, f.verified
+    FROM products p JOIN flavours f ON f.id = p.flavour_id
+    WHERE f.base_type = 'frozen_yogurt'
+      AND EXISTS (SELECT 1 FROM sources s WHERE s.entity_type = 'product' AND s.entity_id = p.id AND s.source_name = 'usda')`));
+  const groups = new Map(); // "<flavour id>|<base>" -> { flavour, base, ids }
+  for (const r of rows) {
+    const base = detectBaseType(r.product_name, ["ice cream"]);
+    if (base === "frozen_yogurt") continue;
+    const k = `${r.flavour_id}|${base}`;
+    const g = groups.get(k) || { flavour: r, base, ids: [] };
+    g.ids.push(r.id);
+    groups.set(k, g);
+  }
+  const moves = [];
+  const store = new Store(db);
+  for (const { flavour, base, ids } of groups.values()) {
+    let to = null;
+    if (!dryRun) {
+      to = (await store.flavour({ name: flavour.name, normalizedName: flavour.normalized_name, family: flavour.family, verified: flavour.verified, baseType: base }))?.id;
+      if (!to) continue;
+      for (let i = 0; i < ids.length; i += batchSize) {
+        const list = sql.join(ids.slice(i, i + batchSize).map((id) => sql`${id}`), sql`, `);
+        await db.execute(sql`UPDATE products SET flavour_id = ${to}, updated_at = now() WHERE id IN (${list})`);
+      }
+    }
+    moves.push({ from: flavour.flavour_id, name: flavour.name, to, base, n: ids.length });
+  }
+  return { products: moves.reduce((s, m) => s + m.n, 0), moves };
+}
+
+/** Prices stored without a pack size get the product's, and with it a price per kg / L. Returns how many. */
+export async function fillPricePerUnit(db, { dryRun = false } = {}) {
+  const where = sql`x.product_id = p.id AND x.price_per_kg_l IS NULL AND x.quantity IS NULL AND p.quantity > 0 AND p.quantity_unit IS NOT NULL`;
+  if (dryRun) return rowsOf(await db.execute(sql`SELECT count(*)::int AS n FROM prices x, products p WHERE ${where}`))[0].n;
+  const rows = rowsOf(await db.execute(sql`
+    UPDATE prices x SET quantity = p.quantity, unit = p.quantity_unit, price_per_kg_l = round(x.price * 1000 / p.quantity::numeric, 2)
+    FROM products p WHERE ${where} RETURNING x.id`));
+  return rows.length;
+}

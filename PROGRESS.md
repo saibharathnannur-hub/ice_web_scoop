@@ -112,6 +112,14 @@ _(decisions I'd normally ask about, newest last)_
 23. **Monthly release** `.github/workflows/open-dataset.yml`: 1st of the month 06:40 UTC, shares the `crawl`
     concurrency group so it never exports mid-crawl, tag `data-YYYY-MM-DD`, zip + manifest, optional draft.
 24. **Coverage report** `npm run report:coverage` → `review/COVERAGE.md` (read-only, ~3 s on Neon).
+25. **Bug found + fixed: USDA products filed as frozen yogurt.** USDA's category "Ice Cream & Frozen Yogurt" matched the
+    frozen-yogurt rule, so 1,681 of ~2,100 USDA products had base type frozen_yogurt (only 94 named yogurt). The adapter now
+    decides from the name; `db:cleanup --step=usda-base` moved 1,637 stored products (1,433 dairy, 188 gelato, 16 ice pop)
+    after backup branch `backup-before-usda-base-2026-12-08` (br-plain-fog-bircgarg) and a dry run.
+26. **Prices without a pack size** (common in Open Prices) now take the product's quantity, so price per kg / L works;
+    `--step=price-units` filled 16 stored ones (rerun once the Open Prices crawl ends).
+27. **Company pages** (database.html) now show the newest shelf price with price per kg / L and an expandable
+    "Ingredients & nutrition" row per product.
 
 ## Checkpoints
 

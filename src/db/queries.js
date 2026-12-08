@@ -117,15 +117,27 @@ export async function getCompany(db, id) {
     q(db, sql`SELECT b.id, b.name, b.website, b.country, b.company_id, (SELECT count(*)::int FROM products p WHERE p.brand_id = b.id) AS products
               FROM brands b WHERE b.company_id IN ${family} ORDER BY products DESC, b.name`),
     q(db, sql`SELECT p.id, p.product_name, p.format, p.size, p.size_ml, p.price, p.currency, p.barcode, p.image_url, p.ingredients,
+                     p.ingredients_quality, p.quantity, p.quantity_unit,
                      p.countries, b.name AS brand, f.id AS flavour_id, f.name AS flavour, f.base_type, f.verified,
+                     pr.price AS seen_price, pr.currency AS seen_currency, pr.price_per_kg_l AS seen_per_kg_l, pr.date AS seen_date, pr.country AS seen_country,
                      (SELECT s.url FROM sources s WHERE s.entity_type = 'product' AND s.entity_id = p.id ORDER BY s.fetched_at DESC LIMIT 1) AS source_url
               FROM products p JOIN brands b ON b.id = p.brand_id LEFT JOIN flavours f ON f.id = p.flavour_id
+              LEFT JOIN LATERAL (SELECT price, currency, price_per_kg_l, date, country FROM prices x WHERE x.product_id = p.id
+                                 ORDER BY x.date DESC NULLS LAST, x.id DESC LIMIT 1) pr ON TRUE
               WHERE b.company_id IN ${family} ORDER BY b.name, f.name NULLS LAST, p.product_name LIMIT 1000`),
     q(db, sql`SELECT f.id, f.name, f.base_type, f.family, f.verified, count(p.id)::int AS products
               FROM flavours f JOIN products p ON p.flavour_id = f.id JOIN brands b ON b.id = p.brand_id
               WHERE b.company_id IN ${family} GROUP BY f.id ORDER BY products DESC, f.name`),
     q(db, sql`SELECT source_name, url, fetched_at FROM sources WHERE entity_type = 'company' AND entity_id = ${companyId} ORDER BY fetched_at DESC LIMIT 20`),
   ]);
+  // Ranked ingredients and nutrition, for the expandable details under each product.
+  const ids = products.map((p) => p.id);
+  const [lists, nutrients] = await Promise.all([ingredientLists(db, ids), nutritionFor(db, ids)]);
+  for (const p of products) {
+    p.ingredient_list = lists.get(p.id) || null;
+    p.nutrition = nutrients.get(p.id) || null;
+    p.ingredients_flagged = p.ingredients_quality != null && p.ingredients_quality < QUALITY_FLAG;
+  }
   return { company, subsidiaries, brands, flavours, products, sources };
 }
 

@@ -20,6 +20,35 @@ function price(p) {
   return sym ? `${sym}${n}` : `${n}${p.currency ? ` ${esc(p.currency)}` : ""}`;
 }
 
+// The pack price a brand site lists, else the newest shelf price seen (Open Prices), with its price per kg / L.
+function productPrice(p) {
+  if (p.price != null) return price(p);
+  if (p.seen_price == null) return "";
+  const per = p.seen_per_kg_l != null ? `<div class="db-muted">${price({ price: p.seen_per_kg_l, currency: p.seen_currency })}/${p.quantity_unit === "g" ? "kg" : "L"}</div>` : "";
+  const when = [p.seen_date ? formatDate(p.seen_date) : "", p.seen_country || ""].filter(Boolean).join(" · ");
+  return `${price({ price: p.seen_price, currency: p.seen_currency })}${per}${when ? `<div class="db-muted">${esc(when)}</div>` : ""}`;
+}
+
+const NUTRIENTS = [["energyKcal", "Energy", "kcal"], ["fat", "Fat", "g"], ["saturatedFat", "of which saturates", "g"], ["carbohydrates", "Carbohydrate", "g"],
+  ["sugars", "of which sugars", "g"], ["fiber", "Fibre", "g"], ["proteins", "Protein", "g"], ["salt", "Salt", "g"]];
+
+function productDetails(p) {
+  const parts = [];
+  if (p.ingredient_list?.length) {
+    parts.push(`<div>${p.ingredients_flagged ? `<span class="garbled" title="Read from a photo of the label by OCR; check the pack.">⚠️ may be garbled</span> ` : ""}${p.ingredient_list
+      .map((i) => `<span class="ing-chip">${esc(i.name)}${i.percent == null ? "" : i.kind === "estimated"
+        ? ` <span class="pct est" title="Estimated by Open Food Facts">≈${esc(Math.round(i.percent * 10) / 10)}%</span>`
+        : ` <span class="pct" title="Printed on the pack">${esc(i.percent)}%</span>`}</span>`).join("")}</div>`);
+  } else if (p.ingredients) {
+    parts.push(`<div>${p.ingredients_flagged ? `<span class="garbled">⚠️ may be garbled</span> ` : ""}${esc(p.ingredients.slice(0, 500))}</div>`);
+  }
+  if (p.nutrition) {
+    const rows = NUTRIENTS.filter(([k]) => p.nutrition[k] != null).map(([k, label, unit]) => `<tr><td>${label}</td><td>${esc(p.nutrition[k])} ${unit}</td></tr>`).join("");
+    if (rows) parts.push(`<table class="nutrition"><caption>Per ${p.nutrition.per === "100ml" ? "100 ml" : "100 g"}</caption>${rows}</table>`);
+  }
+  return parts.length ? `<details class="row-details"><summary>Ingredients &amp; nutrition</summary><div class="details-grid">${parts.join("")}</div></details>` : "";
+}
+
 function showError(el, err) {
   el.innerHTML = `<p class="status error">${esc(err.message)}</p>`;
 }
@@ -162,11 +191,11 @@ async function showCompany(id) {
       ${d.products.length ? `<div class="table-wrap"><table class="db-table"><thead><tr><th></th><th>Product</th><th>Brand</th><th>Flavour</th><th>Size</th><th>Price</th><th>Source</th></tr></thead><tbody>
         ${d.products.map((p) => `<tr>
           <td>${p.image_url ? `<img src="${esc(p.image_url)}" alt="" loading="lazy" />` : ""}</td>
-          <td>${esc(p.product_name)}${p.barcode ? `<div class="db-muted">${esc(p.barcode)}</div>` : ""}</td>
+          <td>${esc(p.product_name)}${p.barcode ? `<div class="db-muted">${esc(p.barcode)}</div>` : ""}${productDetails(p)}</td>
           <td>${esc(p.brand)}</td>
           <td>${p.flavour ? `${esc(p.flavour)} <span class="badge">${esc(BASE_LABELS[p.base_type] || p.base_type)}</span>` : ""}</td>
-          <td>${esc(p.size || "")}</td>
-          <td>${price(p)}</td>
+          <td>${esc(p.size || (p.quantity ? `${p.quantity} ${p.quantity_unit || ""}` : ""))}</td>
+          <td>${productPrice(p)}</td>
           <td>${p.source_url ? `<a href="${esc(p.source_url)}" target="_blank" rel="noopener">↗</a>` : ""}</td>
         </tr>`).join("")}</tbody></table></div>` : `<p class="db-muted">No products stored yet.</p>`}
       <p class="found-label">Sources</p>

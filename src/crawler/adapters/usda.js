@@ -152,6 +152,11 @@ export function cleanFdcName(description, brandNames = []) {
 }
 
 /** One FDC branded food as a crawl record, or null without a brand, name or barcode. */
+/** A category's words that may help detectBaseType: "Ice Cream & Frozen Yogurt" -> "ice cream". */
+export function usdaCategoryHint(category) {
+  return String(category || "").replace(/ice cream\s*(?:&|and)\s*frozen yog(?:h)?urt/i, "ice cream");
+}
+
 export function recordFromFood(food) {
   const owner = UNBRANDED.test(String(food.brandOwner || "").trim()) ? "" : titleCase(food.brandOwner);
   const brandName = (UNBRANDED.test(String(food.brandName || "").trim()) ? "" : titleCase(food.brandName)) || owner.replace(LEGAL_SUFFIX, "");
@@ -162,7 +167,8 @@ export function recordFromFood(food) {
   const size = food.packageWeight ? String(food.packageWeight).trim().slice(0, 80) : null;
   const qty = parseQuantity(size);
   const flavour = extractFlavour(productName, { brandNames: [brandName, owner].filter(Boolean) });
-  const baseType = detectBaseType(productName, [category]);
+  // The category "Ice Cream & Frozen Yogurt" holds both, so it says nothing about which: only the name decides.
+  const baseType = detectBaseType(productName, [usdaCategoryHint(category)]);
   const country = food.marketCountry && food.marketCountry !== "United States" ? food.marketCountry : "United States";
   return {
     sourceName: "usda",

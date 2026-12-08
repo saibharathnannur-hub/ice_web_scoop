@@ -392,10 +392,14 @@ export class Store {
     const perKgL = pr.pricePerKgL ?? pricePerKgL(pr.price, pr.quantity);
     const row = first(
       await this.db.execute(
+        // A price without its own pack size (common in Open Prices) takes the product's, so price per kg / L still works.
         sql`INSERT INTO prices (product_id, price, currency, quantity, unit, price_per_kg_l, date, country, source_name, source_url, external_id, license)
-            VALUES (${productId}, ${pr.price}, ${String(pr.currency).toUpperCase()}, ${pr.quantity ?? null}::real, ${pr.unit ?? null},
-                    ${perKgL}, ${pr.date ?? null}, ${pr.country ?? null}, ${pr.sourceName}, ${pr.sourceUrl ?? null},
-                    ${pr.externalId ?? null}, ${pr.license ?? licenseFor(pr.sourceName)})
+            SELECT ${productId}, ${pr.price}, ${String(pr.currency).toUpperCase()},
+                   coalesce(${pr.quantity ?? null}::real, p.quantity), coalesce(${pr.unit ?? null}, p.quantity_unit),
+                   coalesce(${perKgL}::numeric, round(${pr.price}::numeric * 1000 / nullif(p.quantity, 0)::numeric, 2)),
+                   ${pr.date ?? null}, ${pr.country ?? null}, ${pr.sourceName}, ${pr.sourceUrl ?? null},
+                   ${pr.externalId ?? null}, ${pr.license ?? licenseFor(pr.sourceName)}
+            FROM products p WHERE p.id = ${productId}
             ON CONFLICT (source_name, external_id) DO UPDATE SET product_id = EXCLUDED.product_id, price = EXCLUDED.price,
               currency = EXCLUDED.currency, quantity = EXCLUDED.quantity, unit = EXCLUDED.unit, price_per_kg_l = EXCLUDED.price_per_kg_l,
               date = EXCLUDED.date, country = EXCLUDED.country, source_url = EXCLUDED.source_url

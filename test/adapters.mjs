@@ -484,6 +484,13 @@ assert.equal(headingProduct("<h1>About us</h1>", "https://havmor.test/about-us")
   assert.deepEqual([vl.product_name, vl.brand, vl.quantity, vl.quantity_unit, vl.countries], ["Mint Chocolate Chip Ice Cream", "Van Leeuwen", 414, "ml", ["United States"]]);
   assert.deepEqual(await fq(sql`SELECT percent, percent_kind FROM product_ingredients WHERE product_id = ${vl.id} AND percent IS NOT NULL`), [{ percent: 12, percent_kind: "declared" }]);
   assert.deepEqual(await fq(sql`SELECT DISTINCT license FROM sources WHERE source_name = 'usda'`), [{ license: "public-domain" }]);
+  // "Ice Cream & Frozen Yogurt" is USDA's category for both: only a name that says yogurt makes it frozen yogurt.
+  assert.deepEqual(await fq(sql`SELECT f.base_type FROM products p JOIN flavours f ON f.id = p.flavour_id WHERE p.id = ${vl.id}`), [{ base_type: "dairy" }]);
+  // A price with no pack size of its own takes the product's for price per kg / L: $8.28 / 414 ml = $20/L.
+  await new Store(fresh.db).price(vl.id, { sourceName: "openprices", price: 8.28, currency: "usd", externalId: "no-size" });
+  const noSize = (await fq(sql`SELECT quantity, unit, price_per_kg_l FROM prices WHERE external_id = 'no-size'`))[0];
+  assert.deepEqual([noSize.quantity, noSize.unit, Number(noSize.price_per_kg_l)], [414, "ml", 20]);
+  await fresh.db.execute(sql`DELETE FROM prices WHERE external_id = 'no-size'`);
   // Finished: the same release isn't downloaded again.
   await runAdapter(fresh.db, usda, { limit: 100, log: quiet });
   assert.equal(zipDownloads, 1);
