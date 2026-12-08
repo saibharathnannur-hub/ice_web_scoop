@@ -3,9 +3,9 @@
 //
 // Two passes, both paging the public API politely (one request a second):
 //   1. categories: every price whose product Open Food Facts files under frozen desserts (~7,000 prices, ~75 pages).
-//   2. barcodes:   the list of every product that has a price (~150,000, ~1,500 pages), matched against the
-//                  barcodes we store; prices for the matches the first pass didn't cover are fetched one barcode at
-//                  a time. So every barcode in the database gets its prices, without a request per stored barcode.
+//   2. barcodes:   the prices of every barcode we store, 80 barcode spellings per request (product_code__in), in
+//                  sorted order with the last spelling done as the checkpoint. (Listing every priced product instead
+//                  stops at page 500: the API caps paging at 50,000 items.)
 // Only prices for products already in the database are kept. Each price is upserted by its Open Prices id.
 import { sql } from "drizzle-orm";
 import { politeFetch } from "../http.js";
@@ -14,6 +14,8 @@ import { barcodeVariants, normalizeCountry } from "../../db/normalize.js";
 
 export const API = "https://prices.openfoodfacts.org/api/v1";
 const PAGE_SIZE = 100;
+const BATCH = 80; // barcode spellings per request: ~1,200 characters of URL
+const MAX_PAGES_PER_BATCH = 10;
 const CATEGORIES = ["en:frozen-desserts", "en:ice-creams-and-sorbets", "en:ice-creams", "en:sorbets", "en:frozen-yogurts"];
 
 /** One Open Prices price -> the prices-table shape, or null for a category-only or unusable price. */
@@ -99,38 +101,33 @@ export default {
           if (pg >= (res.pages || 0)) break;
         }
       }
-      cursor = { phase: "list", page: 1, matched: [] };
+      cursor = { phase: "barcodes", after: "" };
       await ctx.saveCheckpoint(cursor);
     }
 
-    // 2a. Which of our barcodes have prices at all.
-    if (cursor.phase === "list") {
-      const matched = new Set(cursor.matched || []);
-      for (let pg = cursor.page; ; pg++) {
-        const res = await page("products", { price_count__gte: "1", order_by: "id", page: String(pg) });
-        for (const p of res.items || []) if (p.code && productFor(barcodes, p.code)) matched.add(String(p.code));
-        if (pg % 20 === 0) await ctx.saveCheckpoint({ phase: "list", page: pg + 1, matched: [...matched] });
-        ctx.progress(`product list page ${pg}/${res.pages}, ${matched.size} of ours have prices`);
-        if (pg >= (res.pages || 0)) break;
-      }
-      cursor = { phase: "codes", index: 0, codes: [...matched].sort() };
-      await ctx.saveCheckpoint(cursor);
-      ctx.log(`${cursor.codes.length.toLocaleString()} stored barcodes have Open Prices prices.`);
-    }
-
-    // 2b. Their prices, one barcode at a time (the categories pass already brought most frozen desserts'; a re-fetch
-    // inside --stale-days is skipped by the runner).
-    if (cursor.phase === "codes") {
-      for (let i = cursor.index; i < cursor.codes.length; i++) {
-        const code = cursor.codes[i];
-        const res = await page("prices", { product_code: code, order_by: "id", page: "1" });
-        const prices = (res.items || []).map(priceFrom).filter(Boolean);
-        if (prices.length) byCode.set(code, prices);
+    // 2. The prices of every stored barcode, a batch of spellings per request. Checkpoints from the old list-based
+    // pass ("list", "codes") start this pass from the top.
+    if (cursor.phase === "list" || cursor.phase === "codes") cursor = { phase: "barcodes", after: "" };
+    if (cursor.phase === "barcodes") {
+      const spellings = [...barcodes.keys()].filter((c) => c > (cursor.after || "")).sort();
+      ctx.log(`${spellings.length.toLocaleString()} barcode spellings left to price.`);
+      for (let i = 0; i < spellings.length; i += BATCH) {
+        const batch = spellings.slice(i, i + BATCH);
+        for (let pg = 1; pg <= MAX_PAGES_PER_BATCH; pg++) {
+          const res = await page("prices", { product_code__in: batch.join(","), order_by: "id", page: String(pg) });
+          for (const raw of res.items || []) {
+            const pr = priceFrom(raw);
+            if (pr) byCode.set(pr.code, [...(byCode.get(pr.code) || []), pr]);
+          }
+          if (pg >= (res.pages || 0)) break;
+        }
+        const last = batch[batch.length - 1];
+        ctx.progress(`barcodes ${Math.min(i + BATCH, spellings.length).toLocaleString()}/${spellings.length.toLocaleString()}`);
         if (!(await flush())) {
-          await ctx.saveCheckpoint({ ...cursor, index: i + 1 });
+          await ctx.saveCheckpoint({ phase: "barcodes", after: last });
           return true;
         }
-        if (i % 25 === 0) await ctx.saveCheckpoint({ ...cursor, index: i + 1 });
+        await ctx.saveCheckpoint({ phase: "barcodes", after: last });
       }
     }
     await ctx.saveCheckpoint({ phase: "done", finishedAt: new Date().toISOString() });

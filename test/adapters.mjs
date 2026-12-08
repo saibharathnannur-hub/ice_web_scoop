@@ -535,14 +535,22 @@ assert.equal(headingProduct("<h1>About us</h1>", "https://havmor.test/about-us")
     const cat = params.get("product__categories_tags__contains");
     if (cat === "en:frozen-desserts") return Response.json({ items: [P(1, "0072830001234"), P(2, "9999999999999"), { id: 3, type: "CATEGORY", price: 2, currency: "EUR" }], pages: 1 });
     if (cat) return Response.json({ items: [], pages: 0 });
-    if (params.get("product_code") === "718122357262") {
-      return Response.json({ items: [P(4, "718122357262", { price: 12, price_per: "KILOGRAM", currency: "EUR", location: { type: "OSM", osm_address_country: "France" } })], pages: 1 });
+    // The barcode pass asks for batches of our barcode spellings at once.
+    const batch = (params.get("product_code__in") || "").split(",").filter(Boolean);
+    if (batch.length) {
+      priceBatches.push(batch.length);
+      if (batch.includes("718122357262")) {
+        return Response.json({ items: [P(4, "718122357262", { price: 12, price_per: "KILOGRAM", currency: "EUR", location: { type: "OSM", osm_address_country: "France" } })], pages: 1 });
+      }
     }
     return Response.json({ items: [], pages: 0 });
   });
-  route("https://prices.openfoodfacts.org/api/v1/products", () => Response.json({ items: [{ code: "718122357262" }, { code: "0072830001234" }, { code: "5555" }], pages: 1 }));
+  const priceBatches = [];
+  // Listing every priced product stops at page 500 on the real API, so the adapter must not depend on it.
+  route("https://prices.openfoodfacts.org/api/v1/products", () => new Response("page too large", { status: 400 }));
   const pr = await runAdapter(fresh.db, openprices, { limit: 100, log: quiet });
   assert.equal(pr.status, "ok", JSON.stringify(pr.errors));
+  assert.ok(priceBatches.length >= 1 && priceBatches.every((n) => n <= 80), `barcode batches: ${priceBatches}`);
   const prices = await fq(sql`SELECT p.barcode, x.price, x.currency, x.quantity, x.unit, x.price_per_kg_l, x.country, x.date, x.license, x.external_id
                               FROM prices x JOIN products p ON p.id = x.product_id ORDER BY x.external_id`);
   assert.deepEqual(prices.map((r) => [r.barcode, Number(r.price), r.currency, r.unit, Number(r.price_per_kg_l), r.country, r.license, r.external_id]), [

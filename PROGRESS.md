@@ -129,6 +129,11 @@ _(decisions I'd normally ask about, newest last)_
     re-streamed it from byte 0 (5 of the loop's 12 attempts used in an hour). The release is now saved to `.data/usda/`
     once, resumed with a Range request after a drop, and every run reads the local file. Tested (drop after 100 bytes,
     resume from byte 100). Loop restarted at 18:25 UTC; it resumed from line 119,999 without a download.
+30. **Open Prices barcode pass rewritten.** Listing every priced product stops at page 501 (HTTP 400: the API caps
+    paging at 50,000 items, of ~153k), so the crawl loop gave up after 12 attempts. The pass now asks for the prices of
+    our own barcodes, 80 spellings per request (`product_code__in`, checked against the live API), checkpointed by the
+    last spelling done: ~870 requests for 69k spellings instead of ~1,500 list pages + one request per match.
+    Restarted 18:5x UTC; the categories pass (5.9k prices) was already done.
 
 ## Checkpoints
 
