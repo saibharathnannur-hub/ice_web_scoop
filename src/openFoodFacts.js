@@ -1,60 +1,45 @@
 // Open Food Facts is a free, open database (ODbL) of packaged products, including Indian ice creams.
-// It carries the printed ingredient lists that packaged brands rarely publish on their own sites. No key needed.
-import { distinctiveWords, mentionsBrand } from "./textMatch.js";
+// It carries the printed ingredient lists that packaged brands rarely publish on their own sites.
+//
+// Its robots.txt closes the search API (/cgi, /api) to bots, so the scan no longer queries it live. It reads the
+// products the crawler stored from Open Food Facts' published data export instead (npm run crawl --
+// --source=openfoodfacts). With no database, there are no pack labels.
+import { sql } from "drizzle-orm";
+import { getDb, rowsOf } from "./db/client.js";
+import { normalizeEntityName } from "./db/normalize.js";
 
-const UA = "IceCreamScout/1.0 (https://icecream-scout.vercel.app)";
-const SEARCH_URL = "https://world.openfoodfacts.org/cgi/search.pl";
-const TIMEOUT_MS = 12000;
 const MAX_ITEMS = 30;
 
-/** Packaged products for this brand with their printed ingredients. Returns [] when the brand isn't listed. */
-export async function fetchPackagedProducts(brandName) {
-  const words = distinctiveWords(brandName);
-  if (words.length === 0) return [];
+/** Rows -> the scan's label items: products that carry a printed ingredient list. */
+export function labelItems(rows) {
+  return rows
+    .filter((r) => r.product_name && r.ingredients)
+    .slice(0, MAX_ITEMS)
+    .map((r) => ({
+      name: r.product_name,
+      quantity: r.size || null,
+      ingredients: String(r.ingredients).replace(/\s+/g, " ").trim().slice(0, 300),
+    }));
+}
 
-  const params = new URLSearchParams({
-    search_terms: `${brandName} ice cream`,
-    search_simple: "1",
-    action: "process",
-    json: "1",
-    page_size: "40",
-    fields: "product_name,brands,quantity,ingredients_text,countries",
-  });
-
-  // Open Food Facts returns short-lived 503s under load, so give it a couple of quick retries.
-  let data = null;
-  for (let attempt = 0; attempt < 3 && !data; attempt++) {
-    if (attempt) await new Promise((r) => setTimeout(r, attempt * 1000));
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
-    try {
-      const res = await fetch(`${SEARCH_URL}?${params}`, {
-        headers: { "User-Agent": UA, Accept: "application/json" },
-        signal: controller.signal,
-      });
-      if (res.ok) data = await res.json();
-    } catch {
-      // an optional source must never fail the scan
-    } finally {
-      clearTimeout(timer);
-    }
+/** Stored Open Food Facts products for this brand (by name or a merged alias). [] when none, or no database. */
+export async function fetchPackagedProducts(brandName, { db = null } = {}) {
+  const key = normalizeEntityName(brandName);
+  if (!key) return [];
+  try {
+    const conn = db || (await getDb());
+    const rows = rowsOf(
+      await conn.execute(sql`SELECT p.product_name, p.size, p.ingredients FROM products p
+        JOIN brands b ON b.id = p.brand_id
+        WHERE (b.normalized_name = ${key} OR b.id IN (SELECT entity_id FROM aliases WHERE entity_type = 'brand' AND alias = ${key}))
+          AND p.ingredients IS NOT NULL
+          AND EXISTS (SELECT 1 FROM sources s WHERE s.entity_type = 'product' AND s.entity_id = p.id AND s.source_name = 'openfoodfacts')
+        ORDER BY p.updated_at DESC LIMIT ${MAX_ITEMS}`)
+    );
+    return labelItems(rows);
+  } catch {
+    return []; // an optional source must never fail the scan
   }
-  if (!data) return [];
-
-  const items = [];
-  for (const p of data?.products || []) {
-    // The search is fuzzy, so keep only products whose own brand field names this brand.
-    if (!mentionsBrand(p.brands, words)) continue;
-    if (!p.product_name || !p.ingredients_text) continue;
-
-    items.push({
-      name: p.product_name,
-      quantity: p.quantity || null,
-      ingredients: String(p.ingredients_text).replace(/\s+/g, " ").trim().slice(0, 300),
-    });
-    if (items.length >= MAX_ITEMS) break;
-  }
-  return items;
 }
 
 /** Formats packaged-product data as one more page for the model to read. */

@@ -1,0 +1,942 @@
+decision,keep,type,name A,name B,score,countries A,countries B,id A,id B
+,,brand,Gelateria Callipo,Gellateria Callipo,0.94,France,Italy,1648,1955
+,,brand,Gelato Classico,Gelato Classic,0.93,Germany,Denmark,1130,2406
+,,brand,Swedish Glace,Swedish Glaze,0.92,United Kingdom,France,888,1490
+,,brand,Häagen-Dazs,Häägene-Dazs,0.91,United States,France,47,695
+,,brand,London dairy,Londor Dairy,0.91,United Arab Emirates,Tunisia,883,1520
+,,brand,Paleta Local,Paleta loca,0.91,Switzerland,France,1515,2239
+,,brand,Gelatelli,Gelvatelli,0.90,France,United Kingdom,560,2521
+,,brand,Grandessa,Granddessa,0.90,Germany,Slovenia,612,1244
+,,brand,Häagen-Dasz,Haagen-Das,0.90,Hong Kong,United States,696,2418
+,,brand,Häagen-Dazs,Hägen Dazs,0.90,United States,Mexico,47,2080
+,,brand,Sammontana,Sanmontana,0.90,France,Reunion,934,1087
+,,brand,Superfruit,Superfrut,0.90,Sweden,Brazil,2459,2532
+,,brand,Altiflore,Altifore,0.89,France,France,738,739
+,,brand,Bon Gelati,Bon Galati,0.89,Germany,Germany,575,1916
+,,brand,Bon Gelati,Bon Gelate,0.89,Germany,Hungary,575,2813
+,,brand,Gelateria Italiana,La Gelateria Italiana,0.89,,Ukraine,149,2815
+,,brand,Greenroof,Greeneoof,0.89,Italy,Italy,1619,2153
+,,brand,Haagen-Das,Hagen Das,0.89,United States,United Kingdom,2418,2559
+,,brand,Il Viaggiator Goloso,Viaggiator Goloso,0.89,Italy,Italy,1557,1725
+,,brand,Le Jardinier Glacier,Jardinier Glacier,0.89,France,France,763,764
+,,brand,Mercadona,Mecadona,0.89,Spain,,983,2766
+,,brand,Norregade,Nørregade,0.89,,Norway,2607,2851
+,,brand,Palettas,Paletitas,0.89,Spain,Spain,1176,1229
+,,brand,Raffaello,Rafaello,0.89,Germany,France,2644,2818
+,,brand,SørlandIs,Sørlands-is,0.89,Norway,Norway,2408,2477
+,,brand,Chapman's,Chapman,0.88,France,Canada,196,1033
+,,brand,Choctál,Chocotal,0.88,United States,United States,433,533
+,,brand,Cornetto,Corneto,0.88,Italy,Netherlands,156,2430
+,,brand,Gelativo,Gelatino,0.88,Australia,Croatia,1562,2152
+,,brand,Hershey Creamery Company,Hershey's,0.88,United States,Australia,223,1731
+,,brand,Isabela,Isabella,0.88,United States,Norway,1322,2870
+,,brand,K-Classik,K Classis,0.88,Germany,Croatia,1067,2481
+,,brand,K-Classik,K-Classic,0.88,Germany,Germany,1067,1126
+,,brand,M Classic,Classic,0.88,Switzerland,Finland,916,2374
+,,brand,Magic-Gel,Magic grl,0.88,Italy,Italy,2060,2826
+,,brand,Naturli,Naturlig,0.88,United Kingdom,Denmark,1733,2400
+,,brand,Palettas,Paletas,0.88,Spain,Germany,1176,2191
+,,brand,Pieno Žvaigždės,AB “Pieno žvaigždės”,0.88,Japan,Lithuania,1168,2335
+,,brand,Turbine a Saveurs,La Turbine à saveurs,0.88,France,France,774,775
+,,brand,Ballino,Gallino,0.86,United Kingdom,Romania,592,2339
+,,brand,Bofrost,Befrost,0.86,France,France,407,428
+,,brand,Breyers,Dreyer's,0.86,United States,United States,190,205
+,,brand,Clevers,Clever,0.86,Netherlands,Czech Republic,116,1900
+,,brand,Délices,Délice,0.86,France,Ireland,1183,2344
+,,brand,Freshka,Freshqa,0.86,France,Qatar,1393,2637
+,,brand,Gelati,Gelatti,0.86,France,Germany,920,1535
+,,brand,Gelati,Gellati,0.86,France,France,920,1791
+,,brand,Gelati,Igelati,0.86,France,Switzerland,920,2045
+,,brand,Gianni's,Gianna's,0.86,United Kingdom,United Kingdom,1492,2057
+,,brand,Gourmet,Gourmês,0.86,Spain,Portugal,1252,1509
+,,brand,Hertog Yssalon,Hertog Ijssalon,0.86,Netherlands,Belgium,1810,2133
+,,brand,La finestra sul cielo s p a,La Finestra sul Cielo,0.86,,Spain,949,950
+,,brand,Lacrem S.a.,La Crème,0.86,Spain,Australia,1163,2518
+,,brand,M-Budget,S-Budget,0.86,Switzerland,Croatia,917,2081
+,,brand,Migros,Migross,0.86,Switzerland,Italy,909,1601
+,,brand,Nutrisa,Nutresa,0.86,Mexico,Colombia,39,1773
+,,brand,Saporit,Sapprit,0.86,France,France,783,784
+,,brand,Suprem,Supreme,0.86,France,India,620,2667
+,,brand,Twisted,Twister,0.86,Australia,United Kingdom,1549,2137
+,,brand,vitasia Lidl,Vitasia By Lidl,0.85,United Kingdom,France,2256,2458
+,,brand,Whole Foods Market,365 Whole Foods Market,0.84,United States,United States,2102,2623
+,,brand,Adelis,Adelie,0.83,France,France,462,634
+,,brand,Algida,Algide,0.83,Italy,Sweden,389,1259
+,,brand,Algida,Algıda,0.83,Italy,TüRkiye,389,2820
+,,brand,Alpin,Alpina,0.83,Romania,Colombia,2120,2855
+,,brand,Bennet,Benet,0.83,Italy,Spain,1604,2852
+,,brand,Cravin,Crav'n,0.83,United States,United States,1912,2069
+,,brand,Crown Creamery,Crowns,0.83,United States,Australia,307,2742
+,,brand,Crush,Crushs,0.83,Brazil,United States,2270,2837
+,,brand,Frisko,Frisco,0.83,Denmark,Switzerland,216,903
+,,brand,Frosty,Frooty,0.83,France,Brazil,1985,2276
+,,brand,Havmor Ice Cream,Hawmor,0.83,India,India,478,2881
+,,brand,Jacob,Jacobs,0.83,France,Norway,706,2486
+,,brand,Jumbo,Jumbo's,0.83,Netherlands,United Kingdom,1008,1641
+,,brand,La Menorquina,Menorquina,0.83,Spain,Spain,976,1990
+,,brand,M&m's,M&S,0.83,United States,United Kingdom,304,1345
+,,brand,Mixmi,Miximi,0.83,United States,United States,486,487
+,,brand,Native Foods,Naïve,0.83,Portugal,France,1406,2154
+,,brand,Nordis,Nordus,0.83,Poland,Poland,1256,1396
+,,brand,Picard,Picare,0.83,France,France,563,2768
+,,brand,Pitaya Foods,Pitaka Foods,0.83,United States,United States,2493,2507
+,,brand,Prima,Primia,0.83,Czech Republic,Italy,1431,1587
+,,brand,Primia,Premia,0.83,Italy,Estonia,1587,2089
+,,brand,Rebel,Rebels,0.83,United States,France,1167,2221
+,,brand,Rita's Italian Ice,Sia's Italian Ice,0.83,,United States,253,541
+,,brand,Sainsbury's,By Sainsbury's,0.83,United Kingdom,United Kingdom,438,1330
+,,brand,Wall's,Wallls,0.83,United Kingdom,France,97,1370
+,,brand,Albert Heijn,Albert Hejin,0.82,Netherlands,Belgium,991,1911
+,,brand,HDG Artisan Glacier,L'Artisan Glacier,0.82,France,Switzerland,651,1466
+,,brand,Les 3 givrées,Les Givrés,0.82,France,Canada,1000,1865
+,,brand,London dairy,London diary,0.82,United Arab Emirates,Tunisia,883,1274
+,,brand,Planet Based Foods,K-Plant Based,0.82,United States,Germany,2640,2774
+,,brand,Gelato Classico,Gelatine Classico,0.81,Germany,Denmark,1130,2381
+,,brand,Specially Selected,Aldi Specially Selected,0.81,Australia,United States,1250,2490
+,,brand,Specially Selected,Specially Selected Aldi,0.81,Australia,United Kingdom,1250,2528
+,,brand,Bulla,Billa,0.80,Australia,Austria,418,1438
+,,brand,Charles Et Alice,Charles & Alice,0.80,France,France,2386,2393
+,,brand,Coles,Cônes,0.80,Australia,France,1017,1798
+,,brand,Cremo,Creme,0.80,France,Norway,1074,1906
+,,brand,De IJssalon,Eis-Salon,0.80,Netherlands,Austria,67,2799
+,,brand,G'woon,Swoon,0.80,Netherlands,United States,1488,2605
+,,brand,Gelato Boy,Gelato Bros,0.80,United States,United Kingdom,2091,2436
+,,brand,Giani Ice Cream,Giant,0.80,India,United States,93,460
+,,brand,Häagen-Dazs,Häagen-Dasz,0.80,United States,Hong Kong,47,696
+,,brand,Igloo,Ygloo,0.80,United Arab Emirates,Brazil,1666,2245
+,,brand,Makro,Mapro,0.80,Spain,India,1265,2619
+,,brand,Milma,Milka,0.80,India,France,542,659
+,,brand,Milma,Milla,0.80,India,United States,542,2635
+,,brand,Mochi,Yo-Chi,0.80,Germany,Australia,1267,2092
+,,brand,Nocco,Hocco,0.80,Sweden,India,891,2615
+,,brand,Nocco,NotCo,0.80,Sweden,Chile,891,1412
+,,brand,Oasis,Easis,0.80,France,Denmark,638,2283
+,,brand,Pilos,Pilot,0.80,Romania,Thailand,2115,2291
+,,brand,Popsy,Topsy,0.80,Colombia,Ecuador,1,1078
+,,brand,Remeo,Remei,0.80,United Kingdom,United Kingdom,1407,1414
+,,brand,Swoon,Swoop,0.80,United States,United States,2605,2743
+,,brand,Tata Angèle,Mama Angèle,0.80,France,France,2246,2366
+,,brand,Wall's,Wells,0.80,United Kingdom,United States,97,2546
+,,brand,Yasso,Yassi,0.80,United States,United States,502,2715
+,,brand,Baskin-Robbins,Baskin Robins (BR),0.79,United States,,224,1966
+,,brand,Gelato Italia,Gelato Itiliano,0.79,United Kingdom,Denmark,142,2526
+,,brand,Gildo Rachelli,Gelato Rachelli,0.79,France,France,931,963
+,,brand,Mon Bio Gourmand,Bio gourmand,0.79,France,France,684,1706
+,,brand,Tradizioni d'Italia,Tradizioni di Sicilia,0.79,France,Italy,1930,1994
+,,brand,Andy's Frozen Custard,Kopp's Frozen Custard,0.78,United States,United States,187,238
+,,brand,Culinaria,Kulinaris,0.78,United States,Norway,2165,2601
+,,brand,Dolciando,Dolaando,0.78,Italy,Italy,948,2520
+,,brand,En Cuisine,Cuisine & co.,0.78,France,Chile,724,2195
+,,brand,Flavorite Ice Cream,Favorit,0.78,,Sweden,211,1371
+,,brand,Gelatelli,Gelatteli,0.78,France,Hungary,560,2692
+,,brand,Grandessa,Landessa,0.78,Germany,,612,1014
+,,brand,Hannaford,Hanford,0.78,United States,United States,296,2751
+,,brand,La casa del dolce,La casa del Dolce Salo’,0.78,Italy,Italy,1591,1595
+,,brand,Mövenpick Ice Cream,Movenpcik,0.78,Switzerland,Switzerland,182,1752
+,,brand,Qualité & Prix,Coop Qualité & Prix,0.78,Switzerland,Switzerland,899,900
+,,brand,Righteous,Right Roy’s,0.78,Canada,Canada,1303,2419
+,,brand,Veganista,VegaVita,0.78,Austria,Austria,11,1015
+,,brand,Fosters Freeze,Mister freeze,0.77,United States,France,212,1088
+,,brand,Gelatelli lidl,Gelati [Lidl],0.77,Germany,Switzerland,1419,1614
+,,brand,Gelati [Lidl],bon gelati Lidl,0.77,Switzerland,Germany,1614,1682
+,,brand,Helados Ártico,Helados Mexico,0.77,Spain,United States,1298,1599
+,,brand,Helados Green,Helados el edén,0.77,Spain,Mexico,1286,2836
+,,brand,L'Atelier Givré,L'Atelier Glacé,0.77,France,France,1467,1489
+,,brand,La Gourmandise,La Ferm'andise,0.77,Belgium,France,1449,1582
+,,brand,Passion Givrée,Passion Glacée,0.77,Martinique,France,1536,2208
+,,brand,Abbott's Frozen Custard,Andy's Frozen Custard,0.75,United States,United States,185,187
+,,brand,Amo Essere,Amo Essere Veg,0.75,Italy,Italy,2074,2414
+,,brand,Ballino,Balbiino,0.75,United Kingdom,Estonia,592,2112
+,,brand,Belfonte Ice Cream,Belmont,0.75,United States,United States,409,1310
+,,brand,Ben & Jerry's,Ben & Jerry's Core,0.75,United States,,265,377
+,,brand,Biovegan,Эkzo Vegan,0.75,Spain,Russia,1282,2702
+,,brand,Cacaolat,Cacolac,0.75,Spain,France,1659,2395
+,,brand,Carrefour,Carrefour BIO,0.75,France,Italy,624,725
+,,brand,Carte d’Or,Côte d'Or,0.75,France,France,171,1075
+,,brand,Colous,Colombus,0.75,Italy,France,2444,2783
+,,brand,coop Prix Garantie,Prix Garantie,0.75,Switzerland,Switzerland,897,898
+,,brand,Crème d'or,Credor,0.75,Switzerland,Russia,910,2645
+,,brand,Els'eis,Elvis Eis,0.75,France,Germany,1826,2176
+,,brand,Esselunga,Esselunga Top,0.75,Italy,Italy,564,2812
+,,brand,Farrell's Ice Cream Parlour,Herrell's Ice Cream,0.75,United States,United States,210,222
+,,brand,Freshona,Freshka,0.75,Germany,France,605,1393
+,,brand,Gelati,Gelativo,0.75,France,Australia,920,1562
+,,brand,Helador,Helamore,0.75,Germany,Spain,816,1760
+,,brand,Jade et Allie,Jade & Allie,0.75,France,France,2328,2331
+,,brand,Kaurina's,Karinat,0.75,United States,,2084,2293
+,,brand,Langnese,Langners,0.75,Germany,Germany,513,1221
+,,brand,Macromex,Marcomex,0.75,Romania,Romania,2121,2358
+,,brand,Marasia,Marasijs,0.75,Germany,Belgium,1920,1995
+,,brand,Mercader,Mercier,0.75,Spain,France,979,1523
+,,brand,Natural Ice Cream,NaturaSi,0.75,India,Italy,552,1718
+,,brand,NaturaSi,Naturli,0.75,Italy,United Kingdom,1718,1733
+,,brand,Nestlé,Nestle Ca,0.75,Canada,Canada,309,1547
+,,brand,Pingouin,Pingüino,0.75,Morocco,Ecuador,1432,1580
+,,brand,Pop Fruit,Pur'Fruit,0.75,France,France,767,1380
+,,brand,Protein Pints,Protein Pops,0.75,Yugoslavia,United States,2318,2830
+,,brand,Sorbetto,Soletto,0.75,Switzerland,Belarus,1355,2848
+,,brand,Super Pop,superSol,0.75,France,Spain,850,1251
+,,brand,Swizzels,Swizzles,0.75,United Kingdom,Norway,1429,1506
+,,brand,The Place Restaurant,Food palace restaurant,0.75,Nigeria,Nigeria,33,87
+,,brand,Toy Mochi,My Mochi,0.75,France,United States,1861,2343
+,,brand,Veneto Gelato,Noto Gelato,0.75,Brazil,Canada,1872,2194
+,,brand,Vitalita,Vitasia,0.75,France,Serbia,302,1215
+,,brand,La Fabrique des Glaces,La ferme des glaces,0.74,France,France,655,2506
+,,brand,Anita Gelato,Italgelato,0.73,Israel,Italy,72,1903
+,,brand,Cornetto,uniCornetto,0.73,Italy,Russia,156,2643
+,,brand,Coyo Organic,K-Bio Organic,0.73,Australia,Germany,1042,2699
+,,brand,Dolce Rita,Dolcerialba,0.73,Spain,Italy,1270,2202
+,,brand,Frozen Power,Frozen One,0.73,,United States,1047,2608
+,,brand,Gelato Madre,Gélato Sadi,0.73,Italy,Algeria,940,2594
+,,brand,L'Angélys,L'Angélys bio,0.73,France,France,310,1065
+,,brand,Le Marchand de Glaces,Le petit marchand de glace,0.73,France,France,715,1617
+,,brand,Pana Organic,Pip Organic,0.73,Australia,United Kingdom,1329,1423
+,,brand,Rita's Italian Ice,Ritchie’s Italian ice,0.73,,United States,253,1849
+,,brand,Sapori di sicilia,Sapori d'Italia,0.73,Italy,Switzerland,1674,1786
+,,brand,Spar premium,S Premium,0.73,Austria,Puerto Rico,1554,2579
+,,brand,Uncle Harry's,Uncle Charly,0.73,United States,Bulgaria,484,1775
+,,brand,Gut&günstig,Gut & Günstig/EDEKA,0.72,Germany,Germany,825,1639
+,,brand,Les Glaces de Rosalie,Les glaces de l’Isard,0.72,France,France,796,2734
+,,brand,Adelis,Adelita,0.71,France,Mexico,462,2822
+,,brand,Argel,Artegel,0.71,France,Italy,733,1709
+,,brand,Aurrera,Aurora Foods,0.71,Mexico,Australia,1600,2744
+,,brand,Bambino,Ballino,0.71,Poland,United Kingdom,268,592
+,,brand,Bidfood,Biogood,0.71,Czech Republic,Belgium,1261,1921
+,,brand,Billa,Barilla,0.71,Austria,Italy,1438,1890
+,,brand,Bofrost,A Frost,0.71,France,Sweden,407,875
+,,brand,Caresse & Caline,Caresse Antillaise,0.71,France,France,795,1594
+,,brand,Coop Naturaplan,Naturaplan,0.71,Switzerland,Switzerland,914,1094
+,,brand,Cremo,Cremoso,0.71,France,Brazil,1074,2701
+,,brand,Culver's,Clevers,0.71,,Netherlands,48,116
+,,brand,Davino,Da Vinci,0.71,,Canada,208,2230
+,,brand,Delidor,Delito,0.71,Italy,Poland,1633,2167
+,,brand,Delito,Delecto,0.71,Poland,Morocco,2167,2525
+,,brand,Denner,Dennree,0.71,Switzerland,Germany,895,1514
+,,brand,Dream,Dream of ice,0.71,United States,Switzerland,412,2236
+,,brand,Eismann,Ehrmann,0.71,France,Germany,1271,1570
+,,brand,Eskigel,Essegel,0.71,Italy,Italy,961,2200
+,,brand,Eskimo,Esquimo,0.71,Nicaragua,Tunisia,146,1788
+,,brand,Fatboy,Farm Boy,0.71,United States,Canada,388,2439
+,,brand,Ferrero,Fererro,0.71,France,Germany,1541,2203
+,,brand,Frisko,Friskis,0.71,Denmark,Norway,216,2584
+,,brand,Froneri,Fronen,0.71,United Kingdom,United States,251,1384
+,,brand,Fropro,Frozero,0.71,Australia,Kazakhstan,1499,2142
+,,brand,Frozero,Frutero,0.71,Kazakhstan,United States,2142,2639
+,,brand,Frozero,Go Zero,0.71,Kazakhstan,India,2142,2568
+,,brand,GB Glace,GB Glass,0.71,Sweden,Sweden,194,1883
+,,brand,GB Glace,Glace,0.71,Sweden,,194,2597
+,,brand,GB Glace,La Glace,0.71,Sweden,France,194,570
+,,brand,Geláre,Gelarty,0.71,,Ukraine,56,2801
+,,brand,Gelati,Gelafit Sl,0.71,France,Spain,920,2631
+,,brand,Giani Ice Cream,Gianni's,0.71,India,United Kingdom,93,1492
+,,brand,Goodpop,Goodoo,0.71,United States,Netherlands,1712,2586
+,,brand,Happy,Vehappy,0.71,France,Germany,1187,1851
+,,brand,HDG Artisan Glacier,Artiste Glacier,0.71,France,France,651,1437
+,,brand,Helados Sultana,Helados Holanda,0.71,Mexico,Mexico,88,228
+,,brand,Island Creamery,Iceland,0.71,Sri Lanka,France,275,845
+,,brand,Jude's,Jude's 70,0.71,France,United Kingdom,849,1694
+,,brand,Laska,Lasunka,0.71,Ukraine,Ukraine,2240,2431
+,,brand,Les Glaciers du Jura,Glaces du Jura,0.71,France,France,762,2211
+,,brand,Los Pistloleros,Pistoleros,0.71,France,France,798,800
+,,brand,Mancuso,Manusso,0.71,France,Germany,945,2056
+,,brand,Marasia,Marata,0.71,Germany,Greece,1920,2457
+,,brand,McConnell's,McConnell's Fine Ice Creams,0.71,United States,United States,2585,2762
+,,brand,Mei Asia,Marasia,0.71,France,Germany,1836,1920
+,,brand,Messina,Medina,0.71,Australia,Bulgaria,1796,1935
+,,brand,Milfina,Milbona,0.71,Australia,Italy,1546,1743
+,,brand,Milka,Milk Bar,0.71,France,United States,659,1801
+,,brand,Mochi,Mochiri,0.71,Germany,France,1267,1358
+,,brand,Morane,Morales,0.71,France,Spain,758,2009
+,,brand,Nabisco,Rebisco,0.71,Australia,Philippines,1907,2731
+,,brand,Netto,Netto MD,0.71,France,Germany,635,2338
+,,brand,Nordwik,Nordis,0.71,Spain,Poland,1200,1256
+,,brand,Nutresa,Nutrégi,0.71,Colombia,Portugal,1773,2027
+,,brand,Oasis,Proasis,0.71,France,Spain,638,1941
+,,brand,Oregon Ice Cream Llc,Oregano Ice Cream,0.71,United States,United States,353,559
+,,brand,Paradis,Parade,0.71,France,United States,675,2161
+,,brand,Plant Kitchen,M&S Plant Kitchen,0.71,United Kingdom,United Kingdom,2284,2336
+,,brand,Polar,Polar is,0.71,United States,,325,2417
+,,brand,Polar,Polárka,0.71,United States,Czech Republic,325,1606
+,,brand,Prairie Farms Dairy Inc.,Prairie Farms,0.71,United States,United States,359,361
+,,brand,Sans nom,Sanson,0.71,Canada,Croatia,1781,2833
+,,brand,Selecta,7 Select,0.71,Philippines,United States,160,1383
+,,brand,Venice,Ice Nice,0.71,Reunion,Brazil,932,2411
+,,brand,Wall's,HB Wall's,0.71,United Kingdom,Northern Ireland,97,220
+,,brand,Weenie Hut Jr's,Super Weenie Hut Jr's,0.71,,,76,77
+,,brand,Bon Gelati,Cold Gelati,0.70,Germany,Italy,575,1651
+,,brand,Chips Ahoy!,Scoops Ahoy,0.70,France,Germany,2196,2298
+,,brand,Collection,Selection,0.70,France,Canada,661,1339
+,,brand,Cream Stone,Creamline,0.70,India,Philippines,232,2730
+,,brand,Dairy Rich,Dairy Fresh,0.70,United States,India,338,2879
+,,brand,Excellence,Ekselence,0.70,France,Latvia,617,1427
+,,brand,Florida Eis,Florida ice,0.70,Germany,Germany,1254,2117
+,,brand,Frosty Boy,Frosty Bite,0.70,Australia,Ghana,155,1293
+,,brand,Ice Fantasy,Eis Fantasy,0.70,Germany,Germany,827,1156
+,,brand,La Estrella,Lattella,0.70,Spain,Germany,1181,1854
+,,brand,La Fabrique Givrée,La Fabrique Givrée (Thiriet),0.70,France,France,586,2442
+,,brand,Les glaces de jacob,Les Glaces de Jean Louis,0.70,France,France,705,778
+,,brand,Otto & Glassfabriken,Lilla glassfabriken,0.70,Sweden,Sweden,1750,2710
+,,brand,Pur'Fruit,Superfruit,0.70,France,Sweden,1380,2459
+,,brand,The Green Fairy,Greenyard Frozen,0.70,Switzerland,Germany,922,2771
+,,brand,Tim Hortons,Thorntons,0.70,Canada,United Kingdom,1873,2019
+,,brand,Albert Heijn,Albert Heijn Terra,0.69,Netherlands,Netherlands,991,2547
+,,brand,Gelatelli,Gelatelli lidl,0.69,France,Germany,560,1419
+,,brand,Kinder Bueno,Kinder Bueno White,0.69,France,France,2793,2794
+,,brand,Ice Cream Factory,Ice Cream Factory Comaker S.A.,0.68,France,Spain,993,1569
+,,brand,Archipel,Archipel kid's,0.67,France,France,618,619
+,,brand,Bruster's Ice Cream,Bruster's Real Ice Cream,0.67,United States,United States,192,421
+,,brand,Casino,Casino Bio,0.67,France,France,626,627
+,,brand,Cornetto,Cornetto Soft,0.67,Italy,United Kingdom,156,2304
+,,brand,Eisbär Eis GmbH,Eisbär,0.67,Germany,Germany,593,2535
+,,brand,Fieldbrook Foods Corp.,Fieldbrook Farms,0.67,United States,United States,340,456
+,,brand,Frosty Boy,Frosty,0.67,Australia,France,155,1985
+,,brand,Hertog,Hertog Ijs,0.67,Netherlands,Netherlands,481,2570
+,,brand,Hertog,Hertog Jan,0.67,Netherlands,Netherlands,481,2033
+,,brand,Island Creamery,Island Way,0.67,Sri Lanka,Canada,275,1578
+,,brand,La Ibense 1892 S.l.,La Ibense,0.67,Spain,Spain,974,1155
+,,brand,Migros,Migros Bio,0.67,Switzerland,Switzerland,909,1616
+,,brand,Snickers,Snickers Gold,0.67,France,France,836,2651
+,,brand,Intermarché,Intermarché Adélie,0.65,France,France,637,2835
+,,brand,Carrefour,Carrefour Extra,0.64,France,Spain,624,1416
+,,brand,Favorit,Favorite Day,0.64,Sweden,United States,1371,1736
+,,brand,Manhattan Beach Creamery,Manhattan,0.64,United States,Mexico,545,1059
+,,brand,Milky Mist Dairy,MilkyMist,0.64,India,India,540,2425
+,,brand,Vitasia,vitasia Lidl,0.64,Serbia,United Kingdom,1215,2256
+,,brand,Bussy Mix,Bussy,0.63,Germany,Germany,812,2755
+,,brand,Magic-Gel,Magic,0.63,Italy,Greece,2060,2555
+,,brand,Stater Bros,Stater Bros.Stater,0.63,United States,United States,367,1321
+,,brand,Stone Ridge Creamery,Stone Ridge Creamy,0.63,United States,United States,1853,1972
+,,brand,Yogurteria Merano,Yogurteria,0.63,Italy,Italy,1530,1586
+,,brand,American,American Style,0.62,Germany,France,613,2462
+,,brand,Kawartha Dairy Company,Kawartha,0.62,Canada,Canada,495,1959
+,,brand,Les Lavandines,les Lavandines Provence,0.62,France,,1138,1463
+,,brand,Mayfield Dairy,Mayfield,0.62,United States,United States,246,369
+,,brand,Oberweis Dairy,Oberweis,0.62,United States,United States,450,452
+,,brand,Stewart's Shops,Stewart's,0.62,United States,United States,257,2842
+,,brand,Unilever,Unilever Norge AS,0.62,United States,Germany,382,927
+,,brand,Favorite Day,Favorite Day Gourmet,0.61,United States,United States,1736,1744
+,,brand,Simple Truth,Simple Truth Organic,0.61,United States,United States,281,1869
+,,brand,United Dairy Farmers,United Dairy,0.61,United States,United States,264,339
+,,brand,Carrefour,Carrefour France,0.60,France,Spain,624,632
+,,brand,Ciao Bella Gelato Company,Ciao Bella,0.60,,United States,199,489
+,,brand,Deluxe,Deluxe Lidl,0.60,France,Belgium,597,1113
+,,brand,Eskimo,Eskimo Gold,0.60,Nicaragua,Bulgaria,146,2285
+,,brand,Galaxy Ball,Galaxy,0.60,Bulgaria,Kuwait,1688,2148
+,,brand,Harris Teeter,Harris Teeter Organics,0.60,United States,United States,343,345
+,,brand,Island Way,Island way sorbet,0.60,Canada,United States,1578,1749
+,,brand,Kapiti Fine Foods,Kapiti,0.60,,New Zealand,236,1526
+,,brand,Nestlé,Nestle Best,0.60,Canada,,309,1072
+,,brand,Paddle Pop,PaddlePop Fruity,0.60,Australia,Thailand,249,1808
+,,brand,Righteous,Righteous Gelato,0.60,Canada,,1303,2403
+,,brand,Scoops Ahoy,Scoops,0.60,Germany,India,2298,2564
+,,brand,Great Value,Great Value Hip Chip,0.59,United States,United States,398,1382
+,,brand,Three Twins Ice Cream,Three Twins Organic Inc.,0.59,United States,United States,461,536
+,,brand,Ballino,Ballino senso,0.58,United Kingdom,Bulgaria,592,2108
+,,brand,Bubbies,Bubbies Mochi,0.58,United States,United States,417,1351
+,,brand,Halo Top Creamery,Halo Top Vegan,0.58,United States,United Kingdom,174,2125
+,,brand,Kwality Wall's,Kwality,0.58,India,Oman,239,2064
+,,brand,Magnolia,Magnolia Bakery,0.57,Philippines,United States,532,2519
+,,brand,Australian,Australian Homemade,0.56,,Netherlands,241,400
+,,brand,Betty Ice,Betty Blue,0.56,Romania,Romania,1269,2205
+,,brand,Carrefour,Carrefour Classic,0.56,France,Spain,624,1976
+,,brand,Elite,Elite Zero,0.56,Italy,Italy,1611,2391
+,,brand,Gelatelli,Gelatelli Ecorino,0.56,France,,560,601
+,,brand,Gelatelli,Gelatelli Premium,0.56,France,,560,2183
+,,brand,Good Humor,Good Humor-Breyers Ice Cream,0.56,United States,United States,252,385
+,,brand,Grandessa,Grand,0.56,Germany,Poland,612,1119
+,,brand,Happy coco,Happy,0.56,France,France,1153,1187
+,,brand,Magic,Magic Pops,0.56,Greece,India,2555,2880
+,,brand,Metro,Metro Chef,0.56,France,France,703,704
+,,brand,Mucci,Mucci Aldi,0.56,France,France,566,2312
+,,brand,Norma,Normandie,0.56,France,France,589,691
+,,brand,Pilos - Lidl,Pilos,0.56,Romania,Romania,2105,2115
+,,brand,Polar,Polar Bear,0.56,United States,India,325,2780
+,,brand,Red Button Vintage Creamery,Red Button,0.56,United States,United States,391,2282
+,,brand,Almond Dream,Almond,0.55,United States,Poland,411,1426
+,,brand,Eroski,Eroski S.coop.,0.55,Spain,Spain,984,1469
+,,brand,Gelati,Gelati Aloha,0.55,France,Italy,920,1609
+,,brand,Gelati,Gelati Royal,0.55,France,Italy,920,1642
+,,brand,Gelatissimo,Gelati,0.55,Croatia,France,3,920
+,,brand,Island Creamery,Island Farms,0.55,Sri Lanka,Canada,275,2094
+,,brand,Kinder,Kinder Bueno,0.55,France,France,999,2793
+,,brand,Little,little Jude's,0.55,France,United Kingdom,567,1635
+,,brand,Little,Little Moons,0.55,France,France,567,847
+,,brand,Little Moons,Little Moons refreshos,0.55,France,,847,2103
+,,brand,Magnum,Magnum White,0.55,United States,Kuwait,381,1938
+,,brand,Migros,Migros V-love,0.55,Switzerland,Switzerland,909,2309
+,,brand,Nestlé,Nestle Aloma,0.55,Canada,Bulgaria,309,2659
+,,brand,Nestlé,Nestlé Motta,0.55,Canada,Italy,309,2255
+,,brand,Planet Based Foods,Planet,0.55,United States,Greece,2640,2828
+,,brand,Umpqua Dairy Products Co.,Umpqua,0.55,United States,United States,337,1996
+,,brand,Bubbies,Bubbies Hawaii,0.54,United States,United States,417,1956
+,,brand,Clevers,Clevers IJsbar,0.54,Netherlands,Netherlands,116,117
+,,brand,Extrême,Extrême nestle,0.54,France,Switzerland,906,1879
+,,brand,Ferrero,Ferrero Rocher,0.54,France,Romania,1541,2800
+,,brand,Froneri,Froneri France Sas,0.54,United Kingdom,Spain,251,1132
+,,brand,Leclerc,Leclerc Repere,0.54,France,France,1045,1516
+,,brand,Oberweis Dairy,Oberweis Dairy North Aurora,0.54,United States,United States,450,879
+,,brand,Paradis Glaces,Paradis,0.54,France,France,674,675
+,,brand,Air Heads,Air Heads Xtremes,0.53,United States,United States,509,510
+,,brand,Collection,Collection gourmande,0.53,France,France,661,1818
+,,brand,Delhaize America Inc.,Delhaize,0.53,United States,Belgium,474,853
+,,brand,Dolciando,Dolciando Eurospin,0.53,Italy,Italy,948,1593
+,,brand,Everyday,Everyday Colruyt,0.53,Belgium,Belgium,855,1093
+,,brand,Gelatelli,Gelatelli sandwich,0.53,France,France,560,1992
+,,brand,Kaufland,Kaufland Classic,0.53,Czech Republic,Germany,823,2492
+,,brand,La Turbine à saveurs,La Turbine,0.53,France,France,775,776
+,,brand,Monoprix,Monoprix Gourmet,0.53,France,France,633,688
+,,brand,Schrozberger Milchbauern,Schrozberger,0.52,Germany,Germany,1626,1714
+,,brand,Carrefour,Carrefour sensation,0.50,France,Spain,624,2162
+,,brand,Central Dairy,Centra,0.50,United States,Ireland,2013,2145
+,,brand,Clover,Clover Valley,0.50,United States,United States,334,341
+,,brand,Consum,Consum S. Coop. V.,0.50,Spain,Spain,972,973
+,,brand,Continente,Continente Equilíbrio,0.50,Portugal,Portugal,874,1850
+,,brand,Delizia Helados,Delizia,0.50,Bolivia,Bolivia,1314,1802
+,,brand,Esselunga,Esselunga Gelateria,0.50,Italy,Italy,564,1335
+,,brand,Frosty,Frosty Gelato,0.50,France,Morocco,1985,2099
+,,brand,Giant,Giant Eagle,0.50,United States,United States,460,1784
+,,brand,Happy,Happy Belly,0.50,France,United States,1187,1866
+,,brand,Ingman,Ingman Creamy,0.50,Finland,Finland,57,2377
+,,brand,Little,Little Island,0.50,France,New Zealand,567,2241
+,,brand,Mario's Gelati,Mario's,0.50,Canada,United States,2238,2738
+,,brand,Mochi,The mochi house,0.50,Germany,Switzerland,1267,2759
+,,brand,Nestlé,Nestlé Kit Kat,0.50,Canada,United States,309,2342
+,,brand,Solero,Solero Bon Bon,0.50,United Kingdom,Austria,581,2754
+,,brand,Wegmans,Wegmans Organic,0.50,United States,United States,393,394
+,,brand,Amo Essere,Amo essere eccellente,0.47,Italy,Italy,2074,2219
+,,brand,Kirkland Signature,Kirkland,0.47,France,United States,427,1272
+,,brand,Paul Braun Düsseldorf,Paul Braun,0.47,Germany,Germany,1395,1605
+,,brand,Streets,Streets (Unilever),0.47,Australia,,258,2288
+,,brand,Algida,Algida umile et,0.46,Italy,France,389,995
+,,brand,Casino,Casino Délices,0.46,France,France,626,1195
+,,brand,Freddo Helados,Freddo,0.46,Argentina,Argentina,170,1612
+,,brand,Gelati,Gelati a Tavola,0.46,France,Italy,920,1730
+,,brand,Gelati,Gelati Supreme,0.46,France,Italy,920,1658
+,,brand,Hennig-Olsen Iskremfabrikk,Hennig-Olsen,0.46,Norway,Norway,184,885
+,,brand,Hertog,Hertog Yssalon,0.46,Netherlands,Netherlands,481,1810
+,,brand,Julie's Organic,Julie's,0.46,United States,United States,351,355
+,,brand,Nestlé,Nestle Familia,0.46,Canada,Bulgaria,309,2510
+,,brand,No Name,No Name/Sans Nom,0.46,Canada,Canada,1558,1799
+,,brand,Peters Ice Cream,Peters Maxibon,0.46,Australia,Australia,568,2141
+,,brand,Pirkka,Pirkka Parhaat,0.46,Finland,Finland,1436,2055
+,,brand,Publix,Publix Premium,0.46,United States,United States,1385,2096
+,,brand,Solero,Solero Strauss,0.46,United Kingdom,Israel,581,2066
+,,brand,Tip Top,Tip Top trumpet,0.46,New Zealand,New Zealand,262,2324
+,,brand,Wicked kitchen,Wicked,0.46,United Kingdom,United Kingdom,1553,1560
+,,brand,Anita Gelato,Anita,0.45,Israel,Poland,72,1894
+,,brand,Grido Helado,Grido,0.45,Argentina,Argentina,225,1315
+,,brand,Paradis Glaces,Paradis Glaces Cacahuète grillée,0.45,France,,674,677
+,,brand,Penny,Penny Market,0.45,Italy,Italy,1292,2215
+,,brand,Prima,Prima glaces,0.45,Czech Republic,Algeria,1431,2845
+,,brand,Royal,Royal Family,0.45,Norway,France,921,2322
+,,brand,Tesco,Tesco Finest,0.45,United Kingdom,United Kingdom,848,2110
+,,brand,Triumf Glass,Trium,0.45,Sweden,France,17,1445
+,,brand,Breyers,Breyers Carb Smart,0.44,United States,United States,190,383
+,,brand,Cadbury,Cadbury Dairy Milk,0.44,Ireland,United Kingdom,1026,1521
+,,brand,Clementine's Naughty & Nice Creamery,Clementine's,0.44,United States,United States,271,2627
+,,brand,Délices Foréziens,Délices,0.44,France,France,761,1183
+,,brand,Kaufland,Kaufland Favouritas,0.44,Czech Republic,Switzerland,823,2737
+,,brand,Unilever,Unilever Heartbrand,0.44,United States,Morocco,382,2189
+,,brand,Unilever Gloucester,Unilever,0.44,United Kingdom,United States,272,382
+,,brand,Afters Original,Afters Ice Cream,0.43,United Kingdom,United States,36,61
+,,brand,Disney,Disney Violetta,0.43,France,France,639,666
+,,brand,Jacobs,Jacobs Utvalgte,0.43,Norway,Norway,2486,2509
+,,brand,Nestlé,Nestle Schöller,0.43,Canada,Germany,309,2233
+,,brand,Premia,Premia Tallinna,0.43,Estonia,Lithuania,2089,2144
+,,brand,Scoops,Scoops & Cones,0.43,India,Bosnia And Herzegovina,2564,2789
+,,brand,Scotsburn,Scotsburn Joins Farmers,0.43,Canada,United States,1630,2250
+,,brand,Arcor,Arcor Helados,0.42,Argentina,,1579,2565
+,,brand,Bacio di Latte,Bacio,0.42,Brazil,Netherlands,32,65
+,,brand,Giant Eagle,Giant Eagle Market District,0.42,United States,United States,1784,2498
+,,brand,Ferrero,Ferrero Collection,0.41,France,France,1541,2798
+,,brand,Mackie's,Mackie's of Scotland,0.41,United Kingdom,United Kingdom,527,1228
+,,brand,Streets,Streets Blue Ribbon,0.41,Australia,Australia,258,2508
+,,brand,Dalana,Dalana Gelateria,0.40,Germany,Germany,1337,1828
+,,brand,Gelati,Gelati Valbrenta,0.40,France,Italy,920,1576
+,,brand,Migros Selection,Migros,0.40,Switzerland,Switzerland,908,909
+,,brand,Peters Ice Cream,Peter's Drumstick,0.40,Australia,Australia,568,1824
+,,brand,Froneri,FRONERI POLSKA Sp. z. o. o.,0.39,United Kingdom,Lithuania,251,2341
+,,brand,Wegmans,Wegmans Food Markets Inc.,0.39,United States,United States,393,395
+,,brand,Billa,Billa immer gut,0.38,Austria,Austria,1438,2325
+,,brand,Buono,Buono (Thailand) Co.,0.38,France,France,1012,1324
+,,brand,Deluxe,Deluxe Villa Gusto,0.38,France,,597,1050
+,,brand,Jeni's Splendid Ice Creams,Jenis,0.38,United States,United States,139,531
+,,brand,Kelly's of Cornwall,Kelly’s,0.38,United Kingdom,United Kingdom,500,1443
+,,brand,McDonald's ice cream machine,McDonald's,0.38,,France,12,278
+,,brand,Monte di Bebbio,Monte,0.38,Italy,Germany,1311,2010
+,,brand,Nestlé,Nestle La Laitiere,0.38,Canada,France,309,905
+,,brand,Nestlé,Nestlé Häagen-Dazs,0.38,Canada,,309,694
+,,brand,Prima zmrzlina,Prima,0.38,Czech Republic,Czech Republic,1182,1431
+,,brand,Continente,Continente - Miguel Albuquerque,0.37,Portugal,France,874,2456
+,,brand,Carte d’Or,Carte D'Or Glace a la fraise,0.36,France,Thailand,171,2031
+,,brand,Coppa della Maga,Coppa,0.36,France,Canada,803,2058
+,,brand,Maxima Grupé UAB,Maxim,0.36,Lithuania,Slovenia,2184,2369
+,,brand,Mucci,Mucci my Moments,0.36,France,,566,1505
+,,brand,Mucci,Mucci Sensation,0.36,France,Belgium,566,2817
+,,brand,Sainsbury's,Sainsbury's Taste the Difference,0.36,United Kingdom,United Kingdom,438,1936
+,,brand,Délices,Délices de la Roussière,0.35,France,France,1183,2012
+,,brand,Globus,Globus hausgemacht,0.35,Germany,Germany,1022,2251
+,,brand,Gourmet,Gourmet Finest Cuisine,0.35,Spain,Germany,1252,1887
+,,brand,Louise,Louise Sud de France,0.35,France,France,681,1208
+,,brand,Sprouts,Sprouts Farmers Market,0.35,United States,United States,1742,2544
+,,brand,Twisted,Twisted Healthy Treats,0.35,Australia,Australia,1549,1759
+,,brand,Bofrost,Bofrost Freezer Lactose,0.33,France,Belgium,407,556
+,,brand,Gifford's Ice Cream & Candy Co.,Gifford's,0.33,United States,United States,217,323
+,,company,Gelateria Callipo,Gellateria Callipo,0.94,France,Italy,1648,1983
+,,company,Gelato Classico,Gelato Classic,0.93,Germany,Denmark,1127,2452
+,,company,Swedish Glace,Swedish Glaze,0.92,United Kingdom,France,880,1488
+,,company,Häagen-Dazs,Häägene-Dazs,0.91,United States,France,57,684
+,,company,London dairy,Londor Dairy,0.91,United Arab Emirates,Tunisia,874,1517
+,,company,Paleta Local,Paleta loca,0.91,Switzerland,France,1512,2277
+,,company,Grandessa,Granddessa,0.90,Germany,Slovenia,602,1240
+,,company,Häagen-Dasz,Haagen-Das,0.90,Hong Kong,United States,685,2465
+,,company,Häagen-Dazs,Hägen Dazs,0.90,United States,Mexico,57,2114
+,,company,Sammontana,Sanmontana,0.90,France,Reunion,926,1082
+,,company,Superfruit,Superfrut,0.90,Sweden,Brazil,2510,2585
+,,company,Altiflore,Altifore,0.89,France,France,727,728
+,,company,Bon Gelati,Bon Galati,0.89,Germany,Germany,560,1944
+,,company,Bon Gelati,Bon Gelate,0.89,Germany,Hungary,560,2878
+,,company,Gelateria Italiana,La Gelateria Italiana,0.89,,Ukraine,166,2880
+,,company,Greenroof,Greeneoof,0.89,Italy,Italy,1620,2189
+,,company,Haagen-Das,Hagen Das,0.89,United States,United Kingdom,2465,2615
+,,company,Il Viaggiator Goloso,Viaggiator Goloso,0.89,Italy,Italy,1557,1728
+,,company,Le Jardinier Glacier,Jardinier Glacier,0.89,France,France,752,753
+,,company,Mercadona,Mecadona,0.89,Spain,,976,2830
+,,company,Norregade,Nørregade,0.89,,Norway,2666,2918
+,,company,Palettas,Paletitas,0.89,Spain,Spain,1174,1225
+,,company,Raffaello,Rafaello,0.89,Germany,France,2707,2883
+,,company,SørlandIs,Sørlands-is,0.89,Norway,Norway,2454,2528
+,,company,Chapman's,Chapman,0.88,Canada,Canada,216,1027
+,,company,Cornetto,Corneto,0.88,Italy,Netherlands,173,2480
+,,company,Gelativo,Gelatino,0.88,Australia,Croatia,1562,2188
+,,company,Hershey Creamery Company,Hershey's,0.88,United States,Australia,244,1734
+,,company,Isabela,Isabella,0.88,United States,Norway,1317,2938
+,,company,K-Classik,K Classis,0.88,Germany,Croatia,1062,2532
+,,company,K-Classik,K-Classic,0.88,Germany,Germany,1062,1123
+,,company,M Classic,Classic,0.88,Switzerland,Finland,908,2416
+,,company,Magic-Gel,Magic grl,0.88,Italy,Italy,2094,2892
+,,company,Naturli,Naturlig,0.88,United Kingdom,Denmark,1736,2446
+,,company,Palettas,Paletas,0.88,Spain,Germany,1174,2227
+,,company,Pieno Žvaigždės,AB “Pieno žvaigždės”,0.88,Japan,Lithuania,1166,2378
+,,company,Turbine a Saveurs,La Turbine à saveurs,0.88,France,France,763,764
+,,company,Ballino,Gallino,0.86,United Kingdom,Romania,578,2382
+,,company,Bofrost,Befrost,0.86,France,France,401,419
+,,company,Breyers,Dreyer's,0.86,,United States,210,225
+,,company,Clevers,Clever,0.86,Netherlands,Czech Republic,128,1928
+,,company,Freshka,Freshqa,0.86,France,Qatar,1388,2700
+,,company,Gelati,Gelatti,0.86,France,Germany,912,1533
+,,company,Gelati,Gellati,0.86,France,France,912,1803
+,,company,Gelati,Igelati,0.86,France,Switzerland,912,2076
+,,company,Gianni's,Gianna's,0.86,United Kingdom,United Kingdom,1490,2091
+,,company,Gourmet,Gourmês,0.86,Spain,Portugal,1248,1507
+,,company,Hertog Yssalon,Hertog Ijssalon,0.86,Netherlands,Belgium,1826,2169
+,,company,La finestra sul cielo s p a,La Finestra sul Cielo,0.86,,Spain,942,943
+,,company,Lacrem S.a.,La Crème,0.86,Spain,Australia,1161,2571
+,,company,M-Budget,S-Budget,0.86,Switzerland,Croatia,909,2115
+,,company,Migros,Migross,0.86,Switzerland,Italy,901,1602
+,,company,Nutrisa,Nutresa,0.86,Mexico,Colombia,47,1780
+,,company,Saporit,Sapprit,0.86,France,France,772,773
+,,company,Suprem,Supreme,0.86,France,India,610,2731
+,,company,Twisted,Twister,0.86,Australia,United Kingdom,1548,2173
+,,company,vitasia Lidl,Vitasia By Lidl,0.85,United Kingdom,France,2294,2509
+,,company,"Whole Foods Market, Inc.",365 Whole Foods Market,0.84,United States,United States,421,2686
+,,company,Adelis,Adelie,0.83,France,France,448,623
+,,company,Algida,Algide,0.83,Italy,Sweden,386,1255
+,,company,Algida,Algıda,0.83,Italy,TüRkiye,386,2886
+,,company,Alpin,Alpina,0.83,Romania,Colombia,2156,2922
+,,company,Bennet,Benet,0.83,Italy,Spain,1605,2919
+,,company,Cravin,Crav'n,0.83,United States,United States,1940,2103
+,,company,Crush,Crushs,0.83,Brazil,United States,2309,2904
+,,company,Frisko,Frisco,0.83,Denmark,Switzerland,237,895
+,,company,Frosty,Frooty,0.83,France,Brazil,2014,2315
+,,company,Havmor Ice Cream,Hawmor,0.83,India,India,461,2962
+,,company,Jacob,Jacobs,0.83,France,Norway,695,2537
+,,company,Jumbo,Jumbo's,0.83,Netherlands,United Kingdom,1001,1641
+,,company,Kahala Brands,Mahala,0.83,,Spain,33,1421
+,,company,La Menorquina,Menorquina,0.83,Spain,Spain,969,2018
+,,company,Mixmi,Miximi,0.83,,,471,472
+,,company,Native Foods,Naïve,0.83,Portugal,France,1403,2190
+,,company,Nordis,Nordus,0.83,Poland,Poland,1252,1391
+,,company,Picard,Picare,0.83,France,France,546,2832
+,,company,Pitaya Foods,Pitaka Foods,0.83,United States,United States,2544,2560
+,,company,Prima,Primia,0.83,Czech Republic,Italy,1428,1589
+,,company,Primia,Premia,0.83,Italy,Estonia,1589,2123
+,,company,Rebel,Rebels,0.83,,France,1165,2259
+,,company,Rita's Italian Ice,Sia's Italian Ice,0.83,,,275,521
+,,company,Sainsbury's,By Sainsbury's,0.83,United Kingdom,United Kingdom,428,1325
+,,company,The Moran Group Incorporated,Morane,0.83,,France,327,747
+,,company,Wall's,Wallls,0.83,United Kingdom,France,108,1368
+,,company,Albert Heijn,Albert Hejin,0.82,Netherlands,Belgium,984,1939
+,,company,HDG Artisan Glacier,L'Artisan Glacier,0.82,France,Switzerland,640,1464
+,,company,Les 3 givrées,Les Givrés,0.82,France,Canada,993,1892
+,,company,London dairy,London diary,0.82,United Arab Emirates,Tunisia,874,1270
+,,company,Planet Based Foods,K-Plant Based,0.82,United States,Germany,2703,2839
+,,company,Gelato Classico,Gelatine Classico,0.81,Germany,Denmark,1127,2423
+,,company,Specially Selected,Aldi Specially Selected,0.81,Australia,United States,1246,2541
+,,company,Specially Selected,Specially Selected Aldi,0.81,Australia,United Kingdom,1246,2581
+,,company,Bulla,Billa,0.80,Australia,Austria,409,1436
+,,company,Charles Et Alice,Charles & Alice,0.80,France,France,2429,2437
+,,company,Coles,Cônes,0.80,Australia,France,1010,1811
+,,company,Cremo,Creme,0.80,France,Norway,1069,1934
+,,company,De IJssalon,Eis-Salon,0.80,Netherlands,Austria,77,2864
+,,company,G'woon,Swoon,0.80,Netherlands,United States,1486,2664
+,,company,Gelato Boy,Gelato Bros,0.80,United States,United Kingdom,2125,2487
+,,company,Häagen-Dazs,Häagen-Dasz,0.80,United States,Hong Kong,57,685
+,,company,Igloo,Ygloo,0.80,United Arab Emirates,Brazil,1668,2283
+,,company,Makro,Mapro,0.80,Spain,India,1261,2682
+,,company,Milma,Milka,0.80,India,France,522,648
+,,company,Milma,Milla,0.80,India,United States,522,2698
+,,company,Mochi,Yo-Chi,0.80,Germany,Australia,1263,2126
+,,company,Nocco,Hocco,0.80,Sweden,India,883,2678
+,,company,Nocco,NotCo,0.80,Sweden,Chile,883,1409
+,,company,Oasis,Easis,0.80,France,Denmark,627,2322
+,,company,Pilos,Pilot,0.80,Romania,Thailand,2151,2330
+,,company,Popsy,Topsy,0.80,Colombia,Ecuador,1,1073
+,,company,Remeo,Remei,0.80,United Kingdom,United Kingdom,1404,1411
+,,company,Swoon,Swoop,0.80,United States,United States,2664,2808
+,,company,Tata Angèle,Mama Angèle,0.80,France,France,2284,2408
+,,company,The Moran Group Incorporated,Mocan,0.80,,Spain,327,2050
+,,company,Wall's,Wells,0.80,United Kingdom,United States,108,2602
+,,company,Yasso,Yassi,0.80,,United States,1094,2780
+,,company,Baskin-Robbins,Baskin Robins (BR),0.79,United States,,246,1995
+,,company,Gelato Italia,Gelato Itiliano,0.79,,Denmark,158,2579
+,,company,Gildo Rachelli,Gelato Rachelli,0.79,France,France,923,956
+,,company,Mon Bio Gourmand,Bio gourmand,0.79,France,France,673,1709
+,,company,Tradizioni d'Italia,Tradizioni di Sicilia,0.79,France,Italy,1958,2023
+,,company,Andy's Frozen Custard,Kopp's Frozen Custard,0.78,United States,United States,206,260
+,,company,Culinaria,Kulinaris,0.78,United States,Norway,2201,2659
+,,company,Dolciando,Dolaando,0.78,Italy,Italy,941,2573
+,,company,En Cuisine,Cuisine & co.,0.78,France,Chile,713,2231
+,,company,Flavorite Ice Cream,Favorit,0.78,,Sweden,231,1369
+,,company,Grandessa,Landessa,0.78,Germany,,602,1007
+,,company,La casa del dolce,La casa del Dolce Salo’,0.78,Italy,Italy,1593,1596
+,,company,Qualité & Prix,Coop Qualité & Prix,0.78,Switzerland,Switzerland,891,892
+,,company,Righteous,Right Roy’s,0.78,Canada,Canada,1299,2466
+,,company,Veganista,VegaVita,0.78,,Austria,14,1008
+,,company,Fosters Freeze,Mister freeze,0.77,United States,France,232,1083
+,,company,Gelatelli lidl,Gelati [Lidl],0.77,Germany,Switzerland,1416,1615
+,,company,Gelati [Lidl],bon gelati Lidl,0.77,Switzerland,Germany,1615,1684
+,,company,Helados Ártico,Helados Mexico,0.77,Spain,United States,1294,1600
+,,company,Helados Green,Helados el edén,0.77,Spain,Mexico,1282,2903
+,,company,L'Atelier Givré,L'Atelier Glacé,0.77,France,France,1465,1487
+,,company,La Gourmandise,La Ferm'andise,0.77,Belgium,France,1447,1584
+,,company,Passion Givrée,Passion Glacée,0.77,Martinique,France,1534,2245
+,,company,Abbott's Frozen Custard,Andy's Frozen Custard,0.75,United States,United States,204,206
+,,company,Amo Essere,Amo Essere Veg,0.75,Italy,Italy,2108,2461
+,,company,Ballino,Balbiino,0.75,United Kingdom,Estonia,578,2147
+,,company,Be Active Brands Inc,Go Active,0.75,,Portugal,486,2235
+,,company,Belfonte Ice Cream,Belmont,0.75,,United States,403,1306
+,,company,Biovegan,Эkzo Vegan,0.75,Spain,Russia,1278,2767
+,,company,Bresler's Ice Cream,Breyers,0.75,United States,,209,210
+,,company,Cacaolat,Cacolac,0.75,Spain,France,1660,2439
+,,company,Carrefour,Carrefour BIO,0.75,France,Italy,614,714
+,,company,Carte d’Or,Côte d'Or,0.75,France,France,189,1070
+,,company,Colous,Colombus,0.75,Italy,France,2495,2848
+,,company,coop Prix Garantie,Prix Garantie,0.75,Switzerland,Switzerland,889,890
+,,company,Crème d'or,Credor,0.75,Switzerland,Russia,902,2708
+,,company,Els'eis,Elvis Eis,0.75,France,Germany,1844,2212
+,,company,Esselunga,Esselunga Top,0.75,Italy,Italy,548,2877
+,,company,Farrell's Ice Cream Parlour,Herrell's Ice Cream,0.75,United States,United States,230,243
+,,company,Freshona,Freshka,0.75,Germany,France,593,1388
+,,company,Gelati,Gelativo,0.75,France,Australia,912,1562
+,,company,Helador,Helamore,0.75,Germany,Spain,806,1765
+,,company,Jade et Allie,Jade & Allie,0.75,France,France,2370,2373
+,,company,Kaurina's,Karinat,0.75,United States,,2118,2333
+,,company,Langnese,Langners,0.75,Germany,Germany,496,1217
+,,company,Macromex,Marcomex,0.75,Romania,Romania,2157,2401
+,,company,Marasia,Marasijs,0.75,Germany,Belgium,1948,2024
+,,company,Mercader,Mercier,0.75,Spain,France,972,1520
+,,company,NaturaSi,Naturli,0.75,Italy,United Kingdom,1721,1736
+,,company,Nestlé,Nestle Ca,0.75,Switzerland,Canada,83,1545
+,,company,Pingouin,Pingüino,0.75,Morocco,Ecuador,1429,1582
+,,company,Pop Fruit,Pur'Fruit,0.75,France,France,756,1375
+,,company,Protein Pints,Protein Pops,0.75,Yugoslavia,United States,2359,2896
+,,company,Sorbetto,Soletto,0.75,Switzerland,Belarus,1354,2915
+,,company,Super Pop,superSol,0.75,France,Spain,841,1247
+,,company,Swizzels,Swizzles,0.75,United Kingdom,Norway,1426,1504
+,,company,The Place Restaurant,Food palace restaurant,0.75,Nigeria,Nigeria,41,98
+,,company,Toy Mochi,My Mochi,0.75,France,United States,1888,2386
+,,company,Veneto Gelato,Noto Gelato,0.75,Brazil,Canada,1899,2230
+,,company,Vitalita,Vitasia,0.75,France,Serbia,322,1211
+,,company,La Fabrique des Glaces,La ferme des glaces,0.74,France,France,644,2559
+,,company,Anita Gelato,Italgelato,0.73,,Italy,82,1931
+,,company,Cornetto,uniCornetto,0.73,Italy,Russia,173,2706
+,,company,Coyo Organic,K-Bio Organic,0.73,Australia,Germany,1037,2764
+,,company,Dolce Rita,Dolcerialba,0.73,Spain,Italy,1266,2238
+,,company,Frozen Power,Frozen One,0.73,,United States,1042,2668
+,,company,Gelato Madre,Gélato Sadi,0.73,Italy,Algeria,932,2652
+,,company,L'Angélys,L'Angélys bio,0.73,France,France,328,1060
+,,company,Le Marchand de Glaces,Le petit marchand de glace,0.73,France,France,704,1618
+,,company,Pana Organic,Pip Organic,0.73,Australia,United Kingdom,1324,1420
+,,company,Rita's Italian Ice,Ritchie’s Italian ice,0.73,,United States,275,1875
+,,company,Sapori di sicilia,Sapori d'Italia,0.73,Italy,Switzerland,1676,1797
+,,company,Spar premium,S Premium,0.73,Austria,Puerto Rico,1554,2636
+,,company,"Uncle Harry's, Inc.",Uncle Charly,0.73,,Bulgaria,467,1782
+,,company,"Weis Markets, Inc.","Tops Markets, LLC",0.73,,,319,344
+,,company,Gut&günstig,Gut & Günstig/EDEKA,0.72,Germany,Germany,815,1639
+,,company,Les Glaces de Rosalie,Les glaces de l’Isard,0.72,France,France,785,2800
+,,company,Mayfield Dairy,"Mayfield Dairy Farms, Inc.",0.72,United States,,268,373
+,,company,Adelis,Adelita,0.71,France,Mexico,448,2888
+,,company,Agropur,Agrokor,0.71,Canada,,186,194
+,,company,Argel,Artegel,0.71,France,Italy,722,1712
+,,company,Aurrera,Aurora Foods,0.71,Mexico,Australia,1601,2809
+,,company,Bambino,Ballino,0.71,Poland,United Kingdom,289,578
+,,company,Bidfood,Biogood,0.71,Czech Republic,Belgium,1257,1949
+,,company,Billa,Barilla,0.71,Austria,Italy,1436,1918
+,,company,Bofrost,A Frost,0.71,France,Sweden,401,866
+,,company,Calip Holdings Inc.,Calippo,0.71,,Spain,360,918
+,,company,Coop Naturaplan,Naturaplan,0.71,Switzerland,Switzerland,906,1089
+,,company,Cremo,Cremoso,0.71,France,Brazil,1069,2766
+,,company,Culver's,Clevers,0.71,,Netherlands,58,128
+,,company,Davino,Da Vinci,0.71,,Canada,229,2268
+,,company,Delidor,Delito,0.71,Italy,Poland,1633,2203
+,,company,Delito,Delecto,0.71,Poland,Morocco,2203,2578
+,,company,Denner,Dennree,0.71,Switzerland,Germany,887,1511
+,,company,Eismann,Ehrmann,0.71,France,Germany,1267,1572
+,,company,Eskigel,Essegel,0.71,Italy,Italy,954,2236
+,,company,Eskimo,Esquimo,0.71,Nicaragua,Tunisia,163,1800
+,,company,Fatboy,Farm Boy,0.71,,Canada,385,2490
+,,company,Ferrero,Fererro,0.71,France,Germany,1539,2239
+,,company,Frisko,Friskis,0.71,Denmark,Norway,237,2642
+,,company,Froneri,Fronen,0.71,United Kingdom,,226,1378
+,,company,Fropro,Frozero,0.71,Australia,Kazakhstan,1497,2178
+,,company,Frozero,Frutero,0.71,Kazakhstan,United States,2178,2702
+,,company,Frozero,Go Zero,0.71,Kazakhstan,India,2178,2625
+,,company,GB Glace,GB Glass,0.71,Sweden,Sweden,214,1910
+,,company,GB Glace,Glace,0.71,Sweden,,214,2655
+,,company,GB Glace,La Glace,0.71,Sweden,France,214,554
+,,company,Geláre,Gelarty,0.71,,Ukraine,65,2866
+,,company,Gelati,Gelafit Sl,0.71,France,Spain,912,2694
+,,company,Giani Ice Cream,Gianni's,0.71,India,United Kingdom,104,1490
+,,company,Goodpop,Goodoo,0.71,United States,Netherlands,1715,2644
+,,company,Happy,Vehappy,0.71,France,Germany,1184,1877
+,,company,HDG Artisan Glacier,Artiste Glacier,0.71,France,France,640,1435
+,,company,Helados Sultana,Helados Holanda,0.71,Mexico,Mexico,99,249
+,,company,Island Creamery,Iceland,0.71,,France,296,836
+,,company,Jude's,Jude's 70,0.71,France,United Kingdom,840,1697
+,,company,Laska,Lasunka,0.71,Ukraine,Ukraine,2278,2481
+,,company,Les Glaciers du Jura,Glaces du Jura,0.71,France,France,751,2248
+,,company,Los Pistloleros,Pistoleros,0.71,France,France,787,789
+,,company,Mancuso,Manusso,0.71,France,Germany,938,2090
+,,company,Marasia,Marata,0.71,Germany,Greece,1948,2508
+,,company,McConnell's,McConnell's Fine Ice Creams,0.71,United States,United States,2643,2826
+,,company,Mei Asia,Marasia,0.71,France,Germany,1857,1948
+,,company,Messina,Medina,0.71,Australia,Bulgaria,1809,1963
+,,company,Milfina,Milbona,0.71,Australia,Italy,1544,1746
+,,company,Milka,Milk Bar,0.71,France,United States,648,1815
+,,company,Mochi,Mochiri,0.71,Germany,France,1263,1357
+,,company,Mondelez International,Dove International,0.71,,,258,324
+,,company,Morane,Morales,0.71,France,Spain,747,2038
+,,company,Nabisco,Rebisco,0.71,Australia,Philippines,1935,2797
+,,company,Netto,Netto MD,0.71,France,Germany,624,2381
+,,company,Nordwik,Nordis,0.71,Spain,Poland,1196,1252
+,,company,Nutresa,Nutrégi,0.71,Colombia,Portugal,1780,2058
+,,company,Oasis,Proasis,0.71,France,Spain,627,1969
+,,company,"Oregon Ice Cream, LLC",Oregano Ice Cream,0.71,,United States,363,542
+,,company,Paradis,Parade,0.71,France,United States,664,2197
+,,company,Plant Kitchen,M&S Plant Kitchen,0.71,United Kingdom,United Kingdom,2323,2379
+,,company,Polárka,Polar is,0.71,Czech Republic,,1607,2464
+,,company,Sans nom,Sanson,0.71,Canada,Croatia,1792,2900
+,,company,Venice,Ice Nice,0.71,Reunion,Brazil,924,2458
+,,company,Wall's,HB Wall's,0.71,United Kingdom,Northern Ireland,108,241
+,,company,Weenie Hut Jr's,Super Weenie Hut Jr's,0.71,,,87,88
+,,company,Bon Gelati,Cold Gelati,0.70,Germany,Italy,560,1651
+,,company,Chips Ahoy!,Scoops Ahoy,0.70,France,Germany,2232,2338
+,,company,Collection,Selection,0.70,France,Canada,650,1334
+,,company,Cream Stone,Creamline,0.70,India,Philippines,253,2796
+,,company,Excellence,Ekselence,0.70,France,Latvia,607,1424
+,,company,Florida Eis,Florida ice,0.70,Germany,Germany,1250,2153
+,,company,Frosty Boy,Frosty Bite,0.70,Australia,Ghana,172,1289
+,,company,Ice Fantasy,Eis Fantasy,0.70,Germany,Germany,817,1154
+,,company,La Estrella,Lattella,0.70,Spain,Germany,1179,1880
+,,company,La Fabrique Givrée,La Fabrique Givrée (Thiriet),0.70,France,France,572,2493
+,,company,Les glaces de jacob,Les Glaces de Jean Louis,0.70,France,France,694,767
+,,company,Otto & Glassfabriken,Lilla glassfabriken,0.70,Sweden,Sweden,1755,2775
+,,company,Pur'Fruit,Superfruit,0.70,France,Sweden,1375,2510
+,,company,The Green Fairy,Greenyard Frozen,0.70,Switzerland,Germany,914,2836
+,,company,Tim Hortons,Thorntons,0.70,Canada,United Kingdom,1900,2049
+,,company,Albert Heijn,Albert Heijn Terra,0.69,Netherlands,Netherlands,984,2603
+,,company,Kinder Bueno,Kinder Bueno White,0.69,France,France,2858,2859
+,,company,Ice Cream Factory,Ice Cream Factory Comaker S.A.,0.68,France,Spain,986,1571
+,,company,Archipel,Archipel kid's,0.67,France,France,608,609
+,,company,Bruster's Ice Cream,Bruster's Real Ice Cream,0.67,United States,United States,212,412
+,,company,Cornetto,Cornetto Soft,0.67,Italy,United Kingdom,173,2344
+,,company,Eisbär Eis GmbH,Eisbär,0.67,Germany,Germany,579,2588
+,,company,Fieldbrook Foods,Fieldbrook Farms,0.67,,United States,352,443
+,,company,Frosty Boy,Frosty,0.67,Australia,France,172,2014
+,,company,Hertog,Hertog Ijs,0.67,Netherlands,Netherlands,465,2627
+,,company,Hertog,Hertog Jan,0.67,Netherlands,Netherlands,465,2064
+,,company,Island Creamery,Island Way,0.67,,Canada,296,1580
+,,company,La Ibense 1892 S.l.,La Ibense,0.67,Spain,Spain,967,1153
+,,company,Migros,Migros Bio,0.67,Switzerland,Switzerland,901,1617
+,,company,Intermarché,Intermarché Adélie,0.65,France,France,626,2902
+,,company,Carrefour,Carrefour Extra,0.64,France,Spain,614,1413
+,,company,Favorit,Favorite Day,0.64,Sweden,United States,1369,1739
+,,company,Milky Mist Dairy,MilkyMist,0.64,India,India,520,2474
+,,company,Pavarotti,Pavarotti Dolce,0.64,,Netherlands,135,136
+,,company,Vitasia,vitasia Lidl,0.64,Serbia,United Kingdom,1211,2294
+,,company,Bussy Mix,Bussy,0.63,Germany,Germany,802,2819
+,,company,Lucy Tropic,Lucy Tropic’s Fried Ice Cream,0.63,,United States,17,18
+,,company,Magic-Gel,Magic,0.63,Italy,Greece,2094,2611
+,,company,Stone Ridge Creamery,Stone Ridge Creamy,0.63,United States,United States,1879,2001
+,,company,The Fresh Ice Cream Company LLC,Freshona,0.63,,Germany,477,593
+,,company,Yogurteria Merano,Yogurteria,0.63,Italy,Italy,1528,1588
+,,company,American,American Style,0.62,Germany,France,603,2512
+,,company,Kawartha Dairy Company,Kawartha,0.62,Canada,Canada,479,1988
+,,company,Les Lavandines,les Lavandines Provence,0.62,France,,1135,1462
+,,company,Stewart's Shops,Stewart's,0.62,United States,United States,279,2909
+,,company,Unilever,Unilever Norge AS,0.62,,Germany,36,919
+,,company,Favorite Day,Favorite Day Gourmet,0.61,United States,United States,1739,1748
+,,company,Ben & Jerry's,Ben & Jerry's Homemade Inc.,0.60,United States,,286,378
+,,company,Carrefour,Carrefour France,0.60,France,Spain,614,621
+,,company,Ciao Bella Gelato Company,Ciao Bella,0.60,,,219,474
+,,company,Eskimo,Eskimo Gold,0.60,Nicaragua,Bulgaria,163,2324
+,,company,Galaxy Ball,Galaxy,0.60,Bulgaria,Kuwait,1690,2184
+,,company,Island Way,Island way sorbet,0.60,Canada,United States,1580,1754
+,,company,Kapiti Fine Foods,Kapiti,0.60,,New Zealand,257,1524
+,,company,Nestlé,Nestle Best,0.60,Switzerland,,83,1067
+,,company,Paddle Pop,PaddlePop Fruity,0.60,Australia,Thailand,271,1824
+,,company,Righteous,Righteous Gelato,0.60,Canada,,1299,2449
+,,company,Scoops Ahoy,Scoops,0.60,Germany,India,2338,2621
+,,company,Winn Dixie,"Winn-Dixie Stores, Inc.",0.60,United States,,2549,2550
+,,company,Ballino,Ballino senso,0.58,United Kingdom,Bulgaria,578,2143
+,,company,Dreyer's,Dreyer's Grand Ice Cream Inc.,0.58,United States,,225,470
+,,company,Halo Top Creamery,Halo Top Vegan,0.58,United States,United Kingdom,192,2161
+,,company,Kwality Wall's,Kwality,0.58,India,Oman,261,2098
+,,company,Magnolia,Magnolia Bakery,0.57,Philippines,United States,513,2572
+,,company,Australian,Australian Homemade,0.56,,Netherlands,262,394
+,,company,Betty Ice,Betty Blue,0.56,Romania,Romania,1265,2242
+,,company,Carrefour,Carrefour Classic,0.56,France,Spain,614,2005
+,,company,Elite,Elite Zero,0.56,Italy,Italy,1612,2435
+,,company,Good Humor,Good Humor-Breyers Ice Cream,0.56,United States,,274,382
+,,company,Grandessa,Grand,0.56,Germany,Poland,602,1114
+,,company,Happy coco,Happy,0.56,France,France,1151,1184
+,,company,Magic,Magic Pops,0.56,Greece,India,2611,2961
+,,company,Metro,Metro Chef,0.56,France,France,692,693
+,,company,Mucci,Mucci Aldi,0.56,France,France,550,2353
+,,company,Norma,Normandie,0.56,France,France,575,680
+,,company,Pilos - Lidl,Pilos,0.56,Romania,Romania,2140,2151
+,,company,Red Button Vintage Creamery,Red Button,0.56,,United States,388,2321
+,,company,Eroski,Eroski S.coop.,0.55,Spain,Spain,977,1467
+,,company,Gelati,Gelati Aloha,0.55,France,Italy,912,1610
+,,company,Gelati,Gelati Royal,0.55,France,Italy,912,1642
+,,company,Gelatissimo,Gelati,0.55,,France,3,912
+,,company,Island Creamery,Island Farms,0.55,,Canada,296,2129
+,,company,Kinder,Kinder Bueno,0.55,France,France,992,2858
+,,company,Little,little Jude's,0.55,France,United Kingdom,551,1635
+,,company,Little,Little Moons,0.55,France,France,551,838
+,,company,Little Moons,Little Moons refreshos,0.55,France,,838,2138
+,,company,Migros,Migros V-love,0.55,Switzerland,Switzerland,901,2350
+,,company,Nestlé,Nestle Aloma,0.55,Switzerland,Bulgaria,83,2723
+,,company,Nestlé,Nestlé Motta,0.55,Switzerland,Italy,83,2293
+,,company,Planet Based Foods,Planet,0.55,United States,Greece,2703,2894
+,,company,The Magnum Ice Cream Company,Magnum White,0.55,Netherlands,Kuwait,159,1966
+,,company,Umpqua Dairy Products Co.,Umpqua,0.55,,United States,348,2025
+,,company,Clevers,Clevers IJsbar,0.54,Netherlands,Netherlands,128,130
+,,company,Extrême,Extrême nestle,0.54,France,Switzerland,898,1906
+,,company,Ferrero,Ferrero Rocher,0.54,France,Romania,1539,2865
+,,company,Froneri,Froneri France Sas,0.54,United Kingdom,Spain,226,1129
+,,company,Leclerc,Leclerc Repere,0.54,France,France,1040,1513
+,,company,Paradis Glaces,Paradis,0.54,France,France,663,664
+,,company,Collection,Collection gourmande,0.53,France,France,650,1835
+,,company,"Delhaize America, Inc.",Delhaize,0.53,,Belgium,458,844
+,,company,Dolciando,Dolciando Eurospin,0.53,Italy,Italy,941,1595
+,,company,Everyday,Everyday Colruyt,0.53,Belgium,Belgium,846,1088
+,,company,Kaufland,Kaufland Classic,0.53,Germany,Germany,813,2543
+,,company,La Turbine à saveurs,La Turbine,0.53,France,France,764,765
+,,company,Monoprix,Monoprix Gourmet,0.53,France,France,622,677
+,,company,Schrozberger Milchbauern,Schrozberger,0.52,Germany,Germany,1627,1717
+,,company,Carrefour,Carrefour sensation,0.50,France,Spain,614,2198
+,,company,Central Dairy,Centra,0.50,United States,Ireland,2043,2181
+,,company,Consum,Consum S. Coop. V.,0.50,Spain,Spain,965,966
+,,company,Continente,Continente Equilíbrio,0.50,Portugal,Portugal,865,1876
+,,company,Délice Absolu,Délice,0.50,France,Ireland,1239,2387
+,,company,Delizia Helados,Delizia,0.50,Bolivia,Bolivia,1310,1816
+,,company,Esselunga,Esselunga Gelateria,0.50,Italy,Italy,548,1330
+,,company,Frosty,Frosty Gelato,0.50,France,Morocco,2014,2134
+,,company,Groupe Holder,Groupe Ice,0.50,,Morocco,73,1449
+,,company,Happy,Happy Belly,0.50,France,United States,1184,1893
+,,company,Ingman,Ingman Creamy,0.50,Finland,Finland,66,2419
+,,company,Little,Little Island,0.50,France,New Zealand,551,2279
+,,company,Mochi,The mochi house,0.50,Germany,Switzerland,1263,2823
+,,company,Nestlé,Nestlé Kit Kat,0.50,Switzerland,United States,83,2385
+,,company,Solero,Solero Bon Bon,0.50,United Kingdom,Austria,567,2818
+,,company,Amo Essere,Amo essere eccellente,0.47,Italy,Italy,2108,2257
+,,company,Kirkland Signature,Kirkland,0.47,France,United States,418,1268
+,,company,Paul Braun Düsseldorf,Paul Braun,0.47,Germany,Germany,1390,1606
+,,company,Streets,Streets (Unilever),0.47,Australia,,280,2327
+,,company,Algida,Algida umile et,0.46,Italy,France,386,988
+,,company,Freddo Helados,Freddo,0.46,Argentina,Argentina,188,1613
+,,company,Gelati,Gelati a Tavola,0.46,France,Italy,912,1733
+,,company,Gelati,Gelati Supreme,0.46,France,Italy,912,1658
+,,company,Hennig-Olsen Iskremfabrikk,Hennig-Olsen,0.46,Norway,Norway,203,876
+,,company,Hertog,Hertog Yssalon,0.46,Netherlands,Netherlands,465,1826
+,,company,Nestlé,Nestle Dreyer's Ice Cream,0.46,Switzerland,,83,320
+,,company,Nestlé,Nestle Familia,0.46,Switzerland,Bulgaria,83,2563
+,,company,No Name,No Name/Sans Nom,0.46,Canada,Canada,1558,1813
+,,company,Old Fashioned,Old Fashioned Hand Dippin Kind,0.46,,,353,354
+,,company,Peters Ice Cream,Peters Maxibon,0.46,Australia,Australia,552,2177
+,,company,Pirkka,Pirkka Parhaat,0.46,Finland,Finland,1434,2089
+,,company,Solero,Solero Strauss,0.46,United Kingdom,Israel,567,2100
+,,company,Tip Top,Tip Top trumpet,0.46,New Zealand,New Zealand,81,2366
+,,company,Wicked kitchen,Wicked,0.46,United Kingdom,United Kingdom,1553,1560
+,,company,Anita Gelato,Anita,0.45,,Poland,82,1922
+,,company,Grido Helado,Grido,0.45,Argentina,Argentina,247,1311
+,,company,Paradis Glaces,Paradis Glaces Cacahuète grillée,0.45,France,,663,666
+,,company,Penny,Penny Market,0.45,Italy,Italy,1288,2252
+,,company,Prima,Prima glaces,0.45,Czech Republic,Algeria,1428,2912
+,,company,Royal,Royal Family,0.45,Norway,France,913,2363
+,,company,Tesco,Tesco Finest,0.45,United Kingdom,United Kingdom,839,2145
+,,company,"The Fresh Market, Inc.",The Fresh Ice Cream Company LLC,0.45,,,460,477
+,,company,Triumf Glass,Trium,0.45,Sweden,France,23,1443
+,,company,Cadbury,Cadbury Dairy Milk,0.44,Ireland,United Kingdom,1020,1518
+,,company,Clementine's Naughty & Nice Creamery,Clementine's,0.44,United States,United States,292,2690
+,,company,Kaufland,Kaufland Favouritas,0.44,Germany,Switzerland,813,2803
+,,company,Unilever,Unilever Gloucester,0.44,,United Kingdom,36,293
+,,company,Unilever,Unilever Heartbrand,0.44,,Morocco,36,2225
+,,company,Afters Original,Afters Ice Cream,0.43,United Kingdom,United States,44,70
+,,company,Disney,Disney Violetta,0.43,France,France,628,655
+,,company,Jacobs,Jacobs Utvalgte,0.43,Norway,Norway,2537,2562
+,,company,Nestlé,Nestle Schöller,0.43,Switzerland,Germany,83,2271
+,,company,Premia,Premia Tallinna,0.43,Estonia,Lithuania,2123,2180
+,,company,Scoops,Scoops & Cones,0.43,India,Bosnia And Herzegovina,2621,2854
+,,company,Scotsburn,Scotsburn Joins Farmers,0.43,Canada,United States,1631,2288
+,,company,Arcor,Arcor Helados,0.42,Argentina,,1581,2622
+,,company,Bacio di Latte,Bacio,0.42,Brazil,Netherlands,40,75
+,,company,Mario,Mario's Gelati,0.42,,Canada,19,2276
+,,company,The Fresh Ice Cream Company LLC,Fresh & Easy,0.42,,United States,477,562
+,,company,Ferrero,Ferrero Collection,0.41,France,France,1539,2863
+,,company,Mackie's,Mackie's of Scotland,0.41,United Kingdom,United Kingdom,509,1224
+,,company,Streets,Streets Blue Ribbon,0.41,Australia,Australia,280,2561
+,,company,Dalana,Dalana Gelateria,0.40,Germany,Germany,1332,1847
+,,company,Gelati,Gelati Valbrenta,0.40,France,Italy,912,1578
+,,company,Little Something Foods,Little,0.40,,France,404,551
+,,company,Migros Selection,Migros,0.40,Switzerland,Switzerland,900,901
+,,company,Morinaga & Company,Morinaga Milk Industry,0.40,Japan,,26,45
+,,company,Peters Ice Cream,Peter's Drumstick,0.40,Australia,Australia,552,1841
+,,company,Froneri,FRONERI POLSKA Sp. z. o. o.,0.39,United Kingdom,Lithuania,226,2384
+,,company,Billa,Billa immer gut,0.38,Austria,Austria,1436,2367
+,,company,Buono,Buono (Thailand) Co.,0.38,France,France,1005,1319
+,,company,Kelly's of Cornwall,Kelly’s,0.38,United Kingdom,United Kingdom,485,1441
+,,company,Lotte,Lotte Wellfood,0.38,France,,1049,2948
+,,company,McDonald's ice cream machine,McDonald's,0.38,,France,15,299
+,,company,Mondelez International,Mondelez,0.38,,,258,797
+,,company,Monte di Bebbio,Monte,0.38,Italy,Germany,1307,2039
+,,company,Nestlé,Nestle La Laitiere,0.38,Switzerland,France,83,897
+,,company,Nestlé,Nestlé Häagen-Dazs,0.38,Switzerland,,83,683
+,,company,Prima zmrzlina,Prima,0.38,Czech Republic,Czech Republic,1180,1428
+,,company,Continente,Continente - Miguel Albuquerque,0.37,Portugal,France,865,2507
+,,company,Carte d’Or,Carte D'Or Glace a la fraise,0.36,France,Thailand,189,2062
+,,company,Coppa della Maga,Coppa,0.36,France,Canada,792,2092
+,,company,Maxima Grupé UAB,Maxim,0.36,Lithuania,Slovenia,2220,2411
+,,company,Mucci,Mucci my Moments,0.36,France,,550,1503
+,,company,Mucci,Mucci Sensation,0.36,France,Belgium,550,2882
+,,company,Sainsbury's,Sainsbury's Taste the Difference,0.36,United Kingdom,United Kingdom,428,1964
+,,company,Globus,Globus hausgemacht,0.35,Germany,Germany,1016,2289
+,,company,Gourmet,Gourmet Finest Cuisine,0.35,Spain,Germany,1248,1915
+,,company,Louise,Louise Sud de France,0.35,France,France,670,1204
+,,company,Sprouts,Sprouts Farmers Market,0.35,United States,United States,1745,2600
+,,company,Twisted,Twisted Healthy Treats,0.35,Australia,Australia,1548,1764
+,,company,Bofrost,Bofrost Freezer Lactose,0.33,France,Belgium,401,539
+,,company,Gifford's Ice Cream & Candy Co.,Gifford's,0.33,United States,,238,339
+,,company,Oberweis,Oberweis Dairy North Aurora,0.33,,United States,439,870

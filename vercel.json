@@ -2,6 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "outputDirectory": "public",
+  "regions": ["sin1"],
   "functions": {
     "api/scan.js": {
       "maxDuration": 300
@@ -20,6 +21,15 @@
     },
     "api/news-insights.js": {
       "maxDuration": 120
+    },
+    "api/db.js": {
+      "maxDuration": 30
     }
-  }
+  },
+  "rewrites": [
+    {
+      "source": "/api/db/:route",
+      "destination": "/api/db?route=:route"
+    }
+  ]
 }

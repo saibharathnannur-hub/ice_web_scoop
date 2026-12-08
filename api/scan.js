@@ -1,5 +1,6 @@
 // Vercel serverless function for POST /api/scan.
-import { scanSite, ScanError } from "../src/scan.js";
+import { ScanError } from "../src/scan.js";
+import { scanAndStore } from "../src/db/live.js";
 import { createRateLimiter, clientIp } from "../src/rateLimit.js";
 
 // Keeps one visitor from burning the whole Gemini free quota.
@@ -19,7 +20,7 @@ export default async function handler(req, res) {
   }
 
   try {
-    res.status(200).json(await scanSite(req.body?.urls ?? req.body?.url, { zomatoUrls: req.body?.zomatoUrls, brand: req.body?.brand }));
+    res.status(200).json(await scanAndStore(req.body?.urls ?? req.body?.url, { zomatoUrls: req.body?.zomatoUrls, brand: req.body?.brand }));
   } catch (err) {
     const status = err instanceof ScanError ? err.status : 500;
     if (status === 500) console.error(err);

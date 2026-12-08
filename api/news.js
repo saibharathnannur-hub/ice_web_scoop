@@ -1,5 +1,6 @@
 // Vercel serverless function for POST /api/news - builds a News & Trends report for a search.
-import { buildNewsReport, NewsError } from "../src/news/report.js";
+import { NewsError } from "../src/news/report.js";
+import { newsReport } from "../src/db/live.js";
 import { createRateLimiter, clientIp } from "../src/rateLimit.js";
 
 // Free sources, but Google News throttles heavy use from one server, so keep it reasonable.
@@ -16,7 +17,7 @@ export default async function handler(req, res) {
   }
   try {
     const b = req.body || {};
-    res.status(200).json(await buildNewsReport({ query: b.query, region: b.region, days: b.days, deep: b.deep, fresh: b.fresh }));
+    res.status(200).json(await newsReport({ query: b.query, region: b.region, days: b.days, deep: b.deep, fresh: b.fresh }));
   } catch (err) {
     const status = err instanceof NewsError ? err.status : 500;
     if (status >= 500) console.error(err);

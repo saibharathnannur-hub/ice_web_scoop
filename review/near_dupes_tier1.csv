@@ -1,0 +1,7 @@
+decision,keep,type,name A,name B,score,countries A,countries B,id A,id B
+keep,,brand,Les Petites Folies,Mes Petites Folies,0.94,France,France,630,797
+merge,A,brand,La Manufacture des Belles Glaces,Manufacture des Belles Glaces,0.93,France,France,701,2135
+merge,A,brand,Cookie Bros.,Cookie Brod,0.90,Germany,Germany,1932,2620
+keep,,company,Les Petites Folies,Mes Petites Folies,0.94,France,France,619,786
+merge,A,company,Cookie Bros.,Cookie Brod,0.90,Germany,Germany,1960,2683
+merge,A,company,Van Leeuwen Ice Cream,Lan Leeuwen,0.90,United States,,50,1379

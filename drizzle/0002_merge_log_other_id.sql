@@ -1,0 +1,1 @@
+ALTER TABLE "merge_log" ADD COLUMN "other_id" integer;
