@@ -212,6 +212,19 @@ All `GET`, all JSON, served by one Vercel function (`api/db.js`, routed by `verc
 
 Without `DATABASE_URL` on Vercel these answer `503 {"enabled": false}` (`lookup`: `200 {"enabled": false}`).
 
+**Search by flavour** is its own function (`api/flavour.js`, `GET` only):
+
+| Endpoint | Returns |
+| --- | --- |
+| `/api/flavour?q=pistache` | stored products of that flavour, grouped country → brand → products, each with its newest price (and price per kg / L), ranked ingredients (declared or ≈estimated %) and a garbled-text flag |
+| `/api/flavour?q=fraise&country=France` | the same for one country |
+| `/api/flavour?q=kesar&online=1` | first asks Open Prices' product list (open data) for the flavour, saves what it finds with source and licence, then answers from the database; the query is cached for 7 days, so a repeat makes no outside call |
+| `/api/flavour?q=kesar&fresh=1` | forces that online search again |
+
+A query in any language that names one of about 90 flavour families (`fraise`, `Erdbeere`, `schoko`, `pista`) searches the whole
+family in all its languages; anything else is searched as a phrase. Rate limits: 60 requests a minute per visitor, 10 online
+searches per 10 minutes.
+
 ## Open dataset
 
 `npm run export:open` writes every openly licensed record (Open Food Facts, Open Prices, USDA FoodData Central,
