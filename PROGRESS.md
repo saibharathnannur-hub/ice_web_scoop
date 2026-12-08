@@ -135,3 +135,8 @@ _(decisions I'd normally ask about, newest last)_
 - Tests: full `npm test` passes, including the new zero-external-calls test.
 - Crawling: OFF backfill ⏳ (~930 new), USDA ⏳ (~2.6k new). Neon 107 MB, 22.9k products, 35k ingredient rows, 2.4k nutrition.
 - Next: Open Prices after the backfill; open export + LICENSE/DATASHEET; monthly release Action.
+
+## Watch log
+
+Automatic 30-minute crawl checks while Sai is away (state, checkpoint position and age, last log line).
+- 2026-12-08 18:04 UTC · Neon 121 MB · products 26,739, nutrition 6,171, prices 5,893, ingredient rows 92,963 · openfoodfacts-backfill ok (row 174999, cp 6m ago; 4242 found, 4933 new, 0 skipped, 0 errors (working)) · usda ok (line 79999, cp 2m ago; 309 found, 76 new, 0 skipped, 0 errors (working)) · openprices ok (categories p49, cp 0m ago; 5094 found, 1116 new, 0 skipped, 0 errors (working))
