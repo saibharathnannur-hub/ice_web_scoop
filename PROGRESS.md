@@ -137,6 +137,13 @@ _(decisions I'd normally ask about, newest last)_
 31. **Open Prices round 1 finished** (run #48, ~35 min for the barcode pass): 6,125 prices on 1,867 products in 34
     countries, 86% with price per kg / L. The barcode pass added 232 beyond the category pass: Open Prices simply has
     few ice cream barcodes (~6% of ours). Rerun once the OFF backfill and USDA finish, for their new barcodes.
+32. **Neon size projection (19:17 UTC, 147 MB).** Where it goes: sources 64 MB (126k rows), products 34 MB, product_ingredients
+    22 MB, the rest ~20 MB; old OFF raw_json is only 9 MB. ~4 KB per product, over half of it source rows (an OFF product
+    cites company, brand, flavour and product, all with the same URL). The backfill matches ~1.5% of export rows, so
+    expect ~44k more products -> **~330-350 MB at the end**: under the 400 MB limit, near the 350 MB warning.
+    **Contingency, only if the watch log projects over 380 MB:** (1) stop bulk sources (OFF, USDA) writing brand/flavour
+    citation rows per product (the export already takes a product's brand via the product) and (2) delete the redundant
+    existing ones (backup branch + dry run first) - roughly 45 MB; (3) null old OFF raw_json - 9 MB.
 
 ## Checkpoints
 
@@ -159,3 +166,4 @@ Automatic 30-minute crawl checks while Sai is away (state, checkpoint position a
 - 2026-12-08 18:04 UTC · Neon 121 MB · products 26,739, nutrition 6,171, prices 5,893, ingredient rows 92,963 · openfoodfacts-backfill ok (row 174999, cp 6m ago; 4242 found, 4933 new, 0 skipped, 0 errors (working)) · usda ok (line 79999, cp 2m ago; 309 found, 76 new, 0 skipped, 0 errors (working)) · openprices ok (categories p49, cp 0m ago; 5094 found, 1116 new, 0 skipped, 0 errors (working))
 - 2026-12-08 18:17 UTC · Neon 124 MB · products 27,463, nutrition 6,965, prices 5,893, ingredient rows 106,743 · openfoodfacts-backfill ok (row 249999, cp 1m ago; 4508 found, 4979 new, 0 skipped, 0 errors (row 2,50,000)) · usda between attempts (line 119999, cp 1m ago; === ended: [usda] run #34 partial: 495 found, 245 new rows, ) · openprices ok (list p21, cp 0m ago; 10307 found, 1116 new, 0 skipped, 0 errors (product list pag)
 - 2026-12-08 18:47 UTC · Neon 136 MB · products 30,858, nutrition 10,368, prices 6,007, ingredient rows 175,601 · openfoodfacts-backfill ok (row 349999, cp 2m ago; 6017 found, 5171 new, 0 skipped, 0 errors (working)) · usda ok (line 279999, cp 1m ago; 4040 found, 5592 new, 0 skipped, 0 errors (working)) · openprices ok (barcodes p?, cp 0m ago; 287 found, 114 new, 0 skipped, 0 errors (barcodes 22,320/69,)
+- 2026-12-08 19:17 UTC · Neon 147 MB · products 34,349, nutrition 14,078, prices 6,125, ingredient rows 241,187 · openfoodfacts-backfill ok (row 474999, cp 5m ago; 7153 found, 5318 new, 0 skipped, 0 errors (working)) · usda ok (line 359999, cp 2m ago; 8090 found, 11170 new, 0 skipped, 0 errors (working)) · openprices finished (done p?, cp 14m ago; === ended: [openprices] run #48 ok: 1867 found, 232 new rows)
