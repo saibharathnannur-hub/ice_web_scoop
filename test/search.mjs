@@ -86,6 +86,9 @@ assert.equal(r.total, 1);
 assert.deepEqual(r.countries.map((c) => c.country), ["France"]);
 assert.deepEqual(r.countries[0].brands[0].products[0].ingredients.map((i) => [i.name, i.percent, i.kind]), [["Crème", null, null], ["fraises", 20, "declared"], ["sucre", null, null]]);
 assert.equal(r.online, null);
+// A country filter lists products under that country only, even when they are sold in several.
+r = await flavourSearch("fraise", { country: "france" });
+assert.deepEqual(r.countries.map((c) => c.country), ["France"]);
 
 // "Search online": goes out once, saves what it found (with source + licence), caches the query.
 n = calls.length;

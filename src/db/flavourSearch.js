@@ -79,7 +79,11 @@ export async function searchFlavourStored(db, text, { country = null } = {}) {
   // Group: country -> brand -> products. A product sold in several countries is listed under each.
   const byCountry = new Map();
   for (const r of rows) {
-    const countries = (r.countries?.length ? r.countries : [r.brand_country || "Unknown"]).slice(0, MAX_COUNTRIES_PER_PRODUCT);
+    // Asked for one country: list the product under that country only (spelled as stored).
+    const asked = country ? String(country).toLowerCase() : null;
+    const countries = asked
+      ? [[...(r.countries || []), r.brand_country].find((c) => c && c.toLowerCase() === asked) || String(country)]
+      : (r.countries?.length ? r.countries : [r.brand_country || "Unknown"]).slice(0, MAX_COUNTRIES_PER_PRODUCT);
     const product = {
       id: r.id,
       name: r.product_name,
