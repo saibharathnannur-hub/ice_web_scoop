@@ -205,3 +205,6 @@ Automatic 30-minute crawl checks while Sai is away (state, checkpoint position a
   - 19:50 UTC: the STALLED flag above was the restart's skip phase, not a hang: resuming re-downloads the export up to
     row 525k (~1.7 GB gz) at ~0.6 MB/s (~45 min), with the crawler idle on the network (46 s CPU in 20 min). Left running;
     the stall threshold for the backfill is now 75 min. Lesson: avoid restarting the backfill (each restart re-streams).
+- 2026-12-08 20:17 UTC · Neon 153 MB · products 35,502, nutrition 15,358, prices 6,125, ingredient rows 270,083 · openfoodfacts-backfill ok (row 574999, cp 1m ago; 588 found, 95 new, 0 skipped, 0 errors (working)) · usda finished (done, cp 50m ago; === ended: [usda] run #36 ok: 9649 found, 13022 new rows, 0 ) · openprices finished (done p?, cp 74m ago; === ended: [openprices] run #48 ok: 1867 found, 232 new rows)
+  - 20:17 UTC: backfill past the skip and writing again; new OFF citations in the last 15 min: 590 product, 1 company,
+    0 brand / flavour (step 1 confirmed working).
