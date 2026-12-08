@@ -212,6 +212,18 @@ All `GET`, all JSON, served by one Vercel function (`api/db.js`, routed by `verc
 
 Without `DATABASE_URL` on Vercel these answer `503 {"enabled": false}` (`lookup`: `200 {"enabled": false}`).
 
+## Open dataset
+
+`npm run export:open` writes every openly licensed record (Open Food Facts, Open Prices, USDA FoodData Central,
+Wikidata and the hand-made seed list) to `dist/open-dataset/`: companies, brands, flavours, products, ranked
+ingredients with declared or estimated percentages, nutrition per 100 g, shelf prices with price per kg / L, and the
+source of every record, each as CSV, JSON and Parquet, plus a `manifest.json`. Brand-site, Zomato and retailer data,
+Wikipedia text and images are never exported (product image URLs are). A GitHub Action
+(`.github/workflows/open-dataset.yml`) builds it on the 1st of each month and attaches it to a release tagged
+`data-YYYY-MM-DD`. [DATASHEET.md](DATASHEET.md) describes what is in it and its gaps; [ATTRIBUTION.md](ATTRIBUTION.md)
+says how to credit it. `npm run report:coverage` writes `review/COVERAGE.md`: how complete the data is, per source,
+country and brand.
+
 ## Setup
 
 ```bash
@@ -243,6 +255,19 @@ Without `APIFY_TOKEN` the app reads Zomato directly, which works locally but not
   get around that.
 - Free Gemini models hit daily limits; the app falls back through several models automatically.
 
+## Licences
+
+This repository holds two things under two licences:
+
+- **The code** (everything in this repository) is under the [MIT License](LICENSE), © 2026 Sai Bharath Chandra Nannur.
+- **The open dataset** (the files `npm run export:open` builds and the monthly releases attach) is under the
+  [Open Database License 1.0](DATA_LICENSE). It is built from Open Food Facts and Open Prices (ODbL), USDA FoodData
+  Central (public domain) and Wikidata (CC0); see [ATTRIBUTION.md](ATTRIBUTION.md). If you share the data or a
+  database made from it, keep it under ODbL and keep the attribution.
+
+Data the live site reads from brand websites, Zomato and other pages belongs to those sites. It is shown in the app
+with a link to its source and is not part of the open dataset.
+
 ## Layout
 
 ```
@@ -251,7 +276,8 @@ src/           the actual logic, shared by Vercel and the local Express server
 src/news/      News & Trends: sources, feed parsing, tagging, story grouping, report building
 src/db/        the database: schema, connection, normalization / dedup, queries, database-first live lookups
 src/crawler/   the crawler: polite HTTP, the runner, and one adapter per source in adapters/
-scripts/       crawl.js and db-report.js (CLI)
+scripts/       CLI: crawl, cleanup, db-report, export-open, coverage-report, check-endpoints
+src/export/    the open dataset export
 drizzle/       SQL migrations generated from src/db/schema.js
 test/          offline tests and captured feeds (not deployed)
 public/        the pages: index.html (brand scanner), news.html (News & Trends), database.html (Database)

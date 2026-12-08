@@ -26,7 +26,7 @@ try {
       }
     },
   });
-  for (const file of ["LICENSE", "ATTRIBUTION.md", "DATASHEET.md"]) {
+  for (const file of ["DATA_LICENSE", "ATTRIBUTION.md", "DATASHEET.md"]) {
     if (fs.existsSync(file)) fs.copyFileSync(file, path.join(outDir, file));
   }
   for (const [name, t] of Object.entries(manifest.tables)) console.log(`  ${name.padEnd(20)} ${String(t.rows).padStart(8)} rows`);

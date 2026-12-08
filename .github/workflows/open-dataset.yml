@@ -52,7 +52,7 @@ jobs:
             const m = require("./dist/open-dataset/manifest.json");
             const rows = Object.entries(m.tables).map(([t, v]) => `| ${t} | ${v.rows.toLocaleString("en")} |`).join("\n");
             const src = m.sources.map((s) => `| ${s.source} | ${s.license} | ${s.rows.toLocaleString("en")} |`).join("\n");
-            console.log(`Openly licensed ice cream records (ODbL 1.0), generated ${m.generatedAt}.\n\nEach table comes as CSV, JSON and Parquet. Read DATASHEET.md (what is in it and what is not) and ATTRIBUTION.md (how to credit) inside the zip.\n\n| Table | Rows |\n|---|---|\n${rows}\n\n| Source | Licence | Source rows |\n|---|---|---|\n${src}\n`);
+            console.log(`Openly licensed ice cream records (ODbL 1.0), generated ${m.generatedAt}.\n\nEach table comes as CSV, JSON and Parquet. Read DATASHEET.md (what is in it and what is not), ATTRIBUTION.md (how to credit) and DATA_LICENSE (ODbL 1.0) inside the zip.\n\n| Table | Rows |\n|---|---|\n${rows}\n\n| Source | Licence | Source rows |\n|---|---|---|\n${src}\n`);
           ' > dist/notes.md
           cat dist/notes.md
       - name: Release

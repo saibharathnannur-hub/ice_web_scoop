@@ -4,11 +4,8 @@ Branch: `feature/global-dataset` (off `main` after PR #1 merged). Started 2026-1
 
 ## NEEDS SAI
 
-- **Optional: a licence for the code.** LICENSE now holds ODbL 1.0 for the *dataset* (as asked), and says so; the
-  application code has no licence (all rights reserved). If you want it open too, say which (e.g. MIT) and I'll add it.
-- **The monthly release Action only runs once it is on `main`** (GitHub runs scheduled and manual workflows from the
-  default branch). After you merge, trigger the first one with
-  `gh workflow run open-dataset.yml -f draft=true` and check the draft release before publishing it.
+_Nothing open._ (Answered 2026-12-08: code licence = MIT → `LICENSE`; dataset ODbL moved to `DATA_LICENSE`;
+Sai will trigger the first draft release after merge.)
 
 ## Plan
 
@@ -120,6 +117,9 @@ _(decisions I'd normally ask about, newest last)_
     `--step=price-units` filled 16 stored ones (rerun once the Open Prices crawl ends).
 27. **Company pages** (database.html) now show the newest shelf price with price per kg / L and an expandable
     "Ingredients & nutrition" row per product.
+
+28. **Licences split** (Sai's call, my layout): `LICENSE` = MIT for the code (what GitHub shows), `DATA_LICENSE` = ODbL 1.0
+    for the dataset; README has a Licences section explaining both; the export zip carries `DATA_LICENSE`.
 
 ## Checkpoints
 

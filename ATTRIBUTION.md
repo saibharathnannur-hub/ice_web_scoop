@@ -1,6 +1,6 @@
 # Attribution
 
-The Ice Cream Scout open dataset is licensed under the [ODbL 1.0](LICENSE). It combines the openly licensed
+The Ice Cream Scout open dataset is licensed under the [ODbL 1.0](DATA_LICENSE). It combines the openly licensed
 sources below. Every record in the export names its sources in `sources.csv` (source, URL, licence), and every
 product lists them in its `sources` and `licenses` columns.
 

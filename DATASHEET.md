@@ -91,7 +91,7 @@ themselves.
 ## Distribution
 
 Released monthly as a GitHub Release asset (a zip of all tables in all three formats, plus `manifest.json`, this
-datasheet, `LICENSE` and `ATTRIBUTION.md`). Licensed under ODbL 1.0. If you redistribute the data, or a database
+datasheet, `DATA_LICENSE` and `ATTRIBUTION.md`). Licensed under ODbL 1.0. If you redistribute the data, or a database
 derived from it, it must stay under ODbL and keep the attribution in `ATTRIBUTION.md`.
 
 ## Maintenance
