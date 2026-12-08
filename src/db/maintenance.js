@@ -580,3 +580,39 @@ export async function fillPricePerUnit(db, { dryRun = false } = {}) {
     FROM products p WHERE ${where} RETURNING x.id`));
   return rows.length;
 }
+
+const BULK_SOURCES = ["openfoodfacts", "openfoodfacts-india", "usda"];
+
+/**
+ * Storage plan step 2: the per-product citations bulk sources wrote before 2026-12-08. Deletes their brand and flavour
+ * citations (a brand and a flavour stay traceable through their products' citations) and every company citation but
+ * the earliest per company and source. Returns { brandFlavour, company } counts; with dryRun nothing is deleted.
+ */
+export async function pruneBulkCitations(db, { dryRun = false, vacuum = false } = {}) {
+  const list = sql.join(BULK_SOURCES.map((s) => sql`${s}`), sql`, `);
+  const brandFlavour = sql`entity_type IN ('brand', 'flavour') AND source_name IN (${list})`;
+  const extraCompany = sql`id IN (SELECT id FROM (
+      SELECT id, row_number() OVER (PARTITION BY entity_id, source_name ORDER BY id) AS nth
+      FROM sources WHERE entity_type = 'company' AND source_name IN (${list})) x WHERE nth > 1)`;
+  const [counts] = rowsOf(await db.execute(sql`SELECT
+      (SELECT count(*) FROM sources WHERE ${brandFlavour})::int AS brand_flavour,
+      (SELECT count(*) FROM sources WHERE ${extraCompany})::int AS company`));
+  if (!dryRun) {
+    await db.execute(sql`DELETE FROM sources WHERE ${brandFlavour}`);
+    await db.execute(sql`DELETE FROM sources WHERE ${extraCompany}`);
+    if (vacuum) await db.execute(sql`VACUUM FULL sources`);
+  }
+  return { brandFlavour: counts.brand_flavour, company: counts.company };
+}
+
+/** Storage plan step 3: raw Open Food Facts payloads stored before bulk sources stopped keeping them. */
+export async function clearBulkRawJson(db, { dryRun = false, vacuum = false } = {}) {
+  const list = sql.join(BULK_SOURCES.map((s) => sql`${s}`), sql`, `);
+  const where = sql`raw_json IS NOT NULL AND source_name IN (${list})`;
+  const [{ n }] = rowsOf(await db.execute(sql`SELECT count(*)::int AS n FROM sources WHERE ${where}`));
+  if (!dryRun) {
+    await db.execute(sql`UPDATE sources SET raw_json = NULL WHERE ${where}`);
+    if (vacuum) await db.execute(sql`VACUUM FULL sources`);
+  }
+  return n;
+}

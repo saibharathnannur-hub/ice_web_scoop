@@ -23,6 +23,7 @@ import { parseIngredientText } from "../db/ingredients.js";
 /**
  * Bulk product sources cite the product only. Its brand and flavour follow from the product row, and one citation per
  * product for each of them (all with the product's URL) was over half of all source rows (2026-12-08: ~4 KB a product).
+ * A company (maker / owner) is cited once per source, by the first product that names it, so it stays traceable.
  */
 export const PRODUCT_ONLY_CITATIONS = new Set(["openfoodfacts", "openfoodfacts-india", "usda"]);
 
@@ -83,7 +84,13 @@ export async function ingest(store, rec) {
     for (const price of rec.prices || []) await store.price(productId, { sourceName: rec.sourceName, ...price });
   }
 
+  if (productOnly) {
+    for (let i = sources.length - 1; i >= 0; i--) {
+      if (sources[i][0] === "company" && (await store.alreadyCited("company", sources[i][1], rec.sourceName))) sources.splice(i, 1);
+    }
+  }
   await store.sources(sources, { url: rec.url, sourceName: rec.sourceName });
+  if (productOnly) for (const [type, id] of sources) if (type === "company") (store.cited ??= new Set()).add(`${rec.sourceName}:company:${id}`);
   return { companyId, brandIds, flavourId, productId };
 }
 

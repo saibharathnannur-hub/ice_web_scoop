@@ -552,5 +552,50 @@ Manualo Dairy,Tender Coconut,,,,from the pack
   assert.deepEqual(await fetchPackagedProducts("Nobody Gelato", { db }), []);
 }
 
+// --- bulk-source citations: one per product, one per company --------------------------------------------------
+{
+  const { ingest } = await import("../src/crawler/run.js");
+  const m = await import("../src/db/maintenance.js");
+  const q = async (s) => rowsOf(await db.execute(s));
+  const rec = (n) => ({
+    sourceName: "usda", url: `https://fdc.test/food/${n}`, company: { name: "Citation Dairies Inc" }, brand: { name: "Citation Creamery" },
+    product: { productName: `Citation Creamery Flavour ${n}`, barcode: `99900000000${n}` },
+    flavour: { name: `Flavour ${n}`, normalizedName: `flavour ${n}`, verified: false, baseType: "dairy" },
+  });
+  const a = await ingest(new Store(db), rec(1));
+  await ingest(new Store(db), rec(2)); // a fresh store: "already cited" must come from the database
+  assert.deepEqual(await q(sql`SELECT entity_type, count(*)::int n FROM sources WHERE source_name = 'usda' AND url LIKE 'https://fdc.test/%' GROUP BY 1 ORDER BY 1`),
+    [{ entity_type: "company", n: 1 }, { entity_type: "product", n: 2 }], "no brand / flavour citations, one company citation");
+
+  const base = await m.pruneBulkCitations(db, { dryRun: true }); // rows earlier sections of this file wrote directly
+  const baseRaw = await m.clearBulkRawJson(db, { dryRun: true });
+  // Old-style rows, as written before the change: per-product brand, flavour and company citations, and raw payloads.
+  const old = (type, id, url, source = "usda", raw = null) =>
+    db.execute(sql`INSERT INTO sources (entity_type, entity_id, url, source_name, raw_json, license) VALUES (${type}, ${id}, ${url}, ${source}, ${raw}::jsonb, 'x')`);
+  const brandId = a.brandIds[0];
+  await old("brand", brandId, "https://fdc.test/old/1");
+  await old("flavour", a.flavourId, "https://fdc.test/old/1");
+  await old("company", a.companyId, "https://fdc.test/old/1");
+  await old("company", a.companyId, "https://fdc.test/old/2");
+  await old("brand", brandId, "https://wikidata.test/Q1", "wikidata");
+  await old("company", a.companyId, "https://seeds.test/", "seeds");
+  await old("product", a.productId, "https://off.test/raw", "openfoodfacts", JSON.stringify({ big: "payload" }));
+  const firstUsda = (await q(sql`SELECT min(id)::int id FROM sources WHERE entity_type = 'company' AND entity_id = ${a.companyId} AND source_name = 'usda'`))[0].id;
+  const seedsCite = (await q(sql`SELECT id FROM sources WHERE url = 'https://seeds.test/'`))[0].id;
+
+  const expected = { brandFlavour: base.brandFlavour + 2, company: base.company + 2 };
+  assert.deepEqual(await m.pruneBulkCitations(db, { dryRun: true }), expected);
+  assert.deepEqual(await m.pruneBulkCitations(db), expected);
+  assert.deepEqual(await q(sql`SELECT id, source_name FROM sources WHERE entity_type = 'company' AND entity_id = ${a.companyId} ORDER BY id`),
+    [{ id: firstUsda, source_name: "usda" }, { id: seedsCite, source_name: "seeds" }], "the earliest USDA company citation stays; other sources untouched");
+  assert.equal((await q(sql`SELECT count(*)::int n FROM sources WHERE entity_type = 'brand' AND entity_id = ${brandId}`))[0].n, 1, "the Wikidata brand citation stays");
+  assert.deepEqual(await m.pruneBulkCitations(db), { brandFlavour: 0, company: 0 });
+
+  assert.equal(await m.clearBulkRawJson(db, { dryRun: true }), baseRaw + 1);
+  assert.equal(await m.clearBulkRawJson(db), baseRaw + 1);
+  assert.equal(await m.clearBulkRawJson(db), 0);
+  assert.equal((await q(sql`SELECT count(*)::int n FROM sources WHERE url = 'https://off.test/raw' AND raw_json IS NULL`))[0].n, 1);
+}
+
 await handle.close();
 console.log("Database / dedup checks passed.");

@@ -167,6 +167,14 @@ _(decisions I'd normally ask about, newest last)_
 36. **Coverage report: Storage section** (MB, rows and bytes per row per table; bytes per product now and for a new bulk
     product; weekly growth measured on days without a bulk load, needing 3 such days, with a per-1,000-products figure
     until then).
+37. **Company citations (Sai, 2026-12-08):** bulk sources (OFF, USDA) now cite a company once per source, from the first
+    product that names it (`Store.alreadyCited`), instead of once per product. Step 2 of the storage plan is now
+    `db:cleanup --step=prune-citations [--vacuum]`: deletes their brand/flavour citations and every company citation but
+    the earliest per company and source. Step 3 is `--step=clear-raw [--vacuum]`. Dry runs at 19:5x UTC:
+    71,267 brand/flavour citations + 16,410 extra company citations (12,743 USDA: 13,502 rows for 759 companies; 3,667 OFF:
+    4,192 rows for 525 companies), and raw payloads on 19,887 rows. **Note for Sai:** you named USDA; OFF company citations
+    have the same per-product pattern, so the step includes them (3,667 rows). Say so if you want USDA only. Runs after
+    the backfill, with a backup branch first; `--vacuum` (VACUUM FULL sources, locks the table) only with no crawl running.
 
 ## Checkpoints
 

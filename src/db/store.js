@@ -415,6 +415,18 @@ export class Store {
     await this.sources([[entityType, entityId, raw]], { url, sourceName });
   }
 
+  /** Whether this source already cites this entity (under any URL). Remembered for the run once true. */
+  async alreadyCited(entityType, entityId, sourceName) {
+    this.cited ??= new Set();
+    const k = `${sourceName}:${entityType}:${entityId}`;
+    if (this.cited.has(k)) return true;
+    const found = (await this.exec(
+      sql`SELECT 1 FROM sources WHERE entity_type = ${entityType} AND entity_id = ${entityId} AND source_name = ${sourceName} LIMIT 1`
+    )).length > 0;
+    if (found) this.cited.add(k);
+    return found;
+  }
+
   /** Several source rows for one fetched URL, in one statement. `rows` are [entityType, entityId, raw]. */
   async sources(rows, { url, sourceName }) {
     if (!url) return;
