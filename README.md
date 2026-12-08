@@ -136,6 +136,9 @@ Against Neon the first full Open Food Facts pass reads ~4 million export rows an
 about 3 products a second (each one is a few round trips to the database): run it in batches of
 `--limit=5000`, each carrying on from the last. Resuming re-reads the export up to the checkpoint (a few
 minutes); if the download drops, the run reconnects by itself (up to 3 times). Neon network blips are retried.
+On a slow or flaky line, download the 14 GB export first with `scripts/fetch-off-export.sh <size> <name>`
+(resumable; usage in the script): when `.data/off/` (or `OFF_DIR`) holds a complete copy matching the server's current
+export, full passes read it from disk instead of streaming it.
 
 | Source | What it adds | How it is read |
 | --- | --- | --- |
