@@ -182,6 +182,12 @@ _(decisions I'd normally ask about, newest last)_
     and a reconnect re-streams from row 0 (hours of skipping at a few MB/s). `scripts/fetch-off-export.sh` now downloads the
     export to `.data/off/` with `curl -C -` resume; when a complete copy matching the server's Last-Modified and size is there,
     the full pass reads it from disk (`localExport` in the adapter), otherwise it streams as before. Checkpoint kept (row 4,149,999).
+40. **OFF backfill finished** (23:29 UTC, run #51, end of the 2026-12-08 export; 41,020 products in all). Post-backfill cleanup,
+    backup branch `backup-before-prune-2026-12-08` (br-odd-wildflower-bi9fpzwm) first, dry run matched the earlier one:
+    prune-citations deleted 71,267 brand/flavour citations + 16,410 extra company citations; clear-raw emptied 19,887 raw
+    payloads; both with VACUUM FULL sources. **Neon 181 MB -> 132 MB.** Check: the 2,800 companies with no company citation
+    are exactly the 2,800 `is_inferred` placeholders (a brand standing in for its owner until a source names one; never cited,
+    same count on the backup branch), so every real company (1,834) keeps a traceable source. Next: Open Prices round 2.
 
 ## Checkpoints
 
@@ -219,3 +225,4 @@ Automatic 30-minute crawl checks while Sai is away (state, checkpoint position a
 - 2026-12-08 22:47 UTC · Neon 178 MB · products 40,627, nutrition 17,573, prices 6,125, ingredient rows 426,060 · openfoodfacts-backfill ok (row 4149999, cp 8m ago; Download dropped at row 41,51,723 (ECONNRESET); reconnecting) · usda finished (done, cp 200m ago; === ended: [usda] run #36 ok: 9649 found, 13022 new rows, 0 ) · openprices finished (done p?, cp 224m ago; === ended: [openprices] run #48 ok: 1867 found, 232 new rows)
 - 2026-12-08 23:11 UTC · Neon 178 MB · products 40,627, nutrition 17,573, prices 6,125, ingredient rows 426,060 · openfoodfacts-backfill ok (row 4149999, cp 32m ago; Resuming the export at row 41,49,999.) · usda finished (done, cp 224m ago; === ended: [usda] run #36 ok: 9649 found, 13022 new rows, 0 ) · openprices finished (done p?, cp 249m ago; === ended: [openprices] run #48 ok: 1867 found, 232 new rows)
 - 2026-12-08 23:17 UTC · Neon 178 MB · products 40,679, nutrition 17,593, prices 6,125, ingredient rows 427,271 · openfoodfacts-backfill ok (row 4199999, cp 0m ago; 157 found, 103 new, 0 skipped, 0 errors (working)) · usda finished (done, cp 230m ago; === ended: [usda] run #36 ok: 9649 found, 13022 new rows, 0 ) · openprices finished (done p?, cp 254m ago; === ended: [openprices] run #48 ok: 1867 found, 232 new rows)
+- 2026-12-08 23:30 UTC · Neon 132 MB · products 41,020, nutrition 17,598, prices 6,125, ingredient rows 440,793 · openfoodfacts-backfill finished (done, cp 2m ago; === ended: [openfoodfacts-backfill] run #51 ok: 1674 found, ) · usda finished (done, cp 243m ago; === ended: [usda] run #36 ok: 9649 found, 13022 new rows, 0 ) · openprices STALLED 268m (done p?, cp 268m ago; 0 found, 0 new, 0 skipped, 0 errors (en:frozen-desserts page)
