@@ -134,6 +134,9 @@ _(decisions I'd normally ask about, newest last)_
     our own barcodes, 80 spellings per request (`product_code__in`, checked against the live API), checkpointed by the
     last spelling done: ~870 requests for 69k spellings instead of ~1,500 list pages + one request per match.
     Restarted 18:5x UTC; the categories pass (5.9k prices) was already done.
+31. **Open Prices round 1 finished** (run #48, ~35 min for the barcode pass): 6,125 prices on 1,867 products in 34
+    countries, 86% with price per kg / L. The barcode pass added 232 beyond the category pass: Open Prices simply has
+    few ice cream barcodes (~6% of ours). Rerun once the OFF backfill and USDA finish, for their new barcodes.
 
 ## Checkpoints
 
