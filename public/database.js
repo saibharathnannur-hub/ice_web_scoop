@@ -39,8 +39,8 @@ async function loadStats() {
     ];
     $("stats").innerHTML = tiles.map(([n, label]) => `<div class="stat"><strong>${num(n)}</strong><span>${esc(label)}</span></div>`).join("");
     if (s.lastCrawl) {
-      const when = new Date(s.lastCrawl.finished_at).toLocaleString();
-      const per = s.sources.map((r) => `${r.source} ${new Date(r.finished_at).toLocaleDateString()}`).join(" · ");
+      const when = formatDateTime(s.lastCrawl.finished_at);
+      const per = s.sources.map((r) => `${r.source} ${formatDate(r.finished_at)}`).join(" · ");
       $("last-crawl").textContent = `Last crawl: ${s.lastCrawl.source}, ${when} (${num(s.lastCrawl.items_new)} new rows). By source: ${per}`;
     } else {
       $("last-crawl").textContent = "No crawl has run yet. Run `npm run crawl` to fill the database.";
@@ -170,7 +170,7 @@ async function showCompany(id) {
           <td>${p.source_url ? `<a href="${esc(p.source_url)}" target="_blank" rel="noopener">↗</a>` : ""}</td>
         </tr>`).join("")}</tbody></table></div>` : `<p class="db-muted">No products stored yet.</p>`}
       <p class="found-label">Sources</p>
-      <ul class="db-list">${d.sources.map((s) => `<li><span class="badge">${esc(s.source_name)}</span> <a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.url)}</a> <span class="db-muted">· ${new Date(s.fetched_at).toLocaleDateString()}</span></li>`).join("") || `<li class="db-muted">From its brands' records</li>`}</ul>`;
+      <ul class="db-list">${d.sources.map((s) => `<li><span class="badge">${esc(s.source_name)}</span> <a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.url)}</a> <span class="db-muted">· ${formatDate(s.fetched_at)}</span></li>`).join("") || `<li class="db-muted">From its brands' records</li>`}</ul>`;
   } catch (err) {
     showError(el, err);
   }

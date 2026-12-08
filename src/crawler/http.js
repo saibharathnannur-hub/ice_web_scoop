@@ -13,7 +13,7 @@ const AGENT_TOKEN = "icecreamscoutbot";
 const settings = {
   defaultIntervalMs: 1500,
   // Per-host minimum spacing. Open Food Facts allows 10 searches a minute; Wikidata asks for no parallel bursts.
-  hostIntervalMs: { "world.openfoodfacts.org": 6500, "query.wikidata.org": 1000, "en.wikipedia.org": 500 },
+  hostIntervalMs: { "world.openfoodfacts.org": 6500, "prices.openfoodfacts.org": 1000, "query.wikidata.org": 1000, "en.wikipedia.org": 500 },
   retries: 4,
   retryBaseMs: 2000,
   timeoutMs: 30000,

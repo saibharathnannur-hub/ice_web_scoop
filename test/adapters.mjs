@@ -26,7 +26,7 @@ globalThis.fetch = async (url, opts = {}) => {
   calls.push({ url, ua: opts.headers?.["User-Agent"] });
   const handler = routes.get(url) ?? routes.get(url.split("?")[0]);
   if (!handler) return new Response("not found", { status: 404 });
-  return handler(opts);
+  return handler(opts, url);
 };
 const text = (body, status = 200, headers = {}) => () => new Response(body, { status, headers });
 
@@ -71,7 +71,17 @@ const COLS = ["code", "product_name", "brands", "brand_owner", "quantity", "cate
 const row = (o) => COLS.map((c) => o[c] ?? "").join("\t");
 const ICE = "en:desserts,en:frozen-desserts,en:ice-creams-and-sorbets,en:ice-creams";
 const exportRows = [
-  { code: "8901262010017", product_name: "Amul Kesar Pista Royale Ice Cream 1L", brands: "Amul", quantity: "1 L", categories_tags: ICE, countries_tags: "en:india", ingredients_text: "Milk solids, sugar, pistachio" },
+  {
+    code: "8901262010017", product_name: "Amul Kesar Pista Royale Ice Cream 1L", brands: "Amul", quantity: "1 L", categories_tags: ICE, countries_tags: "en:india",
+    ingredients_text: "Milk solids, sugar, pistachio (2%)", product_quantity: "1000", product_quantity_unit: "ml",
+    // JSONL-only fields (the CSV export has neither): parsed ingredients with percentages, and nutriments.
+    ingredients: [
+      { id: "en:milk-solids", text: "Milk solids", percent_estimate: 61.5, percent_min: 33.3, percent_max: 98 },
+      { id: "en:sugar", text: "sugar", percent_estimate: 36.5, percent_min: 1, percent_max: 50 },
+      { id: "en:pistachio", text: "pistachio", percent: 2, percent_estimate: 2 },
+    ],
+    nutriments: { "energy-kcal_100g": 210, fat_100g: 11, "saturated-fat_100g": 7.2, sugars_100g: 22.5, salt_100g: 0.1 },
+  },
   { code: "1111", product_name: "Wheat bread", brands: "Bakery", categories_tags: "en:breads" }, // not ice cream
   { code: "8901262010024", product_name: "AMUL ICE CREAM Rajbhog Tub 750 ml", brands: "AMUL Ice Cream", quantity: "750 ml", categories_tags: ICE, countries_tags: "en:india" },
   { code: "2222", product_name: "Mystery Ice Cream", brands: "", categories_tags: ICE }, // no brand: skipped
@@ -80,10 +90,14 @@ const exportRows = [
 ];
 const gz = (s) => zlib.gzipSync(Buffer.from(s));
 const exportGz = gz([COLS.join("\t"), ...exportRows.map(row)].join("\n") + "\n");
+// The main pass reads the JSONL export (one product per line); only the India pass still reads the CSV.
+const JSONL_URL = "https://static.openfoodfacts.org/data/openfoodfacts-products.jsonl.gz";
+const exportJsonl = exportRows.map((r) => JSON.stringify(r)).join("\n") + "\n";
 route("https://static.openfoodfacts.org/robots.txt", text("User-agent: *\nDisallow: /cgi"));
 route("https://static.openfoodfacts.org/data/en.openfoodfacts.org.products.csv.gz", () =>
   new Response(exportGz, { headers: { "last-modified": "Tue, 01 Dec 2026 10:00:00 GMT" } })
 );
+route(JSONL_URL, () => new Response(gz(exportJsonl), { headers: { "last-modified": "Tue, 01 Dec 2026 10:00:00 GMT" } }));
 
 const rec = recordFromProduct(Object.fromEntries(COLS.map((c, i) => [c, row(exportRows[4]).split("\t")[i]])));
 // Stopping early aborts the export download mid-stream; that must not crash the process
@@ -152,6 +166,28 @@ assert.ok(flavours.some((f) => f.name === "Kesar Pista Royale" && f.verified ===
 assert.ok(flavours.some((f) => f.name === "Chocolate" && f.base_type === "vegan"));
 // Every record keeps where it came from.
 assert.equal((await q(sql`SELECT count(*)::int n FROM products p WHERE NOT EXISTS (SELECT 1 FROM sources s WHERE s.entity_type = 'product' AND s.entity_id = p.id)`))[0].n, 0);
+// ...under its licence, with no raw JSON for this bulk source.
+assert.deepEqual(
+  await q(sql`SELECT DISTINCT license, raw_json IS NULL AS no_raw FROM sources WHERE source_name = 'openfoodfacts'`),
+  [{ license: "ODbL-1.0", no_raw: true }]
+);
+// The JSONL fields: ranked ingredients with declared vs estimated percentages, nutrition, quantity.
+const kesar = (await q(sql`SELECT id, quantity, quantity_unit, ingredients_quality, ingredients_source FROM products WHERE barcode = '8901262010017'`))[0];
+assert.deepEqual([kesar.quantity, kesar.quantity_unit, kesar.ingredients_source], [1000, "ml", "openfoodfacts"]);
+assert.ok(kesar.ingredients_quality > 0.9);
+const ranked = await q(sql`SELECT pi.rank, i.name, i.taxonomy_id, pi.percent, pi.percent_min, pi.percent_max, pi.percent_kind
+                           FROM product_ingredients pi JOIN ingredients i ON i.id = pi.ingredient_id WHERE pi.product_id = ${kesar.id} ORDER BY pi.rank`);
+assert.deepEqual(ranked.map((r) => [r.rank, r.name, r.percent, r.percent_kind]), [
+  [1, "Milk solids", 61.5, "estimated"],
+  [2, "sugar", 36.5, "estimated"],
+  [3, "pistachio", 2, "declared"],
+]);
+assert.deepEqual([ranked[0].taxonomy_id, ranked[0].percent_min, ranked[0].percent_max], ["en:milk-solids", 33.3, 98]);
+const nut = (await q(sql`SELECT per, energy_kcal, fat, saturated_fat, sugars, salt, proteins, source_name FROM nutrition WHERE product_id = ${kesar.id}`))[0];
+assert.deepEqual(nut, { per: "100g", energy_kcal: 210, fat: 11, saturated_fat: 7.2, sugars: 22.5, salt: 0.1, proteins: null, source_name: "openfoodfacts" });
+// A product with only label text gets its list parsed from it (declared percentages only).
+const rajbhogList = await q(sql`SELECT count(*)::int n FROM product_ingredients pi JOIN products p ON p.id = pi.product_id WHERE p.barcode = '8901262010024'`);
+assert.equal(rajbhogList[0].n, 0); // no ingredient text at all: nothing to list
 
 // Run 3: only delta files newer than the export are read.
 const deltaRow = { code: "8901262010031", product_name: "Amul Mango Sorbet 500 ml", brands: "Amul", categories_tags: ["en:ice-creams-and-sorbets", "en:sorbets"], quantity: "500 ml" };
@@ -182,15 +218,14 @@ await handle.close();
   const fresh = await openDb({ mode: "pglite", memory: true });
   await migrateDb(fresh);
   let downloads = 0;
-  const exportUrl = "https://static.openfoodfacts.org/data/en.openfoodfacts.org.products.csv.gz";
+  const exportUrl = JSONL_URL;
   const headers = { "last-modified": "Tue, 01 Dec 2026 10:00:00 GMT" };
   const keep = routes.get(exportUrl);
   route(exportUrl, () => {
     downloads++;
-    if (downloads > 1) return new Response(exportGz, { headers });
-    // First attempt: the header and some rows arrive, then the connection resets.
-    const plain = [COLS.join("\t"), ...exportRows.map(row)].join("\n") + "\n";
-    const partial = zlib.gzipSync(Buffer.from(plain.split("\n").slice(0, 3).join("\n") + "\n"), { finishFlush: zlib.constants.Z_SYNC_FLUSH });
+    if (downloads > 1) return new Response(gz(exportJsonl), { headers });
+    // First attempt: some rows arrive, then the connection resets.
+    const partial = zlib.gzipSync(Buffer.from(exportJsonl.split("\n").slice(0, 2).join("\n") + "\n"), { finishFlush: zlib.constants.Z_SYNC_FLUSH });
     const reset = Object.assign(new TypeError("terminated"), { cause: Object.assign(new Error("read ECONNRESET"), { code: "ECONNRESET" }) });
     const body = new ReadableStream({
       start(c) {
@@ -215,11 +250,15 @@ await handle.close();
   await fresh.close();
 }
 
-// Indian "frozen desserts" (vegetable-fat ice cream, as Indian rules require it to be sold) count as ice cream
-// in India only; the one-off India pass reads just those rows, with its own checkpoint.
-assert.equal(isIceCream("en:desserts,en:frozen-desserts", "en:india"), true);
-assert.equal(isIceCream("en:desserts,en:frozen-desserts", "en:france"), false); // frozen cakes elsewhere stay out
-assert.equal(isIceCream("en:ice-creams", ""), true);
+// Frozen desserts count everywhere (they used to count in India only, where vegetable-fat ice cream must be sold as
+// "frozen dessert"), except frozen cakes and fruit; the one-off India pass reads just Indian rows, own checkpoint.
+assert.equal(isIceCream("en:desserts,en:frozen-desserts"), true);
+assert.equal(isIceCream("en:desserts,en:frozen-desserts,en:frozen-cakes"), false);
+assert.equal(isIceCream("en:frozen-desserts,en:frozen-cakes,en:ice-cream-cakes"), true); // an ice cream cake is ice cream
+assert.equal(isIceCream("en:ice-creams"), true);
+assert.equal(isIceCream("en:ice-cream-bars"), true);
+assert.equal(isIceCream("en:gelato"), true);
+assert.equal(isIceCream("en:desserts,en:puddings"), false);
 {
   const fresh = await openDb({ mode: "pglite", memory: true });
   await migrateDb(fresh);
@@ -366,6 +405,131 @@ assert.equal(headingProduct("<h1>About us</h1>", "https://havmor.test/about-us")
   assert.ok(err instanceof ScanError);
   assert.deepEqual(err.blocked.map((b) => [b.url, b.reason]), [[`${closed}/`, "robots"]]);
   assert.match(err.blocked[0].message, /robots\.txt/);
+}
+
+// --- USDA FoodData Central + Open Prices, end to end -------------------------------------------------------
+{
+  const { default: usda, cleanFdcName, isFrozenDessert, recordFromFood, nutritionFromFood } = await import("../src/crawler/adapters/usda.js");
+  const { default: openprices, priceFrom } = await import("../src/crawler/adapters/openprices.js");
+  const { ingest } = await import("../src/crawler/run.js");
+  const { Store } = await import("../src/db/store.js");
+
+  assert.equal(cleanFdcName("BATCH, ICE CREAM, SALTED CARAMEL, SALTED CARAMEL", ["Batch"]), "Salted Caramel Ice Cream");
+  assert.equal(cleanFdcName("MINT CHOCOLATE CHIP ICE CREAM, MINT CHOCOLATE CHIP", []), "Mint Chocolate Chip Ice Cream");
+  assert.equal(isFrozenDessert({ brandedFoodCategory: "Ice Cream & Frozen Yogurt", description: "Keebler Cones Waffle Cone 264ct" }), false);
+  assert.equal(isFrozenDessert({ brandedFoodCategory: "Other Frozen Desserts", description: "ICE CREAM CAKE, CHOCOLATE" }), true);
+  assert.equal(isFrozenDessert({ brandedFoodCategory: "Other Frozen Desserts", description: "NEW YORK-STYLE CHEESECAKE" }), false);
+  assert.equal(recordFromFood({ brandOwner: "NOT A BRANDED ITEM", description: "VANILLA ICE CREAM", gtinUpc: "20741068" }), null);
+  assert.deepEqual(nutritionFromFood({ servingSizeUnit: "g", foodNutrients: [{ nutrient: { id: 1008 }, amount: 250 }, { nutrient: { id: 1093 }, amount: 80 }] }),
+    { per: "100g", energyKcal: 250, fat: null, saturatedFat: null, carbohydrates: null, sugars: null, fiber: null, proteins: null, salt: 0.2 });
+
+  // A tiny zip holding one JSON file, one food per line, exactly as FDC publishes it.
+  const foods = [
+    { fdcId: 1, description: "MINT CHOCOLATE CHIP ICE CREAM, MINT CHOCOLATE CHIP", brandOwner: "VAN LEEUWEN", gtinUpc: "718122357262",
+      brandedFoodCategory: "Ice Cream & Frozen Yogurt", packageWeight: "14 fl oz/414 mL", servingSizeUnit: "g",
+      ingredients: "CREAM, MILK, EGG YOLK, CANE SUGAR, ORGANIC PEPPERMINT, CHOCOLATE (12%)",
+      foodNutrients: [{ nutrient: { id: 1008 }, amount: 260 }, { nutrient: { id: 1004 }, amount: 16 }] },
+    { fdcId: 2, description: "Keebler Cones Waffle Cone 264ct", brandOwner: "Kellogg Company US", gtinUpc: "10030100800337", brandedFoodCategory: "Ice Cream & Frozen Yogurt" },
+    { fdcId: 3, description: "APPLE JUICE", brandOwner: "Juicy", gtinUpc: "1234567890123", brandedFoodCategory: "Fruit & Vegetable Juice, Nectars & Fruit Drinks" },
+    // Open Food Facts already has this one (13 digits there, 12 here), with OCR-garbled text.
+    { fdcId: 4, description: "STRAWBERRY ICE CREAM, STRAWBERRY", brandOwner: "Tillamook County Creamery Association", brandName: "TILLAMOOK",
+      gtinUpc: "072830001234", brandedFoodCategory: "Ice Cream & Frozen Yogurt", packageWeight: "48 oz",
+      ingredients: "CREAM, MILK, STRAWBERRIES, SUGAR, CORN SYRUP, NATURAL FLAVOR",
+      foodNutrients: [{ nutrient: { id: 1008 }, amount: 230 }] },
+  ];
+  const json = `{"BrandedFoods": [\n${foods.map((f) => JSON.stringify(f)).join(",\n")}\n]}\n`;
+  const deflated = zlib.deflateRawSync(Buffer.from(json));
+  const name = Buffer.from("FoodData_Central_branded_food_json_2026-10-29.json");
+  const header = Buffer.alloc(30);
+  header.writeUInt32LE(0x04034b50, 0);
+  header.writeUInt16LE(20, 4);
+  header.writeUInt16LE(8, 8); // deflate
+  header.writeUInt32LE(deflated.length, 18);
+  header.writeUInt32LE(json.length, 22);
+  header.writeUInt16LE(name.length, 26);
+  const zip = Buffer.concat([header, name, deflated, Buffer.from("PK\x01\x02 central directory follows")]);
+  route("https://fdc.nal.usda.gov/robots.txt", text("User-agent: *\nDisallow:"));
+  route("https://fdc.nal.usda.gov/download-datasets/", text(
+    '<a href="/fdc-datasets/FoodData_Central_branded_food_json_2026-04-30.zip">Apr</a> <a href="/fdc-datasets/FoodData_Central_branded_food_json_2026-10-29.zip">Oct</a>'
+  ));
+  let zipDownloads = 0;
+  route("https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_branded_food_json_2026-10-29.zip", () => (zipDownloads++, new Response(zip)));
+
+  const fresh = await openDb({ mode: "pglite", memory: true });
+  await migrateDb(fresh);
+  const fq = async (s) => rowsOf(await fresh.db.execute(s));
+  await ingest(new Store(fresh.db), recordFromProduct({
+    code: "0072830001234", product_name: "Tillamook Strawberry Ice Cream", brands: "Tillamook", categories_tags: "en:ice-creams",
+    ingredients_text: "Arial (Strawberry), crearn, iscuit, m1lk, sugsr", quantity: "1.42 L",
+  }));
+  const before = (await fq(sql`SELECT ingredients_quality FROM products WHERE barcode = '0072830001234'`))[0];
+  assert.ok(before.ingredients_quality < 0.5, `garbled OCR scores low (${before.ingredients_quality})`);
+
+  const run = await runAdapter(fresh.db, usda, { limit: 100, log: quiet });
+  assert.equal(run.status, "ok");
+  assert.equal(run.found, 2); // the cone and the juice are left out
+  // Matched across leading zeros: still one Tillamook product, keeping Open Food Facts' name and brand ...
+  const tilla = await fq(sql`SELECT p.id, p.product_name, b.name AS brand, p.ingredients, p.ingredients_source, p.size
+                             FROM products p JOIN brands b ON b.id = p.brand_id WHERE p.barcode LIKE '%72830001234'`);
+  assert.equal(tilla.length, 1);
+  assert.deepEqual([tilla[0].product_name, tilla[0].brand, tilla[0].size], ["Tillamook Strawberry Ice Cream", "Tillamook", "1.42 L"]);
+  // ... but the clean USDA label replaces the garbled text, and its list replaces the garbled list.
+  assert.equal(tilla[0].ingredients_source, "usda");
+  assert.match(tilla[0].ingredients, /^CREAM, MILK, STRAWBERRIES/);
+  const list = await fq(sql`SELECT i.name FROM product_ingredients pi JOIN ingredients i ON i.id = pi.ingredient_id WHERE pi.product_id = ${tilla[0].id} ORDER BY pi.rank`);
+  assert.deepEqual(list.map((r) => r.name), ["CREAM", "MILK", "STRAWBERRIES", "SUGAR", "CORN SYRUP", "NATURAL FLAVOR"]);
+  assert.equal((await fq(sql`SELECT energy_kcal, source_name FROM nutrition WHERE product_id = ${tilla[0].id}`))[0].source_name, "usda");
+  // A new US product, its declared percentage, pack quantity, licence.
+  const vl = (await fq(sql`SELECT p.id, p.product_name, b.name AS brand, p.quantity, p.quantity_unit, p.countries FROM products p JOIN brands b ON b.id = p.brand_id WHERE p.barcode = '718122357262'`))[0];
+  assert.deepEqual([vl.product_name, vl.brand, vl.quantity, vl.quantity_unit, vl.countries], ["Mint Chocolate Chip Ice Cream", "Van Leeuwen", 414, "ml", ["United States"]]);
+  assert.deepEqual(await fq(sql`SELECT percent, percent_kind FROM product_ingredients WHERE product_id = ${vl.id} AND percent IS NOT NULL`), [{ percent: 12, percent_kind: "declared" }]);
+  assert.deepEqual(await fq(sql`SELECT DISTINCT license FROM sources WHERE source_name = 'usda'`), [{ license: "public-domain" }]);
+  // Finished: the same release isn't downloaded again.
+  await runAdapter(fresh.db, usda, { limit: 100, log: quiet });
+  assert.equal(zipDownloads, 1);
+
+  // A garbled Open Food Facts re-read never takes the clean label back.
+  await ingest(new Store(fresh.db), recordFromProduct({
+    code: "0072830001234", product_name: "Tillamook Strawberry Ice Cream", brands: "Tillamook", categories_tags: "en:ice-creams",
+    ingredients_text: "Arial (Strawberry), crearn, iscuit, m1lk, sugsr",
+  }));
+  assert.equal((await fq(sql`SELECT ingredients_source FROM products WHERE id = ${tilla[0].id}`))[0].ingredients_source, "usda");
+
+  // Open Prices: the category pass, then the barcode list, then per-barcode prices for the rest.
+  assert.equal(priceFrom({ type: "CATEGORY", price: 3, currency: "EUR" }), null);
+  const P = (id, code, extra = {}) => ({ id, type: "PRODUCT", product_code: code, price: 5.99, currency: "usd", date: "2026-11-02", price_per: null,
+    product: { product_quantity: 1420, product_quantity_unit: "ml" }, location: { type: "OSM", osm_address_country: "United States" }, ...extra });
+  route("https://prices.openfoodfacts.org/robots.txt", text(""));
+  route("https://prices.openfoodfacts.org/api/v1/prices", (_opts, url) => {
+    const params = new URL(url).searchParams;
+    const cat = params.get("product__categories_tags__contains");
+    if (cat === "en:frozen-desserts") return Response.json({ items: [P(1, "0072830001234"), P(2, "9999999999999"), { id: 3, type: "CATEGORY", price: 2, currency: "EUR" }], pages: 1 });
+    if (cat) return Response.json({ items: [], pages: 0 });
+    if (params.get("product_code") === "718122357262") {
+      return Response.json({ items: [P(4, "718122357262", { price: 12, price_per: "KILOGRAM", currency: "EUR", location: { type: "OSM", osm_address_country: "France" } })], pages: 1 });
+    }
+    return Response.json({ items: [], pages: 0 });
+  });
+  route("https://prices.openfoodfacts.org/api/v1/products", () => Response.json({ items: [{ code: "718122357262" }, { code: "0072830001234" }, { code: "5555" }], pages: 1 }));
+  const pr = await runAdapter(fresh.db, openprices, { limit: 100, log: quiet });
+  assert.equal(pr.status, "ok", JSON.stringify(pr.errors));
+  const prices = await fq(sql`SELECT p.barcode, x.price, x.currency, x.quantity, x.unit, x.price_per_kg_l, x.country, x.date, x.license, x.external_id
+                              FROM prices x JOIN products p ON p.id = x.product_id ORDER BY x.external_id`);
+  assert.deepEqual(prices.map((r) => [r.barcode, Number(r.price), r.currency, r.unit, Number(r.price_per_kg_l), r.country, r.license, r.external_id]), [
+    ["0072830001234", 5.99, "USD", "ml", 4.22, "United States", "ODbL-1.0", "1"], // $5.99 / 1.42 L
+    ["718122357262", 12, "EUR", "g", 12, "France", "ODbL-1.0", "4"], // priced per kg already
+  ]);
+  // Run again: prices are upserted by their Open Prices id, never duplicated.
+  await runAdapter(fresh.db, openprices, { limit: 100, staleDays: 0, log: quiet });
+  assert.equal((await fq(sql`SELECT count(*)::int n FROM prices`))[0].n, 2);
+  await fresh.close();
+}
+
+// Widened Wikidata: a dairy is a company only, and dairy buildings are dropped.
+{
+  const rows = (id, label, kind) => [{ item: { value: `http://www.wikidata.org/entity/${id}` }, label: { value: label }, kind: { value: kind } }];
+  const recs = recordsFromBindings([...rows("Q1", "Campina", "dairy"), ...rows("Q2", "dairy in Attu Manor", "dairy"), ...rows("Q3", "Amul", "dairy"), ...rows("Q3", "Amul", "company")]);
+  assert.deepEqual(recs.map((r) => [r.company?.name, r.brand?.name ?? null]), [["Campina", null], ["Amul", "Amul"]]);
 }
 
 console.log("Adapter checks passed.");

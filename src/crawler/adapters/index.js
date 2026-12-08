@@ -4,7 +4,10 @@
 import wikidata from "./wikidata.js";
 import wikipedia from "./wikipedia.js";
 import seeds from "./seeds.js";
-import openfoodfacts, { openfoodfactsIndia } from "./openfoodfacts.js";
+import openfoodfacts, { openfoodfactsIndia, openfoodfactsBackfill } from "./openfoodfacts.js";
 import brandsites from "./brandsites.js";
+import usda from "./usda.js";
+import openprices from "./openprices.js";
 
-export const ADAPTERS = [wikidata, wikipedia, seeds, openfoodfacts, brandsites, openfoodfactsIndia];
+// Open Prices runs after the product sources so it can match their barcodes.
+export const ADAPTERS = [wikidata, wikipedia, seeds, openfoodfacts, usda, brandsites, openprices, openfoodfactsIndia, openfoodfactsBackfill];

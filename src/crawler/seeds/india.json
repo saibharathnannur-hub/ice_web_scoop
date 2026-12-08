@@ -1,12 +1,12 @@
 {
-  "about": "Major Indian ice cream brands, their makers and official websites. Each website was checked by hand on 2026-12-07 (the homepage names the brand). sameAs lists stored spellings that are the same brand and get merged into it.",
+  "about": "Major Indian ice cream brands, their makers and official websites. Each website was checked by hand (the homepage names the brand): the first 16 on 2026-12-07, the rest on 2026-12-08. A brand with no website listed had none that could be confirmed. sameAs lists stored spellings that are the same brand and get merged into it.",
   "country": "India",
   "brands": [
     { "brand": "Amul", "company": "Gujarat Cooperative Milk Marketing Federation", "website": "https://www.amul.com/" },
-    { "brand": "Havmor", "company": "Havmor Ice Cream", "parent": "Lotte Wellfood", "website": "https://www.havmor.com/", "sameAs": ["Havmore"] },
+    { "brand": "Havmor", "company": "Havmor Ice Cream", "parent": "Lotte Wellfood", "website": "https://www.havmor.com/", "sameAs": [ "Havmore" ] },
     { "brand": "Vadilal", "company": "Vadilal Industries", "website": "https://www.vadilalicecreams.com/" },
     { "brand": "Kwality Wall's", "company": "Kwality Wall's", "website": "https://www.kwalitywalls.in/" },
-    { "brand": "Naturals", "company": "Kamaths Ourtimes Ice Creams", "website": "https://www.naturalicecreams.in/", "sameAs": ["Natural Ice Cream"] },
+    { "brand": "Naturals", "company": "Kamaths Ourtimes Ice Creams", "website": "https://www.naturalicecreams.in/", "sameAs": [ "Natural Ice Cream" ] },
     { "brand": "Arun Icecreams", "company": "Hatsun Agro Product", "website": "https://www.arunicecreams.in/" },
     { "brand": "Ibaco", "company": "Hatsun Agro Product", "website": "https://www.ibaco.in/" },
     { "brand": "Hangyo", "company": "Hangyo Ice Creams", "website": "https://hangyo.in/" },
@@ -17,6 +17,13 @@
     { "brand": "Hocco", "website": "https://www.hocco.in/" },
     { "brand": "Go Zero" },
     { "brand": "Dinshaw's", "company": "Dinshaw's Dairy Foods", "website": "https://www.dinshaws.co.in/" },
-    { "brand": "Nirula's", "website": "https://www.nirulas.com/" }
+    { "brand": "Nirula's", "website": "https://www.nirulas.com/" },
+    { "brand": "Nandini", "company": "Karnataka Co-operative Milk Producers' Federation", "website": "https://www.kmfnandini.coop/", "sameAs": [ "KMF Nandini" ] },
+    { "brand": "Hatsun", "company": "Hatsun Agro Product", "website": "https://www.hap.in/" },
+    { "brand": "Top N Town", "website": "https://topntown.com/" },
+    { "brand": "Gelato Italiano" },
+    { "brand": "Apsara Ice Creams", "website": "https://apsaraicecreams.com/", "sameAs": [ "Apsara" ] },
+    { "brand": "Pabrai's", "website": "https://www.pabrais.com/", "sameAs": [ "Pabrais" ] },
+    { "brand": "Giani's", "website": "https://www.gianisicecream.com/", "sameAs": [ "Gianis", "Giani" ] }
   ]
 }

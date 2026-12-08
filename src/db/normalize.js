@@ -244,6 +244,53 @@ export function parseSizeMl(quantity) {
   return total > 0 && total < 100000 ? total : null;
 }
 
+/**
+ * A pack's net quantity as { quantity, unit } in g or ml ("4 x 100 ml" -> 400 ml, "1.5 L" -> 1500 ml,
+ * "16 fl oz" -> 473 ml, "1 pint" -> 473 ml, "500 g" -> 500 g, "14 oz" -> 397 g), or null.
+ * Volume wins when a label gives both ("500 ml / 300 g"): ice cream is sold by volume and priced per litre.
+ */
+export function parseQuantity(text) {
+  const s = String(text ?? "").toLowerCase().replace(/(\d),(\d)/g, "$1.$2");
+  const ml = parseSizeMl(s);
+  if (ml) return { quantity: ml, unit: "ml" };
+  const pint = /(?:(\d+(?:\.\d+)?)\s*x\s*)?(\d+(?:\.\d+)?|half|one)?\s*(pints?|quarts?|qt|gallons?|gal)\b/.exec(s);
+  if (pint) {
+    const count = pint[1] ? Number(pint[1]) : 1;
+    const n = pint[2] === "half" ? 0.5 : pint[2] && pint[2] !== "one" ? Number(pint[2]) : 1;
+    const per = /^p/.test(pint[3]) ? 473.176 : /^q/.test(pint[3]) ? 946.353 : 3785.41;
+    const total = Math.round(count * n * per);
+    if (total > 0 && total < 100000) return { quantity: total, unit: "ml" };
+  }
+  const m = /(?:(\d+(?:\.\d+)?)\s*x\s*)?(\d+(?:\.\d+)?)\s*(kg|g|gr|grams?|gm|oz|lbs?)\b/.exec(s);
+  if (!m) return null;
+  const count = m[1] ? Number(m[1]) : 1;
+  const n = Number(m[2]);
+  const g = m[3] === "kg" ? n * 1000 : m[3] === "oz" ? n * 28.3495 : m[3].startsWith("lb") ? n * 453.592 : n;
+  const total = Math.round(count * g);
+  return total > 0 && total < 100000 ? { quantity: total, unit: "g" } : null;
+}
+
+/** Price per kg (for g) or per litre (for ml), rounded to cents; null when either side is missing. */
+export function pricePerKgL(price, quantity) {
+  const p = Number(price);
+  const q = Number(quantity);
+  if (!(p > 0) || !(q > 0)) return null;
+  return Math.round((p / q) * 1000 * 100) / 100;
+}
+
+/**
+ * The spellings one barcode may be stored under: GTIN-14 / EAN-13 / UPC-A differ only by leading zeros
+ * (USDA "070640012345" is Open Food Facts "0070640012345").
+ */
+export function barcodeVariants(code) {
+  const digits = String(code ?? "").replace(/\D/g, "");
+  if (digits.length < 8) return digits ? [digits] : [];
+  const core = digits.replace(/^0+/, "");
+  const out = new Set([digits]);
+  for (const len of [8, 12, 13, 14]) if (core.length <= len) out.add(core.padStart(len, "0"));
+  return [...out];
+}
+
 // ---------------------------------------------------------------------------------------------------------
 // Fuzzy matching
 // ---------------------------------------------------------------------------------------------------------

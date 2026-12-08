@@ -3,6 +3,19 @@
 //   node test/offline-report.mjs
 import assert from "node:assert/strict";
 
+// The fixtures are from 19-20 Sep 2026 and reports keep only the last N days: run the clock from the evening of
+// 20 Sep 2026 (still ticking, so timings work), or the test fails once the calendar moves on.
+const RealDate = Date;
+const clockOffset = RealDate.UTC(2026, 8, 20, 20, 0, 0) - RealDate.now();
+globalThis.Date = class extends RealDate {
+  constructor(...args) {
+    super(...(args.length ? args : [RealDate.now() + clockOffset]));
+  }
+  static now() {
+    return RealDate.now() + clockOffset;
+  }
+};
+
 import "./mockFetch.mjs";
 const log = globalThis.__mockLog;
 
