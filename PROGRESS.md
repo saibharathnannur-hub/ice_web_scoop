@@ -4,8 +4,13 @@ Branch: `feature/global-dataset` (off `main` after PR #1 merged). Started 2026-1
 
 ## NEEDS SAI
 
-_Nothing open._ (Answered 2026-12-08: code licence = MIT → `LICENSE`; dataset ODbL moved to `DATA_LICENSE`;
-Sai will trigger the first draft release after merge.)
+- **Optional: smoke-testing the Vercel preview.** Previews sit behind Vercel Deployment Protection (302 to login), so
+  `scripts/check-endpoints.js` can't reach them. To let it, create a "Protection Bypass for Automation" secret
+  (Vercel → Project → Settings → Deployment Protection) and put it in `.env` as `VERCEL_AUTOMATION_BYPASS_SECRET`.
+  Until then I run the same checks against a local server on Neon (same code, same database). Not blocking.
+
+Answered 2026-12-08: code licence = MIT → `LICENSE`; dataset ODbL moved to `DATA_LICENSE`; Sai will trigger the first
+draft release after merge.
 
 ## Plan
 
