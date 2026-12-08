@@ -15,3 +15,6 @@ deploy.bat
 
 # db:cleanup --dry-run previews
 review/*.preview.csv
+
+# open-data export output
+dist/

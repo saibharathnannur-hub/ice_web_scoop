@@ -1,0 +1,69 @@
+# Builds the open dataset (openly licensed records only: see DATASHEET.md and ATTRIBUTION.md) on the 1st of every
+# month and attaches it to a new GitHub Release tagged data-YYYY-MM-DD. Needs the same DATABASE_URL secret as the crawl.
+# It only reads the database (apart from applying pending migrations, as every script does).
+name: Open dataset release
+
+on:
+  schedule:
+    - cron: "40 6 1 * *" # 1st of the month, 06:40 UTC (after the daily crawl)
+  workflow_dispatch:
+    inputs:
+      draft:
+        description: "Create the release as a draft (to check it before publishing)"
+        type: boolean
+        default: false
+
+# Don't export while a crawl is half-way through writing.
+concurrency:
+  group: crawl
+  cancel-in-progress: false
+
+permissions:
+  contents: write # to create the release and its tag
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - name: Check the secret is set
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::Add the DATABASE_URL repository secret (your Neon connection string) first."
+            exit 1
+          fi
+      - run: npm ci
+      - name: Build the export
+        run: npm run export:open -- --out=dist/open-dataset
+      - name: Package
+        id: pkg
+        run: |
+          TAG="data-$(date -u +%Y-%m-%d)"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          (cd dist && zip -qr "icecream-open-dataset-$TAG.zip" open-dataset)
+          node -e '
+            const m = require("./dist/open-dataset/manifest.json");
+            const rows = Object.entries(m.tables).map(([t, v]) => `| ${t} | ${v.rows.toLocaleString("en")} |`).join("\n");
+            const src = m.sources.map((s) => `| ${s.source} | ${s.license} | ${s.rows.toLocaleString("en")} |`).join("\n");
+            console.log(`Openly licensed ice cream records (ODbL 1.0), generated ${m.generatedAt}.\n\nEach table comes as CSV, JSON and Parquet. Read DATASHEET.md (what is in it and what is not) and ATTRIBUTION.md (how to credit) inside the zip.\n\n| Table | Rows |\n|---|---|\n${rows}\n\n| Source | Licence | Source rows |\n|---|---|---|\n${src}\n`);
+          ' > dist/notes.md
+          cat dist/notes.md
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.pkg.outputs.tag }}
+          DRAFT: ${{ inputs.draft && '--draft' || '' }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "dist/icecream-open-dataset-$TAG.zip" dist/open-dataset/manifest.json --clobber
+          else
+            gh release create "$TAG" $DRAFT --title "Open dataset $TAG" --notes-file dist/notes.md --target "$GITHUB_SHA" \
+              "dist/icecream-open-dataset-$TAG.zip" dist/open-dataset/manifest.json
+          fi
