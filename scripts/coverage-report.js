@@ -64,6 +64,45 @@ try {
   const topBrands = await q(sql`${FACTS}
     SELECT b.name AS brand, coalesce(b.country, '') AS country, ${COUNTS}, (b.website IS NOT NULL) AS has_website
     FROM f JOIN brands b ON b.id = f.brand_id GROUP BY b.id ORDER BY 3 DESC LIMIT 50`);
+  // --- storage -------------------------------------------------------------------------------------------
+  const LIMIT_MB = 400;
+  const tables = await q(sql`SELECT relname AS name, pg_total_relation_size(relid)::bigint AS bytes, n_live_tup::bigint AS rows
+    FROM pg_stat_user_tables ORDER BY 2 DESC`);
+  const [db] = await q(sql`SELECT pg_database_size(current_database())::bigint AS bytes, (SELECT count(*) FROM products)::int AS products`);
+  const sourcesT = tables.find((x) => x.name === "sources");
+  const perSourceRow = sourcesT && Number(sourcesT.rows) ? Number(sourcesT.bytes) / Number(sourcesT.rows) : 0;
+  // Brand / flavour citations bulk sources wrote per product before 2026-12-08 (no longer written).
+  const [cit] = await q(sql`SELECT
+      count(*) FILTER (WHERE entity_type IN ('brand', 'flavour'))::int AS dropped,
+      count(DISTINCT entity_id) FILTER (WHERE entity_type = 'product')::int AS products
+    FROM sources WHERE source_name IN ('openfoodfacts', 'openfoodfacts-india', 'usda')`);
+  const perProduct = Number(db.bytes) / Math.max(1, db.products);
+  const perNewBulk = perProduct - (cit.products ? (cit.dropped / cit.products) * perSourceRow : 0);
+  // Weekly intake, measured on days without a bulk load (a run with --limit above the scheduled 5,000).
+  const days = await q(sql`WITH d AS (SELECT generate_series(date_trunc('day', min(created_at)), date_trunc('day', now()) - interval '1 day', interval '1 day') AS day FROM products),
+      bulk AS (SELECT DISTINCT date_trunc('day', started_at) AS day FROM crawl_runs WHERE coalesce((args->>'limit')::int, 0) > 5000)
+    SELECT d.day::date AS day, (SELECT count(*) FROM products p WHERE date_trunc('day', p.created_at) = d.day)::int AS products
+    FROM d WHERE d.day NOT IN (SELECT day FROM bulk) ORDER BY 1`);
+  const perWeek = days.length ? (days.reduce((s, d) => s + d.products, 0) / days.length) * 7 : null;
+  const mbPerWeek = perWeek == null ? null : (perWeek * perNewBulk) / 1048576;
+  const usedMb = Number(db.bytes) / 1048576;
+  const MIN_DAYS = 3;
+  const scale = `For scale: every 1,000 new products adds about ${((1000 * perNewBulk) / 1048576).toFixed(1)} MB, so ${n(Math.floor(((LIMIT_MB - usedMb) * 1048576) / perNewBulk))} more products fit in the budget.`;
+  const growth = days.length < MIN_DAYS
+    ? `not measurable yet: only ${days.length} day${days.length === 1 ? "" : "s"} without a bulk load so far (it needs ${MIN_DAYS}). It is measured automatically once the scheduled daily crawl has run on its own for a few days. ${scale}`
+    : `${scale} Measured: about ${n(Math.round(perWeek))} new products a week, measured on ${days.length} day${days.length === 1 ? "" : "s"} without a bulk load (${days.map((d) => `${d.day}: ${d.products}`).join(", ")}), so about **${mbPerWeek.toFixed(1)} MB a week**${mbPerWeek > 0 ? `, or **${n(Math.floor((LIMIT_MB - usedMb) / mbPerWeek))} weeks** until ${LIMIT_MB} MB` : ""}.${days.length < 7 ? " The sample is small, so treat this as a rough figure." : ""}`;
+  const storageMd = `## Storage
+
+Database: ${usedMb.toFixed(0)} MB of the ${LIMIT_MB} MB budget. Indexes are included in each table's size.
+
+${table(["Table", "MB", "Rows", "Bytes / row"], tables.filter((x) => Number(x.bytes) > 256 * 1024).map((x) => [x.name, (Number(x.bytes) / 1048576).toFixed(1), n(x.rows), Number(x.rows) ? n(Math.round(Number(x.bytes) / Number(x.rows))) : "–"]))}
+
+- About **${n(Math.round(perProduct))} bytes per product** today, everything included. A new Open Food Facts or USDA product
+  now costs about **${n(Math.round(perNewBulk))} bytes**: since 2026-12-08 these sources no longer write a brand and a flavour
+  citation per product (${n(cit.dropped)} such rows are still stored, about ${((cit.dropped * perSourceRow) / 1048576).toFixed(0)} MB, to be removed after the backfill).
+- **Weekly growth:** ${growth}
+`;
+
   const gaps = (r) => {
     const g = [];
     const share = (k) => Number(r[k]) / Number(r.products);
@@ -115,7 +154,8 @@ Brands per home country (top 25): ${brandCountries.map((r) => `${r.country} ${n(
 Biggest = most stored products. A gap means: prices on under 10% of products, nutrition or ingredient percentages on under 30%, ingredient text on under 50%, over 10% garbled text, quantity on under 50%, or no website.
 
 ${table(["#", "Brand", "Country", ...FACT_HEAD, "Gaps"], topBrands.map((r, i) => [i + 1, r.brand.replace(/\|/g, "/"), r.country, ...factCells(r), gaps(r)]))}
-`;
+
+${storageMd}`;
   function prices(rows) {
     return rows.length
       ? table(["Source", "Licence", "Prices", "Products", "Countries", "With price per kg/L"], rows.map((r) => [r.source, r.license, n(r.prices), n(r.products), n(r.countries), pct(r.per_kg_l, r.prices)]))

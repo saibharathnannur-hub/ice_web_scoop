@@ -2,6 +2,7 @@
 //   node test/export.mjs
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { sql } from "drizzle-orm";
 import os from "node:os";
 import path from "node:path";
 import { openDb } from "../src/db/client.js";
@@ -54,6 +55,8 @@ assert.deepEqual(p.licenses, ["ODbL-1.0"]);
 assert.ok(!("price" in p), "no scraped pack price column");
 
 assert.deepEqual(read("brands").map((b) => b.name), ["Zeta Glace"], "no brand known only from its own site");
+// Bulk sources cite the product only (no per-product brand / flavour rows), and the brand is still exported through it.
+assert.deepEqual((await db.execute(sql`SELECT entity_type FROM sources WHERE source_name = 'openfoodfacts' ORDER BY 1`)).rows.map((r) => r.entity_type), ["product"]);
 assert.deepEqual(read("product_ingredients").map((i) => [i.rank, i.ingredient, i.percent, i.percent_kind]),
   [[1, "Crème", 55, "estimated"], [2, "fraises", 20, "declared"], [3, "sucre", 25, "estimated"]]);
 assert.deepEqual(read("ingredients").map((i) => i.taxonomy_id).sort(), ["en:cream", "en:strawberry", "en:sugar"]);

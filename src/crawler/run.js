@@ -21,13 +21,20 @@ import { Store, startRun, finishRun, getCheckpoint, saveCheckpoint } from "../db
 import { parseIngredientText } from "../db/ingredients.js";
 
 /**
+ * Bulk product sources cite the product only. Its brand and flavour follow from the product row, and one citation per
+ * product for each of them (all with the product's URL) was over half of all source rows (2026-12-08: ~4 KB a product).
+ */
+export const PRODUCT_ONLY_CITATIONS = new Set(["openfoodfacts", "openfoodfacts-india", "usda"]);
+
+/**
  * Writes one record. Returns the ids it touched.
  * Source rows (which also mark the record as fetched, for --stale-days) are written last, so a record that
  * fails halfway is retried by the next run instead of being skipped as fresh.
  */
 export async function ingest(store, rec) {
   const sources = [];
-  const cite = (type, id, raw = null) => id && sources.push([type, id, raw]);
+  const productOnly = Boolean(rec.product) && PRODUCT_ONLY_CITATIONS.has(rec.sourceName);
+  const cite = (type, id, raw = null) => id && !(productOnly && (type === "brand" || type === "flavour")) && sources.push([type, id, raw]);
 
   let ownerId = null;
   if (rec.owner?.name) {

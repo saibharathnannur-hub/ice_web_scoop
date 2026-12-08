@@ -1,64 +1,75 @@
 type,kept name,merged name (now an alias),kept country,merged country,kept id,merged id
-company,Trader Joe's,Traders Joe,France,United States,402,2392
-company,Gianni (Aldi),Gianni’s (Aldi),France,United Kingdom,1205,2082
-company,Pam & Panorama,Pam Panorama,Italy,Italy,1603,2548
-company,Crosta & Mollica,Crosta Mollica,United Kingdom,United Kingdom,1845,2017
-company,Ben & Jerry's,Ben & Jerry,United States,Netherlands,286,2200
-company,Häagen-Dazs,Haagens dazs,United States,France,57,2163
-company,Mio & Rio,Mio Rio,Lithuania,Lithuania,2299,2300
-company,Protein Pints,Protein pint,Yugoslavia,United States,2359,2623
-company,Huber&Holly,Huber Holly,India,India,2719,2745
-brand,Trader Joe's,Traders Joe,France,United States,408,2349
-brand,Ben & Jerry's,Ben & Jerry,United States,Netherlands,265,2164
-brand,Ben & Jerry's,Ben % Jerry's,United States,,265,1062
-brand,Gianni’s (Aldi),Gianni (Aldi),United Kingdom,France,2050,1209
-brand,Pam & Panorama,Pam Panorama,Italy,Italy,1602,2496
-brand,Crosta & Mollica,Crosta Mollica,United Kingdom,United Kingdom,1827,1989
-brand,Häagen-Dazs,Haagens dazs,United States,France,47,2127
-brand,Mio & Rio,Mio Rio,Lithuania,Lithuania,2260,2261
-brand,Protein Pints,Protein pint,Yugoslavia,United States,2318,2566
-brand,Huber&Holly,Huber Holly,India,India,2655,2681
-flavour,Cookies & Cream,Cookie Cream,,,73,8850
-flavour,Chocolate Cookie,Chocolate & Cookies,,,144,1171
-flavour,Cocoa & Vanilla,Cocoa Vanilla,,,303,6806
-flavour,Strawberry & Vanilla,Strawberry Vanilla,,,3349,88
-flavour,Vanille Caramel,Vanille & Caramel,,,614,421
-flavour,Omelette Norvegienne Glacee,Omelettes Norvegiennes Glacees,,,871,7933
-flavour,Rhum Raisins,Rhum & Raisins,,,416,722
-flavour,Salted Caramel Cheesecake,Salted Caramel & Cheesecake,,,1201,1145
-flavour,Vanilla Cream,Vanilla & Cream,,,186,1149
-flavour,Haagen Dazs Pralines & Cream,Haagen Dazs Pralines Cream,,,1173,2979
-flavour,White Almond,White & Almond,,,2425,1219
-flavour,Caramel Vanilla,Caramel & Vanilla,,,1711,5065
-flavour,Peanut Caramel,Peanuts & Caramel,,,1697,9791
-flavour,Caramel & Nuts,Caramel Nuts,,,2034,9683
-flavour,Chocolate Salted Caramel,Chocolate & Salted Caramel,,,1210,238
-flavour,Cookies & Caramel,Cookie Caramel,,,2802,5000
-flavour,White Chocolate&Cookies,White Chocolate Cookies,,,2718,2800
-flavour,Peanut Cookie,Peanut & Cookies,,,2904,4546
-flavour,Mango & Raspberry,Mango Raspberry,,,1175,3507
-flavour,White Chocolate Almond,White Chocolate & Almond,,,2985,7304
-flavour,Salted Caramel Macadamia,Salted Caramel & Macadamia,,,9044,3572
-flavour,Cherry Vanilla,Cherry & Vanilla,,,3940,3700
-flavour,Mango & Passion Fruit,Mango Passion Fruit,,,369,6715
-flavour,Cookie Dough Vanilla,Cookie Dough & Vanilla,,,3793,6154
-flavour,-Raspberry,& Raspberry,,,5193,3827
-flavour,Fruits Rouges,Fruit Rouge,,,4550,4301
-flavour,Chocolate & Almond,Chocolate Almond,,,5195,5892
-flavour,Chocolate Hazelnut,Chocolate & Hazelnuts,,,6941,5321
-flavour,Lemon&Lime,Lemon Lime,,,5415,10401
-flavour,Brownie Cookie Dough,Brownies & Cookie Dough,,,6088,7787
-flavour,Cookie & Chocolate,Cookies Chocolate,,,6212,7413
-flavour,Salted Caramel Almond,Salted Caramel & Almonds,,,6314,8759
-flavour,Peanut Butter & Banana,Peanut Butter Banana,,,6763,10414
-flavour,Macaron Strawberry Raspberry,Macaron Strawberry & Raspberry,,,7175,8149
-flavour,Macaron Yuzu & Lemon,Macaron Yuzu Lemon,,,7241,8266
-flavour,Salted Caramel Pretzel,Salted Caramel & Pretzel,,,7371,9144
-flavour,Chocolat Blanc & Fraise,Chocolat Blanc Fraise,,,2401,2251
-flavour,Menthe Chocolat,Menthe & Chocolat,,,452,9369
-flavour,Vanille Fruits Rouges,Vanille & Fruits Rouges,,,729,9337
-flavour,Vanille Fruits Exotiques,Vanille & Fruits Exotiques,,,730,9324
-flavour,Menthe & Eclats De Chocolats,Menthe Eclats De Chocolat,,,1072,9338
-flavour,Chocolat Noisette,Chocolat & Noisettes,,,854,950
-flavour,Vanille Fruits Rouges,Vanille & Fruits Rouges,,,3142,7712
-flavour,Pistazie & Vanille,Pistazie Vanille,,,8437,9024
+brand,De Good Lish,De Good & Lish,United States,United States,3092,3600
+brand,Lifeice,Life Ice,United States,United States,3280,3279
+flavour,Chocolate Wafers,Chocolate & Wafer,,,56,18612
+flavour,Vanilla & Dark Chocolate,Vanilla Dark Chocolate,,,71,20413
+flavour,Neapolitan Chocolate Strawberry Vanilla,Neapolitan Chocolate Strawberry & Vanilla,,,14337,14354
+flavour,Assorted Junior Pops Orange Cherry & Grape,Assorted Junior Pops Orange Cherry Grape,,,14415,16327
+flavour,Vanilla Chocolate Strawberry,Vanilla Chocolate & Strawberry,,,14275,13888
+flavour,Coupes Glacees Chocolat,Coupe Glacee Chocolats,,,1426,10758
+flavour,Coupe Glacee Amarena,Coupes Glacees Amarena,,,8176,10759
+flavour,Buche Chocolat,Buche Chocolats,,,2663,10780
+flavour,Vanille Fraise Vanille Chocolat,Vanille Fraise & Vanille Chocolat,,,916,10803
+flavour,Cafe Liegeois,Cafes Liegeois,,,678,10845
+flavour,Exquise Chocolat,Exquise Chocolats,,,6638,10865
+flavour,Neapolitan Vanilla Chocolate & Strawberry,Neapolitan Vanilla-Chocolate-Strawberry,,,14344,13625
+flavour,Dark Chocolate & Almonds,Dark Chocolate Almond,,,1209,14765
+flavour,Peanut Butter & Cookie,Peanut Butter Cookies,,,4638,11161
+flavour,Assorted Twin Pops Cherry Grape & Orange,Assorted Twin Pops Cherry Grape Orange,,,14469,17026
+flavour,Caramel & Sea Salt,Caramel Sea Salt,,,2112,16450
+flavour,Chocolate Cherry,Chocolate & Cherry,,,2298,18480
+flavour,Almond,& Almond,,,2518,19026
+flavour,Parentheses Vanille,Parentheses Vanilles,,,6540,11405
+flavour,Vanille Fruits Rouges,Vanille & Fruits Rouges,,,3142,11508
+flavour,Sorbetto,& Sorbetto,,,204,15030
+flavour,Vanille Fraise,Vanille & Fraise,,,488,11599
+flavour,Strawberry Swirl,& Strawberry Swirl,,,12858,4252
+flavour,Creamy,& Creamy,,,13165,4329
+flavour,Sherbet,& Sherbet,,,11810,12122
+flavour,Vanilla Chocolate & Strawberry,Vanilla Chocolate Strawberry,,,11918,12639
+flavour,Rainbow Lemon Orange Lime Sherbet,Rainbow Lemon Orange & Lime Sherbet,,,12049,15974
+flavour,Vanilla Milk Chocolate,Vanilla & Milk Chocolate,,,18950,4572
+flavour,Chocolate & Hazelnut,Chocolate Hazelnut,,,4853,17347
+flavour,Vanilla Chocolate,Vanilla & Chocolate,,,12109,12116
+flavour,Pistachio Almond,Pistachio & Almonds,,,12129,5445
+flavour,Rainbow Sherbet Orange-Lime-Raspberry,Rainbow Sherbet Orange Lime & Raspberry,,,12556,12344
+flavour,Vanilla Chocolate Sundae,Vanilla & Chocolate Sundae,,,6400,20162
+flavour,Neapolitan Vanilla Strawberry Chocolate,Neapolitan Vanilla Strawberry & Chocolate,,,12593,12609
+flavour,Mint Chip,Mint & Chip,,,9839,12708
+flavour,Peanut Butter Caramel,Peanut Butter & Caramel,,,7223,18234
+flavour,Neapolitan Chocolate Strawberry Vanilla,Neapolitan Chocolate Strawberry & Vanilla,,,12765,12799
+flavour,Neapolitan Vanilla-Chocolate-Strawberry,Neapolitan Vanilla Chocolate & Strawberry,,,12555,12781
+flavour,Peanut Butter Chocolate,Peanut Butter & Chocolate,,,13871,7758
+flavour,Orange Cream Vanilla,Orange & Cream Vanilla,,,13183,18406
+flavour,Chocolate Chip Vanilla,Chocolate Chip & Vanilla,,,15530,13341
+flavour,Mango Passion Fruit,Mango & Passionfruit,,,15701,9980
+flavour,Lemonade Blue Raspberry Pops,Lemonade & Blue Raspberry Pops,,,13390,15903
+flavour,Rainbow Lime Orange & Lemon Sherbet,Rainbow Lime Orange Lemon Sherbet,,,14777,17024
+flavour,Neapolitan Strawberry Chocolate Vanilla,Neapolitan Strawberry Chocolate & Vanilla,,,14770,17161
+flavour,Junior Pops Orange Cherry Grape Lime,Junior Pops Orange Cherry Grape & Lime,,,14732,14806
+flavour,Caramel Sea Salt,Caramel & Sea Salt,,,14854,20208
+flavour,Pineapple Coconut,Pineapple & Coconut,,,7215,17680
+flavour,Vanilla & Orange Sherbet,Vanilla & Orange & Sherbet,,,13385,18648
+flavour,Caramel Cookie,Caramel & Cookies,,,13879,16057
+flavour,Cake Chocolate & Vanilla,Cake Chocolate; Vanilla,,,14001,20340
+flavour,Chocolate Vanilla Swirl,Chocolate & Vanilla Swirl,,,14002,19937
+flavour,Rainbow Orange Raspberry Lime Sherbet,Rainbow Orange Raspberry & Lime Sherbet,,,17298,18830
+flavour,Neapolitan Vanilla Strawberry & Chocolate,Neapolitan Vanilla Strawberry Chocolate,,,14217,14216
+flavour,Cake Vanilla Chocolate,Cake Vanilla & Chocolate,,,15433,15541
+flavour,French Vanilla Rich & Creamy,French Vanilla Rich Creamy,,,15771,17284
+flavour,Neapolitan Strawberry Vanilla & Chocolate,Neapolitan Strawberry-Vanilla-Chocolate,,,15923,18240
+flavour,Vanilla & Chocolate Wafers,Vanilla Chocolate Wafer,,,18895,16127
+flavour,Vanilla & Chocolate Vanilla; Chocolate,Vanilla & Chocolate Vanilla & Chocolate,,,19303,16365
+flavour,Chocolate Chip Cookies & Vanilla,Chocolate Chip Cookie Vanilla,,,17838,16796
+flavour,Raspberry Orange & Lime Rainbow Sherbet,Raspberry Orange Lime Rainbow Sherbet,,,11888,17103
+flavour,Rainbow Raspberry Orange & Lime Sherbet,Rainbow Raspberry Orange-Lime Sherbet,,,15704,19250
+flavour,Orange Cherry & Grape Assorted Junior Pops,Orange-Cherry-Grape Assorted Junior Pops,,,17181,18417
+flavour,Rainbow Orange Lime Raspberry Sherbet,Rainbow Orange Lime & Raspberry Sherbet,,,18009,17234
+flavour,Neapolitan Chocolate Vanilla Strawberry,Neapolitan Chocolate Vanilla & Strawberry,,,15460,17188
+flavour,Chocolate Peanut Butter Chocolate Swirled,Chocolate & Peanut Butter Chocolate Swirled,,,17754,20136
+flavour,Variety,& Variety,,,3339,19023
+flavour,Peanut Butter Chocolate,Peanut Butter & Chocolate,,,19709,20629
+flavour,Rainbow Lemon-Lime-Orange Sherbet,Rainbow Lemon Lime & Orange Sherbet,,,19716,20372
+flavour,Chocolate-Vanilla Chocolate; Vanilla,Chocolate & Vanilla Chocolate; Vanilla,,,19958,19808
+flavour,Extreme Chocolat,Extreme Chocolats,,,1870,10971
+flavour,Peanut Butter & Brownies,Peanut Butter Brownie,,,20223,20323

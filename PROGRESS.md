@@ -144,6 +144,29 @@ _(decisions I'd normally ask about, newest last)_
     **Contingency, only if the watch log projects over 380 MB:** (1) stop bulk sources (OFF, USDA) writing brand/flavour
     citation rows per product (the export already takes a product's brand via the product) and (2) delete the redundant
     existing ones (backup branch + dry run first) - roughly 45 MB; (3) null old OFF raw_json - 9 MB.
+33. **USDA finished** (2026-10-29 release, final run #36 ok, 0 errors, ~19:27 UTC). Row counts:
+    | | |
+    |---|---|
+    | Products with a USDA source | 14,141 (3,004 matched an Open Food Facts product by barcode, 11,137 new) |
+    | Ingredient text from USDA | 14,134 |
+    | Nutrition per 100 g from USDA | 14,061 |
+    | Ranked ingredient rows from USDA | 163,991 (384 with a declared %) |
+    | With pack quantity | 13,214 |
+    | Brands | 1,405 |
+    | Base types | dairy 10,520 · gelato 741 · vegan 700 · sorbet 648 · frozen yogurt 367 · unknown 281 · ice pop 183 · kulfi 2 |
+34. **Post-USDA steps** (backup branch `backup-before-post-usda-2026-12-08` = br-red-pond-bigr21ik, dry run of each first):
+    dupes merged 2 brands (De Good & Lish -> De Good Lish, Life Ice -> Lifeice) + 72 flavour spellings
+    (`review/auto_merged.csv`), 6,367 near-misses to `review/near_dupes.csv`; junk: 0 newly verified, 291 unverified
+    flavours with no products deleted (mostly frozen-yogurt flavours emptied by the USDA base-type repair); quality:
+    27,238 texts scored, 576 (2.1%) flagged; price-units: 368 prices got pack size + price per kg / L.
+35. **Contingency step 1 applied (Sai, 2026-12-08):** Open Food Facts and USDA product records no longer write brand and
+    flavour citation rows (`PRODUCT_ONLY_CITATIONS` in run.js); a new bulk product costs ~3.4 KB instead of ~4.5 KB.
+    Backfill restarted on the new code at 19:28 UTC. Steps 2-3 (delete the 71.5k old citations, ~35 MB; clear old OFF
+    raw_json, ~9 MB) wait for the backfill to finish. Not in step 1, noted for Sai: USDA also writes a company
+    citation per product (13,502 rows, ~7 MB); could be folded into step 2.
+36. **Coverage report: Storage section** (MB, rows and bytes per row per table; bytes per product now and for a new bulk
+    product; weekly growth measured on days without a bulk load, needing 3 such days, with a per-1,000-products figure
+    until then).
 
 ## Checkpoints
 
