@@ -13,6 +13,10 @@ import { buildNewsReport } from "../news/report.js";
 import { fetchCompanySales } from "../companySales.js";
 import { scanSite, ScanError } from "../scan.js";
 import { compareWithMyBrand } from "../compare.js";
+import { searchFlavourStored, searchFlavourOnline, onlineCacheKey } from "./flavourSearch.js";
+import { recordFromProduct } from "../crawler/adapters/openfoodfacts.js";
+import { politeFetch } from "../crawler/http.js";
+import { QueryError } from "./queries.js";
 
 const DAY = 24 * 60 * 60 * 1000;
 export const MAX_AGE = {
@@ -20,6 +24,8 @@ export const MAX_AGE = {
   zomato: 7 * DAY, // ratings drift slowly; each miss is a paid Apify run
   sales: 30 * DAY, // annual figures
   news: 60 * 60 * 1000, // news goes stale fast
+  scan: 7 * DAY, // a brand site's flavour list: "Refresh live" forces a new scan
+  flavour: 7 * DAY, // an online flavour search: what it found is in the tables; the cache only says "already asked"
 };
 
 const warn = (what, err) => console.warn(`[db] ${what} skipped: ${String(err?.message || err).slice(0, 200)}`);
@@ -91,13 +97,15 @@ export async function databaseLookup(name) {
 export async function scanAndStore(urls, options = {}) {
   let result = null;
   let failure = null;
+  // The same sites scanned within a week come from the cache (no fetches); "Refresh live" passes fresh.
+  const scanKey = JSON.stringify([listKey(urls), normalizeEntityName(options.brand || "") || null, listKey(options.zomatoUrls || [])]);
   try {
-    result = await scanSite(urls, options);
+    result = await cached("scan", scanKey, () => scanSite(urls, options), { fresh: Boolean(options.fresh) });
   } catch (err) {
     failure = err;
   }
   const db = await dbOrNull();
-  if (db && result) {
+  if (db && result && !result._cache?.hit) {
     try {
       await saveScan(db, result, { sites: Array.isArray(urls) ? urls : [urls], brand: options.brand });
     } catch (err) {
@@ -169,6 +177,49 @@ export async function withStoredFallback(db, result, { brand, zomatoUrls = [], b
     },
   };
 }
+
+/**
+ * Search by flavour, database first. Goes online (Open Prices' product list) only when asked (`online`) or when
+ * nothing is stored, and then only if this query hasn't been searched online within MAX_AGE.flavour, unless
+ * `fresh` forces it. What it finds is saved (source openfoodfacts, ODbL) and the answer re-read from the database.
+ * `online` in the answer says when the query last went online and what that found.
+ */
+export async function flavourSearch(text, { country = null, online = false, fresh = false, fetchJson = null } = {}) {
+  const db = await dbOrNull();
+  if (!db) throw new QueryError("The database isn't set up on this deployment yet (no DATABASE_URL).", 503);
+  let result = await searchFlavourStored(db, text, { country });
+  const key = onlineCacheKey(result);
+  let onlineInfo = null;
+  if (online || fresh || result.total === 0) {
+    try {
+      const searched = await cached(
+        "flavour",
+        key,
+        async () => {
+          const store = new Store(db);
+          const r = await searchFlavourOnline(result, {
+            fetchJson: fetchJson || ((url) => politeFetch(url, { as: "json", accept: "application/json", retries: 1 })),
+            save: (rec) => ingest(store, rec),
+            recordFromProduct,
+          });
+          return { found: r.found, saved: r.saved, terms: r.terms };
+        },
+        { fresh }
+      );
+      onlineInfo = { ...pickOnline(searched), searchedAt: searched._cache?.fetchedAt ?? null, fromCache: Boolean(searched._cache?.hit) };
+      if (!searched._cache?.hit && searched.saved) result = await searchFlavourStored(db, text, { country });
+    } catch (err) {
+      warn("online flavour search", err);
+      onlineInfo = { error: "The online search didn't answer; showing what is stored." };
+    }
+  } else {
+    const hit = await cacheGet(db, "flavour", key, Infinity).catch(() => null);
+    if (hit) onlineInfo = { ...pickOnline(hit.payload), searchedAt: hit.fetchedAt, fromCache: true };
+  }
+  return { ...result, online: onlineInfo && { ...onlineInfo, source: "Open Prices product list (Open Food Facts data, ODbL)" } };
+}
+
+const pickOnline = (p) => ({ found: p?.found ?? 0, saved: p?.saved ?? 0, terms: p?.terms ?? [] });
 
 /** Writes a scan's table (brand, flavours, sizes, prices) through the same deduplicating store as the crawler. */
 export async function saveScan(db, result, { sites = [], brand: typedName } = {}) {

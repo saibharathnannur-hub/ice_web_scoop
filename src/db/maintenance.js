@@ -4,6 +4,7 @@ import { sql } from "drizzle-orm";
 import { rowsOf } from "./client.js";
 import { flavourFamily, stripAccents, extractFlavour, detectBaseType } from "./normalize.js";
 import { Store } from "./store.js";
+import { buildVocabulary, ingredientsQuality, QUALITY_FLAG } from "./ingredients.js";
 
 /**
  * Re-checks every stored flavour name against the flavour lexicon and its translations, so flavours saved
@@ -501,4 +502,34 @@ export async function rederiveFlavours(db, { dryRun = false, examples = 20, batc
   }
   result.updated = updates.length;
   return result;
+}
+
+/**
+ * Scores every stored ingredient text for OCR garbling (0..1, see ingredientsQuality) against a vocabulary built
+ * from the whole corpus, and writes products.ingredients_quality where it changed. Returns
+ * { scored, changed, flagged, buckets, examples } - with dryRun nothing is written.
+ */
+export async function scoreIngredientsQuality(db, { dryRun = false, batchSize = 500, examples = 15 } = {}) {
+  const rows = rowsOf(await db.execute(sql`SELECT id, ingredients, ingredients_quality AS q FROM products WHERE ingredients IS NOT NULL AND ingredients <> ''`));
+  const vocab = buildVocabulary(rows.map((r) => r.ingredients));
+  const buckets = {};
+  const changes = [];
+  const low = [];
+  for (const r of rows) {
+    const score = ingredientsQuality(r.ingredients, { vocab });
+    if (score == null) continue;
+    const q = Math.round(score * 1000) / 1000;
+    const b = (Math.floor(q * 10) / 10).toFixed(1);
+    buckets[b] = (buckets[b] || 0) + 1;
+    if (q < QUALITY_FLAG) low.push({ id: r.id, q, text: r.ingredients.slice(0, 140) });
+    if (r.q == null || Math.abs(Number(r.q) - q) > 0.0005) changes.push([r.id, q]);
+  }
+  if (!dryRun) {
+    for (let i = 0; i < changes.length; i += batchSize) {
+      const values = sql.join(changes.slice(i, i + batchSize).map(([id, q]) => sql`(${id}::int, ${q}::real)`), sql`, `);
+      await db.execute(sql`UPDATE products p SET ingredients_quality = v.q FROM (VALUES ${values}) AS v(id, q) WHERE p.id = v.id`);
+    }
+  }
+  low.sort(() => Math.random() - 0.5);
+  return { scored: rows.length, changed: changes.length, flagged: low.length, buckets, examples: low.slice(0, examples) };
 }

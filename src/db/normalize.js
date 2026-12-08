@@ -1,6 +1,7 @@
 // Name normalization: the deduplicator's first line of defence. Everything here is pure (no I/O), so it is
 // unit-tested directly. The fuzzy second line (trigram similarity) lives in store.js, in the database.
 import { findFlavours } from "../news/analyze.js";
+import { FLAVOURS } from "../news/lexicon.js";
 
 export function stripAccents(text) {
   return String(text ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -137,6 +138,68 @@ const PRODUCT_FLAVOURS = [
   ["Cream / Fior di Latte", ["nata", "panna", "fior di latte", "creme fraiche", "sahne"]],
 ].map(([family, pats]) => [family, new RegExp(`\\b(?:${pats.join("|")})\\b`, "u")]);
 const COMPOUND_FLAVOURS = 3; // the first entries name two things ("caramel beurre salé"): checked before any single word
+
+/** Splits a regex alternation on its top-level "|" only ("erdbeer(?:e|en)?|aardbei" -> 2 parts). */
+function topLevelAlternatives(source) {
+  const parts = [];
+  let depth = 0;
+  let cur = "";
+  for (let i = 0; i < source.length; i++) {
+    const ch = source[i];
+    if (ch === "\\") {
+      cur += ch + (source[++i] ?? "");
+      continue;
+    }
+    if (ch === "(" || ch === "[") depth++;
+    else if (ch === ")" || ch === "]") depth--;
+    if (ch === "|" && depth === 0) {
+      parts.push(cur);
+      cur = "";
+    } else cur += ch;
+  }
+  parts.push(cur);
+  return parts;
+}
+
+const FAMILY_PATTERNS = new Map(
+  PRODUCT_FLAVOURS.map(([family, re]) => [family, topLevelAlternatives(re.source.replace(/^\\b\(\?:|\)\\b$/g, ""))])
+);
+// The English lexicon's own patterns (news/lexicon.js) count too: "strawberr(?:y|ies)", "choco", "cocoa" ...
+for (const [family, pats] of Object.entries(FLAVOURS)) {
+  FAMILY_PATTERNS.set(family, [...(FAMILY_PATTERNS.get(family) || []), ...pats.flatMap((p) => topLevelAlternatives(p.replace(/\(\?<[!=][^)]*\)/g, "")))]);
+}
+/** Every flavour family name the lexicons know. */
+export const FLAVOUR_FAMILIES = [...FAMILY_PATTERNS.keys()];
+
+/**
+ * Plain search words for a flavour family in every language the lexicon knows, for substring search
+ * ("Strawberry" -> strawberry, fraise, fragol, fresa, erdbeer, aardbei, morango). Regex syntax is dropped
+ * down to the stem ("erdbeer(?:e|en)?" -> "erdbeer", "schoko\w*" -> "schoko").
+ */
+export function flavourTerms(family) {
+  if (!family) return [];
+  const terms = new Set(
+    String(family)
+      .split(/\s*\/\s*|\s*\(.*?\)\s*/)
+      .map((s) => stripAccents(s).toLowerCase().trim())
+      .filter((s) => s.length >= 3)
+  );
+  for (const p of FAMILY_PATTERNS.get(family) || []) {
+    const stem = p
+      .replace(/\(\?:[^)]*\)[?*]/g, "") // optional groups ("(?:e|en)?", "(?: glaces?)?")
+      .replace(/\(\?:([^|)]*)[^)]*\)/g, "$1") // a required group: its first choice ("waldfr(?:u|ue)chte?" -> "waldfrucht")
+      .replace(/\[[^\]]*\]\?/g, "") // optional character classes ("fragol[ae]?")
+      .replace(/\[([^\]]*)\]/g, (m, cls) => (/[- ]/.test(cls) ? " " : cls[0])) // required: a separator, or its first letter
+      .replace(/\\w\*|\\w\+/g, "")
+      .replace(/.\?/g, "") // an optional letter ("fraises?" -> "fraise")
+      .replace(/[*+]|\\[sb]/g, "")
+      .replace(/[\\()]/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (stem.length >= 3) terms.add(stem);
+  }
+  return [...terms];
+}
 
 /** The flavour family a product's flavour name belongs to: compound translations, the English lexicon, then the rest. */
 export function flavourFamily(name) {

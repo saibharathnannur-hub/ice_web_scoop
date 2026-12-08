@@ -2,6 +2,11 @@
 import { sql } from "drizzle-orm";
 import { rowsOf } from "./client.js";
 import { normalizeEntityName, normalizeFlavourName } from "./normalize.js";
+import { ingredientLists, nutritionFor, pricesFor } from "./details.js";
+import { QUALITY_FLAG } from "./ingredients.js";
+
+/** A brand with fewer stored products than this gets "Only N products found in open sources" + "Search online". */
+export const FEW_PRODUCTS = 5;
 
 const q = async (db, query) => rowsOf(await db.execute(query));
 const int = (v, def, min, max) => {
@@ -214,26 +219,48 @@ export async function lookupBrand(db, name) {
 
   const rows = await q(
     db,
-    sql`SELECT p.product_name, p.size, p.size_ml, p.price, p.currency, p.ingredients, f.name AS flavour,
+    sql`SELECT p.id, p.product_name, p.size, p.size_ml, p.price, p.currency, p.ingredients, p.ingredients_quality, p.ingredients_source,
+               p.barcode, p.quantity, p.quantity_unit, f.name AS flavour,
                (SELECT max(s.fetched_at) FROM sources s WHERE s.entity_type = 'product' AND s.entity_id = p.id) AS fetched_at,
                (SELECT s.url FROM sources s WHERE s.entity_type = 'product' AND s.entity_id = p.id ORDER BY s.fetched_at DESC LIMIT 1) AS source_url
         FROM products p LEFT JOIN flavours f ON f.id = p.flavour_id WHERE p.brand_id = ${brand.id}
         ORDER BY f.name NULLS LAST, p.product_name LIMIT 500`
   );
   const [company] = brand.company_id ? await q(db, sql`SELECT id, name, is_inferred FROM companies WHERE id = ${brand.company_id}`) : [];
+  const ids = rows.map((r) => r.id);
+  const [lists, nutrition, prices] = await Promise.all([ingredientLists(db, ids), nutritionFor(db, ids), pricesFor(db, ids)]);
 
-  // One table row per flavour, with every pack size / price under it (the scanner's table shape).
+  // One table row per flavour, with every pack size / price under it (the scanner's table shape), plus the
+  // details the brand page shows: ranked ingredients with percentages, nutrition, observed prices per kg / L.
   const byFlavour = new Map();
   for (const r of rows) {
     const flavor = r.flavour || r.product_name;
-    const row = byFlavour.get(flavor) || { flavor, description: null, ingredients: [], sizes: [], price: null, currency: null, sourcePageUrl: r.source_url };
+    const row = byFlavour.get(flavor) || {
+      flavor, description: null, ingredients: [], sizes: [], price: null, currency: null, sourcePageUrl: r.source_url,
+      productIds: [], ingredientList: null, ingredientsQuality: null, ingredientsFlagged: false, ingredientsSource: null,
+      nutrition: null, prices: [],
+    };
+    row.productIds.push(r.id);
     if (r.flavour && r.product_name !== r.flavour && !row.description) row.description = r.product_name;
-    if (!row.ingredients.length && r.ingredients) row.ingredients = r.ingredients.split(/,\s*(?![^()]*\))/).slice(0, 20).map((s) => s.trim());
+    // The row's ingredients come from its cleanest product text.
+    if (r.ingredients && (row.ingredientsQuality == null || (r.ingredients_quality ?? 0.8) > row.ingredientsQuality)) {
+      row.ingredients = r.ingredients.split(/,\s*(?![^()]*\))/).slice(0, 20).map((s) => s.trim());
+      row.ingredientsQuality = r.ingredients_quality ?? 0.8;
+      row.ingredientsFlagged = r.ingredients_quality != null && r.ingredients_quality < QUALITY_FLAG;
+      row.ingredientsSource = r.ingredients_source;
+      if (lists.has(r.id)) row.ingredientList = lists.get(r.id);
+    }
+    if (!row.ingredientList && lists.has(r.id) && !row.ingredientsFlagged) row.ingredientList = lists.get(r.id);
+    if (!row.nutrition && nutrition.has(r.id)) row.nutrition = nutrition.get(r.id);
+    for (const p of prices.get(r.id) || []) if (row.prices.length < 6) row.prices.push({ ...p, size: r.size });
+    // Observed shelf prices (Open Prices) fill sizes the source listed without one.
+    const shelf = (prices.get(r.id) || [])[0];
+    const price = r.price != null ? { price: Number(r.price), currency: r.currency } : shelf ? { price: shelf.price, currency: shelf.currency } : null;
     if (r.size || r.size_ml) {
-      row.sizes.push({ label: r.size, ml: r.size_ml ? Math.round(r.size_ml) : null, price: r.price == null ? null : Number(r.price), currency: r.currency });
-    } else if (r.price != null && row.price == null) {
-      row.price = Number(r.price);
-      row.currency = r.currency;
+      row.sizes.push({ label: r.size, ml: r.size_ml ? Math.round(r.size_ml) : null, price: price?.price ?? null, currency: price?.currency ?? null, perKgL: shelf?.perKgL ?? null, per: shelf?.per ?? null });
+    } else if (price && row.price == null) {
+      row.price = price.price;
+      row.currency = price.currency;
     }
     byFlavour.set(flavor, row);
   }
@@ -250,6 +277,8 @@ export async function lookupBrand(db, name) {
     _meta: {
       fromDatabase: true,
       productCount: rows.length,
+      // Under FEW_PRODUCTS the page says so and offers "Search online".
+      fewProducts: rows.length < FEW_PRODUCTS,
       lastUpdated: fetched.length ? new Date(Math.max(...fetched)).toISOString() : null,
       sources,
       pagesScanned: sources, // the scanner's "Pages scanned" list shows them

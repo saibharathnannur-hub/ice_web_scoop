@@ -17,12 +17,15 @@
 //                                                       (won't overwrite a file that already has decisions without --force)
 //   npm run db:cleanup -- --step=apply-review --file=review/near_dupes_tier1.csv [--dry-run]
 //                                                       apply the decision column: merge (keep = A / B / blank) or keep
+//   npm run db:cleanup -- --step=quality [--dry-run]    score every ingredient text for OCR garbling (products.ingredients_quality;
+//                                                       below 0.75 the site warns "may be garbled")
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { openDb, dbMode } from "../src/db/client.js";
 import { migrateDb } from "../src/db/migrate.js";
 import {
   mergeSquashedDuplicates, nearDuplicatesForReview, refillGuessedCountries, reverifyFlavours, junkFlavours,
   deleteJunkFlavours, toCsv, reviewTier, rederiveFlavours, unusedFlavours, parseCsv, applyReviewDecisions, REVIEW_COLUMNS,
+  scoreIngredientsQuality,
 } from "../src/db/maintenance.js";
 import { lookupCompanyCountry } from "../src/crawler/company-country.js";
 import { hasTrailingNoise } from "../src/db/normalize.js";
@@ -30,7 +33,7 @@ import { hasTrailingNoise } from "../src/db/normalize.js";
 const args = Object.fromEntries(process.argv.slice(2).map((a) => a.replace(/^--/, "").split("=")).map(([k, v]) => [k, v ?? true]));
 const dryRun = Boolean(args["dry-run"]);
 const step = String(args.step || "");
-const STEPS = ["dupes", "countries", "junk", "flavours", "review", "apply-review"];
+const STEPS = ["dupes", "countries", "junk", "flavours", "review", "apply-review", "quality"];
 if (!STEPS.includes(step)) {
   console.error(`Use --step=${STEPS.join("|")} (add --dry-run to preview).`);
   process.exit(1);
@@ -64,6 +67,13 @@ try {
       ["type", "type"], ["nameA", "name A"], ["nameB", "name B"], ["score", "score"], ["countriesA", "countries A"],
       ["countriesB", "countries B"], ["idA", "id A"], ["idB", "id B"],
     ]);
+  }
+
+  if (step === "quality") {
+    const r = await scoreIngredientsQuality(db, { dryRun });
+    console.log(`scored ${r.scored} ingredient texts; ${dryRun ? "would update" : "updated"} ${r.changed}; flagged as maybe garbled: ${r.flagged} (${((100 * r.flagged) / Math.max(1, r.scored)).toFixed(1)}%)`);
+    console.log("score buckets:", r.buckets);
+    for (const e of r.examples) console.log(`  ${e.q.toFixed(2)}  ${e.text}`);
   }
 
   if (step === "review") {

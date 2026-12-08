@@ -42,6 +42,74 @@ _(nothing yet)_
 
 _(decisions I'd normally ask about, newest last)_
 
+1. **Pre-flight**: `crawl.yml` run [48111870679](https://github.com/saibharathnannur-hub/ice_web_scoop/actions/runs/48111870679)
+   passed against Neon (limit 50, 7m48s, 0 errors). GitHub warned that checkout/setup-node v4 run on deprecated Node 20,
+   so the workflow now uses v5.
+2. **`offline-report` test** was failing on `main` already: its news fixtures are from Sep 2026 and the report keeps
+   the last 14 days. The test now runs its clock from 20 Sep 2026.
+3. **Neon backup** `backup-before-global-dataset-2026-12-08` (br-silent-union-billshov) made before migration 0003.
+   The older `backup-before-cleanup-2026-12-07` is kept.
+4. **Licences** (stored on every source row and price): Open Food Facts + Open Prices = ODbL-1.0, Wikidata = CC0-1.0,
+   USDA = public-domain, our seed list = CC0-1.0, Wikipedia = CC-BY-SA-4.0, everything else (brand sites, live scans,
+   Zomato, retailer pages, hand-entered rows) = proprietary. **The open export takes only ODbL / CC0 / public domain**,
+   so Wikipedia (share-alike) is left out of it even though it is open: mixing CC-BY-SA into an ODbL database is not clean.
+5. **Ingredient quality score** (0–1, flagged below 0.75): font names (cap 0.4), letters+digits mixed ("m1lk"), vowel-less
+   runs, stray letters, mIxEd case, and — over the whole corpus — rare words one letter away from a common ingredient word
+   ("iscuit" ≈ biscuit, "frambolse" ≈ framboise). Your example ("musi zer … Arial (Butterscotch) … iscu") scores 0.40.
+   On today's 12,424 ingredient texts ~5% fall under the flag.
+6. **Which ingredient text wins**: quality + source trust (brand site / manual +0.2, USDA +0.1, Open Food Facts 0).
+   So clean USDA beats clean OFF, clean OFF beats a mildly garbled USDA, garbled OFF never replaces anything. The ranked
+   list follows the winning text unless it would lose percentages (OFF's estimates are kept over a percent-less list).
+7. **Open Food Facts full pass now reads the JSONL export** (14 GB gz) instead of the CSV (1.5 GB): only JSONL has each
+   ingredient's `percent_estimate/min/max`. To fill the 20k products already stored, a manual `openfoodfacts-backfill`
+   source re-reads it once with its own checkpoint, so the daily Action's delta position on `main` is never clobbered.
+8. **Frozen desserts now count worldwide** (before: India only), minus frozen cakes/fruit/pies unless also filed as ice
+   cream; plus gelato, ice pops, water ices, sherbets and every `en:ice-cream-*` subcategory (bars, cones, tubs, sandwiches).
+9. **No raw_json for bulk sources** (OFF, USDA, Open Prices) from now on. Existing OFF raw_json (from before) is kept
+   for now; it will be nulled if Neon approaches 400 MB.
+10. **USDA**: 2026-10-29 Branded Foods release; categories "Ice Cream & Frozen Yogurt" + "Other Frozen Desserts" + 5 small
+    GDSN ones = 14,022 foods; waffle cones, toppings, frozen pies/cheesecakes dropped; "NOT A BRANDED ITEM" rows dropped.
+    A USDA product whose barcode OFF already has (matched across leading zeros: UPC-A 12 vs EAN-13) keeps OFF's name,
+    brand and flavour and only fills blanks + nutrition (+ ingredient text when cleaner). FDC's repetitive names are
+    tidied ("BATCH, ICE CREAM, SALTED CARAMEL, SALTED CARAMEL" → "Salted Caramel Ice Cream").
+11. **Open Prices**: no bulk dump needed — the API filters by category (≈7k frozen-dessert prices), then the list of all
+    153k priced products is paged once to find which of our barcodes have prices; only those are fetched. 1 req/s.
+    Prices for products not in our DB are not stored.
+12. **Wikidata widened** to frozen-dessert makers (any subclass, 11 → 191), dairy cooperatives, dairies (businesses only),
+    dairy-industry and dairy-product makers (organisations only). A dairy not known to make ice cream is stored as a
+    **company without a brand**, so it doesn't show as an ice cream brand until a product source links one. Historic dairy
+    buildings Wikidata files as dairies are dropped. Run #20: 497 items, 517 new rows.
+13. **India seeds**: 7 added, websites checked by hand today — Nandini → kmfnandini.coop (KMF), Hatsun → hap.in,
+    Top N Town → topntown.com, Apsara → apsaraicecreams.com, Pabrai's → pabrais.com (behind a bot check, so its brand
+    site will likely be refused), Giani's → gianisicecream.com. **Gelato Italiano: no official site found**, stored without
+    one. Mother Dairy, Arun, Dinshaw's and Hocco were already seeded.
+
+14. **Live flavour search uses Open Prices, not OFF search**: search.openfoodfacts.org disallows all crawlers in robots.txt
+    and world.openfoodfacts.org disallows /api and /cgi. The Open Prices product list (a mirror of all 5.1M OFF products,
+    ODbL) allows it and filters by category + name, so "Search online" asks it for up to 4 terms of the flavour family.
+15. **One cache entry per flavour family**: "fraise", "strawberry" and "Erdbeere" share the 7-day `fetch_cache` key, so a
+    flavour searched online in one language is not searched again in another. Short inflections of a stem (Erdbeere,
+    Pistazien) resolve to the family; longer phrases ("strawberry cheesecake") stay phrase searches.
+16. **"Refresh live" forces a fresh site scan but reuses cached brand links** (Tavily credits): the brand's website rarely
+    changes within a week; its flavours and prices do.
+17. **Brand-site scans are now cached** (`scan`, 7 days) like brand links; a repeat search makes zero external calls
+    (`test/search.mjs` proves it for flavour search, brand lookup, brand links and scan).
+18. **Dairies from Wikidata are stored as companies without a brand**, so they are searchable and can be matched to brands
+    later, but don't show up as empty brand pages.
+19. **Quality scores on Neon**: `npm run db:cleanup -- --step=quality` (vocabulary from all 14.6k texts). 474 (3.2%) flagged.
+    Backup branch `backup-before-quality-2026-12-08` (br-autumn-thunder-bi0kvgpt) made first; dry run reviewed first.
+
 ## Checkpoints
 
-_(one per block)_
+### Hour ~2 (2026-12-08 ~19:00 UTC)
+- Small fixes: dates done; ingredient quality score done (UI flag next); few-products notice next.
+- Schema migration 0003 applied to Neon; adapters for USDA, Open Prices, OFF JSONL written and tested (PGlite, mocked HTTP).
+- Crawling on Neon: seeds ✓, Wikidata ✓, OFF backfill ⏳, USDA ⏳. Neon: 86 MB before the crawl.
+
+### Hour ~4 (2026-12-08 17:40 UTC)
+- Small fixes all done: dates, garbled-ingredient flag (scored on Neon), "Only N products found in open sources" + "Search online".
+- Features done: `/api/flavour` + "Search by flavour" tab, DB-first brand/flavour search with cached online fallback,
+  brand pages with ranked ingredients (declared vs ≈estimated %), nutrition per 100 g, prices with price per kg/L.
+- Tests: full `npm test` passes, including the new zero-external-calls test.
+- Crawling: OFF backfill ⏳ (~930 new), USDA ⏳ (~2.6k new). Neon 107 MB, 22.9k products, 35k ingredient rows, 2.4k nutrition.
+- Next: Open Prices after the backfill; open export + LICENSE/DATASHEET; monthly release Action.

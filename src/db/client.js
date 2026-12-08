@@ -130,5 +130,10 @@ export function getDb() {
   return shared;
 }
 
+/** Tests only: make getDb() hand out this database (an in-memory PGlite), or null for "no database". */
+export function setSharedDbForTests(db) {
+  shared = Promise.resolve(db);
+}
+
 /** Rows from db.execute(), whichever driver ran it. */
 export const rowsOf = (result) => (Array.isArray(result) ? result : result?.rows ?? []);

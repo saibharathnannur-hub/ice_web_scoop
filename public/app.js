@@ -79,22 +79,80 @@ function formatPrice(price, currency) {
   return cur ? `${amount} ${cur}` : amount;
 }
 
+// "€4.22/L" or "₹240/kg" next to a pack price.
+function perUnit(perKgL, per, currency) {
+  const v = formatPrice(perKgL, currency);
+  return v && per ? ` <span class="per-unit">${escapeHtml(v)}/${escapeHtml(per)}</span>` : "";
+}
+
 function renderPrices(p) {
   const sized = (p.sizes || [])
-    .map((s) => ({ label: sizeLabel(s), price: formatPrice(s.price, s.currency || p.currency) }))
+    .map((s) => ({ label: sizeLabel(s), price: formatPrice(s.price, s.currency || p.currency), per: perUnit(s.perKgL, s.per, s.currency || p.currency) }))
     .filter((s) => s.price);
 
   if (sized.length) {
     return sized
       .map(
         (s) =>
-          `<div class="price-line"><span class="price-label">${escapeHtml(s.label)}</span> <strong>${escapeHtml(s.price)}</strong></div>`
+          `<div class="price-line"><span class="price-label">${escapeHtml(s.label)}</span> <strong>${escapeHtml(s.price)}</strong>${s.per}</div>`
       )
       .join("");
   }
 
   const single = formatPrice(p.price, p.currency);
   return single ? `<strong>${escapeHtml(single)}</strong>` : MISSING;
+}
+
+const GARBLED_NOTE = "This ingredient text looks garbled (it was read from a photo of the label by OCR). Check the pack.";
+
+/** Ranked ingredients as chips: "Milk solids ≈61.5%" (estimated by Open Food Facts) or "Cocoa 12%" (printed on the pack). */
+function ingredientChips(list) {
+  return list
+    .map((i) => {
+      const pct = i.percent == null ? "" : i.kind === "estimated" ? ` <span class="pct est" title="Estimated by Open Food Facts${i.min != null && i.max != null ? ` (between ${i.min}% and ${i.max}%)` : ""}">≈${escapeHtml(Math.round(i.percent * 10) / 10)}%</span>` : ` <span class="pct" title="Printed on the pack">${escapeHtml(i.percent)}%</span>`;
+      return `<span class="ing-chip">${escapeHtml(i.name)}${pct}</span>`;
+    })
+    .join("");
+}
+
+function garbledBadge(flagged) {
+  return flagged ? `<span class="garbled" title="${escapeHtml(GARBLED_NOTE)}">⚠️ may be garbled</span> ` : "";
+}
+
+function renderIngredients(p) {
+  if (p.ingredientList?.length) return garbledBadge(p.ingredientsFlagged) + ingredientChips(p.ingredientList);
+  if (p.ingredients?.length) return garbledBadge(p.ingredientsFlagged) + escapeHtml(p.ingredients.join(", "));
+  return MISSING;
+}
+
+const NUTRIENT_ROWS = [
+  ["energyKcal", "Energy", "kcal"], ["fat", "Fat", "g"], ["saturatedFat", "of which saturates", "g"], ["carbohydrates", "Carbohydrate", "g"],
+  ["sugars", "of which sugars", "g"], ["fiber", "Fibre", "g"], ["proteins", "Protein", "g"], ["salt", "Salt", "g"],
+];
+const SOURCE_LABELS = { openfoodfacts: "Open Food Facts", usda: "USDA FoodData Central", openprices: "Open Prices", brandsites: "brand site", "live-scan": "live scan" };
+
+function nutritionTable(n) {
+  const rows = NUTRIENT_ROWS.filter(([k]) => n[k] != null)
+    .map(([k, label, unit]) => `<tr><td>${label}</td><td>${escapeHtml(n[k])} ${unit}</td></tr>`)
+    .join("");
+  return rows ? `<table class="nutrition"><caption>Per ${n.per === "100ml" ? "100 ml" : "100 g"} · ${escapeHtml(SOURCE_LABELS[n.source] || n.source || "")}</caption>${rows}</table>` : "";
+}
+
+function priceList(prices) {
+  return `<ul class="price-obs">${prices
+    .map((x) => `<li><strong>${escapeHtml(formatPrice(x.price, x.currency))}</strong>${x.size ? ` · ${escapeHtml(x.size)}` : ""}${perUnit(x.perKgL, x.per, x.currency)}${
+      x.country ? ` · ${escapeHtml(x.country)}` : ""}${x.date ? ` · ${escapeHtml(formatDate(x.date))}` : ""} · ${
+      x.sourceUrl ? `<a href="${escapeHtml(x.sourceUrl)}" target="_blank" rel="noopener">${escapeHtml(SOURCE_LABELS[x.source] || x.source)}</a>` : escapeHtml(SOURCE_LABELS[x.source] || x.source)}</li>`)
+    .join("")}</ul>`;
+}
+
+/** The expandable details under a flavour row: nutrition and observed prices (ingredients are in their own column). */
+function rowDetails(p) {
+  const parts = [];
+  if (p.nutrition) parts.push(nutritionTable(p.nutrition));
+  if (p.prices?.length) parts.push(`<div><p class="details-label">Shelf prices seen</p>${priceList(p.prices)}</div>`);
+  if (p.ingredientList?.some((i) => i.kind === "estimated")) parts.push(`<p class="compare-note">≈ = Open Food Facts' estimate from the label order; plain % = printed on the pack.</p>`);
+  return parts.length ? `<details class="row-details"><summary>Nutrition &amp; prices</summary><div class="details-grid">${parts.join("")}</div></details>` : "";
 }
 
 // A brand site refused our crawler (we follow robots.txt and never log in): say so, and say what filled in.
@@ -119,11 +177,9 @@ function render(data) {
   } else {
     for (const p of data.products) {
       const tr = document.createElement("tr");
-      const ingredients = p.ingredients && p.ingredients.length
-        ? escapeHtml(p.ingredients.join(", "))
-        : MISSING;
+      const ingredients = renderIngredients(p);
       tr.innerHTML = `
-        <td><strong>${escapeHtml(p.flavor || "Unknown")}</strong>${p.description ? `<div style="color:var(--muted);font-size:0.85rem;margin-top:4px;">${escapeHtml(p.description)}</div>` : ""}</td>
+        <td><strong>${escapeHtml(p.flavor || "Unknown")}</strong>${p.description ? `<div style="color:var(--muted);font-size:0.85rem;margin-top:4px;">${escapeHtml(p.description)}</div>` : ""}${rowDetails(p)}</td>
         <td>${ingredients}</td>
         <td>${renderSizes(p.sizes)}</td>
         <td>${renderPrices(p)}</td>
@@ -135,9 +191,17 @@ function render(data) {
   const fromDb = Boolean(data._meta?.fromDatabase);
   const fallback = data._meta?.fallback;
   storedBarEl.hidden = !fromDb && !fallback;
+  refreshLiveBtn.textContent = "🔄 Refresh live";
   if (fromDb) {
     const when = data._meta.lastUpdated ? formatDate(data._meta.lastUpdated) : "an earlier crawl";
-    storedTextEl.textContent = `📦 From the saved database: ${data._meta.productCount} products, last updated ${when}. No live scan was needed.`;
+    const n = data._meta.productCount;
+    if (data._meta.fewProducts) {
+      // Too little stored to trust as the brand's range: say so, and make the online search the obvious next step.
+      storedTextEl.textContent = `🔎 Only ${n} product${n === 1 ? "" : "s"} found in open sources (last updated ${when}).`;
+      refreshLiveBtn.textContent = "🔎 Search online";
+    } else {
+      storedTextEl.textContent = `📦 From the saved database: ${n} products, last updated ${when}. No live scan was needed.`;
+    }
   } else if (fallback) {
     storedTextEl.textContent = fallbackText(fallback);
   }
@@ -359,7 +423,7 @@ async function runLookups(siteUrls, outletUrls, brand = null) {
   }
   if (siteUrls.length || outletUrls.length) {
     tasks.push(
-      postJson("/api/scan", { urls: siteUrls, zomatoUrls: outletUrls, brand }).then(
+      postJson("/api/scan", { urls: siteUrls, zomatoUrls: outletUrls, brand, fresh: freshScan }).then(
         (data) => {
           setStatus("");
           render(data);
@@ -427,6 +491,8 @@ searchForm.addEventListener("submit", async (e) => {
 });
 
 let lastQuery = "";
+// Set by "Refresh live" / "Search online": the next brand search and scan skip their caches.
+let freshScan = false;
 
 /** The database's table for this brand, or null when there's no database or nothing stored for it. */
 async function lookupStored(name) {
@@ -441,7 +507,10 @@ async function lookupStored(name) {
 }
 
 async function searchLive(name, { fresh = false } = {}) {
-  found = await postJson("/api/brand", { name, fresh });
+  // Forcing fresh re-scans the brand's sites; its website links (kept 30 days, each lookup costs search
+  // credits) are reused.
+  freshScan = fresh;
+  found = await postJson("/api/brand", { name, fresh: false });
   setStatus("");
   renderFound(found);
 }
@@ -453,7 +522,7 @@ refreshLiveBtn.addEventListener("click", async () => {
   setBusy(true);
   setStatus(`Searching the web for “${lastQuery}”…`);
   try {
-    await searchLive(lastQuery);
+    await searchLive(lastQuery, { fresh: true });
   } catch (err) {
     setStatus(err.message, true);
   } finally {
