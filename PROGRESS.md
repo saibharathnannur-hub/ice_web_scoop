@@ -4,7 +4,11 @@ Branch: `feature/global-dataset` (off `main` after PR #1 merged). Started 2026-1
 
 ## NEEDS SAI
 
-_(nothing yet)_
+- **Optional: a licence for the code.** LICENSE now holds ODbL 1.0 for the *dataset* (as asked), and says so; the
+  application code has no licence (all rights reserved). If you want it open too, say which (e.g. MIT) and I'll add it.
+- **The monthly release Action only runs once it is on `main`** (GitHub runs scheduled and manual workflows from the
+  default branch). After you merge, trigger the first one with
+  `gh workflow run open-dataset.yml -f draft=true` and check the draft release before publishing it.
 
 ## Plan
 
@@ -98,6 +102,16 @@ _(decisions I'd normally ask about, newest last)_
     later, but don't show up as empty brand pages.
 19. **Quality scores on Neon**: `npm run db:cleanup -- --step=quality` (vocabulary from all 14.6k texts). 474 (3.2%) flagged.
     Backup branch `backup-before-quality-2026-12-08` (br-autumn-thunder-bi0kvgpt) made first; dry run reviewed first.
+20. **Open export rules** (`src/export/openExport.js`): a product goes in only if one of its sources is open; then only its
+    open fields (ingredient text blanked when the winning text came from a brand site; no `products.price`, which is
+    scraped; image URLs only). Brands/companies need an open source or an exported product. Wikipedia descriptions
+    are left out (CC-BY-SA can't be folded into ODbL). `test/export.mjs` checks no proprietary string reaches any file.
+21. **Parquet via `hyparquet-writer`** (MIT, pure JS, no native build), so the export runs anywhere Node runs. List columns
+    are JSON strings in Parquet, `|`-joined in CSV, arrays in JSON.
+22. **LICENSE = ODbL 1.0 text** (official, from opendatacommons.org) with a header limiting it to the dataset.
+23. **Monthly release** `.github/workflows/open-dataset.yml`: 1st of the month 06:40 UTC, shares the `crawl`
+    concurrency group so it never exports mid-crawl, tag `data-YYYY-MM-DD`, zip + manifest, optional draft.
+24. **Coverage report** `npm run report:coverage` → `review/COVERAGE.md` (read-only, ~3 s on Neon).
 
 ## Checkpoints
 

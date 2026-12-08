@@ -16,6 +16,7 @@
     "db:report": "node scripts/db-report.js",
     "db:cleanup": "node scripts/cleanup.js",
     "export:open": "node scripts/export-open.js",
+    "report:coverage": "node scripts/coverage-report.js",
     "db:import-flavours": "node scripts/import-flavours.js"
   },
   "dependencies": {
