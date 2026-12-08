@@ -178,6 +178,10 @@ _(decisions I'd normally ask about, newest last)_
 38. **After the backfill ends** (planned, in this order): backup branch -> dry run -> `db:cleanup --step=prune-citations --vacuum`
     -> `--step=clear-raw --vacuum` -> Open Prices barcode pass again -> dedup / reverify / quality / price-units ->
     coverage report, export, endpoint checks -> PR.
+39. **OFF backfill reads a local copy of the export.** At 22:47 UTC the 14 GB stream dropped at row 4,151,723 (ECONNRESET),
+    and a reconnect re-streams from row 0 (hours of skipping at a few MB/s). `scripts/fetch-off-export.sh` now downloads the
+    export to `.data/off/` with `curl -C -` resume; when a complete copy matching the server's Last-Modified and size is there,
+    the full pass reads it from disk (`localExport` in the adapter), otherwise it streams as before. Checkpoint kept (row 4,149,999).
 
 ## Checkpoints
 

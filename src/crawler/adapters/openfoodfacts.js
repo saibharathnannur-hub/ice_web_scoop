@@ -7,6 +7,8 @@
 //                   percent_estimate / min / max), streamed and filtered to frozen desserts. Stops at --limit and
 //                   resumes from the same line next run. Nothing is kept of it but the fields below (no raw JSON).
 //   2. afterwards:  only the daily "delta" files (changed products, ~20 MB each) newer than the last one read.
+import fs from "node:fs";
+import path from "node:path";
 import readline from "node:readline";
 import zlib from "node:zlib";
 import { Readable } from "node:stream";
@@ -156,6 +158,22 @@ export async function* lines(response) {
   }
 }
 
+// A downloaded copy of the JSONL export (scripts/fetch-off-export.sh, resumable): read from disk when it is complete and
+// is the export being served, so a dropped connection costs nothing. Without one, the export is streamed.
+const EXPORT_DIR = () => process.env.OFF_DIR || path.join(".data", "off");
+
+/** { file, date } of a complete local copy of the export at `url`, or null. Asks the server only if a copy exists. */
+export async function localExport(url) {
+  const dir = EXPORT_DIR();
+  if (!fs.existsSync(dir) || !fs.readdirSync(dir).some((f) => f.endsWith(".jsonl.gz"))) return null;
+  const head = await politeStream(url, { method: "HEAD" });
+  const date = head.headers.get("last-modified");
+  const size = Number(head.headers.get("content-length"));
+  if (!date || !size) return null;
+  const file = path.join(dir, `openfoodfacts-products-${new Date(date).toISOString().slice(0, 10)}.jsonl.gz`);
+  return fs.existsSync(file) && fs.statSync(file).size === size ? { file, date } : null;
+}
+
 /**
  * Reads the whole export. `only(row)` narrows it (the India pass); `onFinished(exportDate)` saves where a
  * finished pass leaves off (by default: switch to the daily delta files).
@@ -167,11 +185,15 @@ async function fullPass(ctx, cursor, { only = null, onFinished = null, format = 
   let exportDate = null;
   let rowsDone = 0;
   let stopped = false;
+  const local = format === "jsonl" ? await localExport(url) : null;
+  if (local) ctx.log(`Reading the export from ${local.file}.`);
   // The export is one multi-gigabyte gzip, which can't be resumed mid-file. When the connection drops,
   // download it again and skip the rows already read, instead of losing the whole batch.
   for (let attempt = 0; ; attempt++) {
     const controller = new AbortController();
-    const res = await politeStream(url, { signal: controller.signal });
+    const res = local
+      ? { headers: new Headers({ "last-modified": local.date }), body: Readable.toWeb(fs.createReadStream(local.file, { signal: controller.signal })) }
+      : await politeStream(url, { signal: controller.signal });
     const date = res.headers.get("last-modified");
     if (attempt === 0) {
       rowsDone = cursor.exportDate === date ? cursor.rowsDone || 0 : 0;

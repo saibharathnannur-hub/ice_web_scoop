@@ -19,6 +19,8 @@ configureHttp({ defaultIntervalMs: 0, hostIntervalMs: {}, retryBaseMs: 1 });
 
 // --- a tiny fake internet ------------------------------------------------------------------------------
 const routes = new Map();
+// No local export copies unless a test puts one there (the real .data/off may hold a 14 GB download).
+process.env.OFF_DIR = (await import("node:fs")).mkdtempSync((await import("node:path")).join((await import("node:os")).tmpdir(), "off-"));
 const calls = [];
 const route = (url, handler) => routes.set(url, handler);
 globalThis.fetch = async (url, opts = {}) => {
@@ -123,6 +125,31 @@ const rec = recordFromProduct(Object.fromEntries(COLS.map((c, i) => [c, row(expo
   await new Promise((r) => setTimeout(r, 50));
   process.off("uncaughtException", onCrash);
   assert.deepEqual(crashes, []);
+}
+
+// A complete local copy of the export (scripts/fetch-off-export.sh) is read from disk: only a HEAD goes to the server.
+{
+  const fsm = await import("node:fs");
+  const pathm = await import("node:path");
+  const body = gz(exportJsonl);
+  const file = pathm.join(process.env.OFF_DIR, "openfoodfacts-products-2026-12-01.jsonl.gz");
+  fsm.writeFileSync(file, body);
+  const keep = routes.get(JSONL_URL);
+  const methods = [];
+  route(JSONL_URL, (opts) => {
+    methods.push(opts?.method || "GET");
+    if (opts?.method === "HEAD") return new Response(null, { headers: { "last-modified": "Tue, 01 Dec 2026 10:00:00 GMT", "content-length": String(body.length) } });
+    return new Response("the stream must not be used", { status: 500 });
+  });
+  const local = await openDb({ mode: "pglite", memory: true });
+  await migrateDb(local);
+  const lr = await runAdapter(local.db, openfoodfacts, { limit: 100, log: () => {} });
+  assert.equal(lr.status, "ok", JSON.stringify(lr.errors));
+  assert.ok(lr.found >= 3, `read ${lr.found} products from the local copy`);
+  assert.deepEqual(methods, ["HEAD"]);
+  await local.close();
+  fsm.rmSync(file);
+  routes.set(JSONL_URL, keep);
 }
 
 // Stray punctuation from the export is trimmed off sizes ("118 ml," was showing on the database page).
