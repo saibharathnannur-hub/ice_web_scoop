@@ -125,6 +125,10 @@ _(decisions I'd normally ask about, newest last)_
 
 28. **Licences split** (Sai's call, my layout): `LICENSE` = MIT for the code (what GitHub shows), `DATA_LICENSE` = ODbL 1.0
     for the dataset; README has a Licences section explaining both; the export zip carries `DATA_LICENSE`.
+29. **USDA download kept on disk.** FDC's server kept closing the 196 MB download ("other side closed"), and each retry
+    re-streamed it from byte 0 (5 of the loop's 12 attempts used in an hour). The release is now saved to `.data/usda/`
+    once, resumed with a Range request after a drop, and every run reads the local file. Tested (drop after 100 bytes,
+    resume from byte 100). Loop restarted at 18:25 UTC; it resumed from line 119,999 without a download.
 
 ## Checkpoints
 
@@ -145,3 +149,4 @@ _(decisions I'd normally ask about, newest last)_
 
 Automatic 30-minute crawl checks while Sai is away (state, checkpoint position and age, last log line).
 - 2026-12-08 18:04 UTC · Neon 121 MB · products 26,739, nutrition 6,171, prices 5,893, ingredient rows 92,963 · openfoodfacts-backfill ok (row 174999, cp 6m ago; 4242 found, 4933 new, 0 skipped, 0 errors (working)) · usda ok (line 79999, cp 2m ago; 309 found, 76 new, 0 skipped, 0 errors (working)) · openprices ok (categories p49, cp 0m ago; 5094 found, 1116 new, 0 skipped, 0 errors (working))
+- 2026-12-08 18:17 UTC · Neon 124 MB · products 27,463, nutrition 6,965, prices 5,893, ingredient rows 106,743 · openfoodfacts-backfill ok (row 249999, cp 1m ago; 4508 found, 4979 new, 0 skipped, 0 errors (row 2,50,000)) · usda between attempts (line 119999, cp 1m ago; === ended: [usda] run #34 partial: 495 found, 245 new rows, ) · openprices ok (list p21, cp 0m ago; 10307 found, 1116 new, 0 skipped, 0 errors (product list pag)

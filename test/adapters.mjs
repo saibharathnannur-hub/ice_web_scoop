@@ -452,8 +452,28 @@ assert.equal(headingProduct("<h1>About us</h1>", "https://havmor.test/about-us")
   route("https://fdc.nal.usda.gov/download-datasets/", text(
     '<a href="/fdc-datasets/FoodData_Central_branded_food_json_2026-04-30.zip">Apr</a> <a href="/fdc-datasets/FoodData_Central_branded_food_json_2026-10-29.zip">Oct</a>'
   ));
+  // The release is downloaded to disk once. The first download drops after 100 bytes (FDC's server does that on long
+  // downloads); the next run resumes it with a Range request instead of starting over.
+  process.env.USDA_DIR = (await import("node:fs")).mkdtempSync((await import("node:path")).join((await import("node:os")).tmpdir(), "usda-"));
   let zipDownloads = 0;
-  route("https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_branded_food_json_2026-10-29.zip", () => (zipDownloads++, new Response(zip)));
+  const ranges = [];
+  let dropFirst = true;
+  route("https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_branded_food_json_2026-10-29.zip", (opts) => {
+    const headers = { "content-length": String(zip.length), "accept-ranges": "bytes" };
+    if (opts?.method === "HEAD") return new Response(null, { headers });
+    zipDownloads++;
+    const range = opts?.headers?.Range;
+    if (range) {
+      const from = Number(range.match(/\d+/)[0]);
+      ranges.push(from);
+      return new Response(zip.subarray(from), { status: 206 });
+    }
+    if (dropFirst) {
+      dropFirst = false;
+      return new Response(zip.subarray(0, 100));
+    }
+    return new Response(zip);
+  });
 
   const fresh = await openDb({ mode: "pglite", memory: true });
   await migrateDb(fresh);
@@ -465,8 +485,11 @@ assert.equal(headingProduct("<h1>About us</h1>", "https://havmor.test/about-us")
   const before = (await fq(sql`SELECT ingredients_quality FROM products WHERE barcode = '0072830001234'`))[0];
   assert.ok(before.ingredients_quality < 0.5, `garbled OCR scores low (${before.ingredients_quality})`);
 
+  const dropped = await runAdapter(fresh.db, usda, { limit: 100, log: quiet });
+  assert.notEqual(dropped.status, "ok");
   const run = await runAdapter(fresh.db, usda, { limit: 100, log: quiet });
-  assert.equal(run.status, "ok");
+  assert.equal(run.status, "ok", JSON.stringify(run.errors));
+  assert.deepEqual(ranges, [100], "the second run resumed the download");
   assert.equal(run.found, 2); // the cone and the juice are left out
   // Matched across leading zeros: still one Tillamook product, keeping Open Food Facts' name and brand ...
   const tilla = await fq(sql`SELECT p.id, p.product_name, b.name AS brand, p.ingredients, p.ingredients_source, p.size
@@ -493,7 +516,7 @@ assert.equal(headingProduct("<h1>About us</h1>", "https://havmor.test/about-us")
   await fresh.db.execute(sql`DELETE FROM prices WHERE external_id = 'no-size'`);
   // Finished: the same release isn't downloaded again.
   await runAdapter(fresh.db, usda, { limit: 100, log: quiet });
-  assert.equal(zipDownloads, 1);
+  assert.equal(zipDownloads, 2); // the dropped download and its resumption; the finished release is not fetched again
 
   // A garbled Open Food Facts re-read never takes the clean label back.
   await ingest(new Store(fresh.db), recordFromProduct({

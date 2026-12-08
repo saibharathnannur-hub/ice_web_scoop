@@ -9,7 +9,10 @@
 // USDA only fills blanks, adds nutrition, and replaces the ingredient text when its label scores cleaner.
 import readline from "node:readline";
 import zlib from "node:zlib";
+import fs from "node:fs";
+import path from "node:path";
 import { Readable, Transform } from "node:stream";
+import { pipeline } from "node:stream/promises";
 import { politeFetch, politeStream } from "../http.js";
 import { extractFlavour, detectBaseType, detectFormat, parseQuantity, parseSizeMl } from "../../db/normalize.js";
 
@@ -193,6 +196,28 @@ export function recordFromFood(food) {
   };
 }
 
+// Where releases are kept between runs. FDC's server drops long downloads now and then ("other side closed"), so
+// the zip is downloaded to disk once, resuming with a Range request after a drop, and every run reads the local copy.
+const RELEASE_DIR = () => process.env.USDA_DIR || path.join(".data", "usda");
+
+/** The release zip on disk, downloading (or finishing) it first. Returns the file path. */
+export async function downloadRelease(release, { dir = RELEASE_DIR(), log = () => {} } = {}) {
+  fs.mkdirSync(dir, { recursive: true });
+  const file = path.join(dir, path.basename(new URL(release.url).pathname));
+  const have = fs.existsSync(file) ? fs.statSync(file).size : 0;
+  const head = await politeStream(release.url, { method: "HEAD" });
+  const total = Number(head.headers.get("content-length")) || null;
+  if (total && have === total) return file;
+  const resume = total && have > 0 && have < total && /bytes/i.test(head.headers.get("accept-ranges") || "");
+  log(resume ? `Resuming the download of ${path.basename(file)} at ${Math.round(have / 1048576)} MB.` : `Downloading ${path.basename(file)}${total ? ` (${Math.round(total / 1048576)} MB)` : ""}.`);
+  const res = await politeStream(release.url, { headers: resume ? { Range: `bytes=${have}-` } : {} });
+  const append = resume && res.status === 206;
+  await pipeline(Readable.fromWeb(res.body), fs.createWriteStream(file, { flags: append ? "a" : "w" }));
+  const size = fs.statSync(file).size;
+  if (total && size !== total) throw new Error(`Download of ${path.basename(file)} stopped at ${size} of ${total} bytes; the next run resumes it.`);
+  return file;
+}
+
 export default {
   name: "usda",
   description: "USDA FoodData Central Branded Foods (public domain): US ice creams and frozen desserts with label ingredients and nutrition",
@@ -207,7 +232,8 @@ export default {
     else if (cursor.line) ctx.log(`Resuming the ${release.date} release at line ${cursor.line.toLocaleString()}.`);
 
     const controller = new AbortController();
-    const res = await politeStream(release.url, { signal: controller.signal });
+    const file = await downloadRelease(release, { log: ctx.log });
+    const res = { body: Readable.toWeb(fs.createReadStream(file, { signal: controller.signal })) };
     let n = 0;
     try {
       for await (const line of zipLines(res)) {
