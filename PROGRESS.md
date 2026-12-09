@@ -4,10 +4,7 @@ Branch: `feature/global-dataset` (off `main` after PR #1 merged). Started 2026-1
 
 ## NEEDS SAI
 
-- **Optional: smoke-testing the Vercel preview.** Previews sit behind Vercel Deployment Protection (302 to login), so
-  `scripts/check-endpoints.js` can't reach them. To let it, create a "Protection Bypass for Automation" secret
-  (Vercel → Project → Settings → Deployment Protection) and put it in `.env` as `VERCEL_AUTOMATION_BYPASS_SECRET`.
-  Until then I run the same checks against a local server on Neon (same code, same database). Not blocking.
+Nothing blocked. (Vercel bypass secret: skipped by Sai on 2026-12-09; endpoint checks run against a local server on Neon.)
 
 Answered 2026-12-08: code licence = MIT → `LICENSE`; dataset ODbL moved to `DATA_LICENSE`; Sai will trigger the first
 draft release after merge.
@@ -251,3 +248,4 @@ Automatic 30-minute crawl checks while Sai is away (state, checkpoint position a
 - 2026-12-09 01:17 UTC · Neon 134 MB · products 41,020, nutrition 17,598, prices 7,000, ingredient rows 440,793 · openfoodfacts-backfill finished (done, cp 108m ago; === ended: [openfoodfacts-backfill] run #51 ok: 1674 found, ) · usda finished (done, cp 350m ago; === ended: [usda] run #36 ok: 9649 found, 13022 new rows, 0 ) · openprices finished (done p?, cp 30m ago; === ended: [openprices] run #52 ok: 17675 found, 875 new row)
 - 2026-12-09 01:47 UTC · Neon 134 MB · products 41,020, nutrition 17,598, prices 7,000, ingredient rows 440,793 · openfoodfacts-backfill finished (done, cp 138m ago; === ended: [openfoodfacts-backfill] run #51 ok: 1674 found, ) · usda finished (done, cp 380m ago; === ended: [usda] run #36 ok: 9649 found, 13022 new rows, 0 ) · openprices finished (done p?, cp 60m ago; === ended: [openprices] run #52 ok: 17675 found, 875 new row)
 - 2026-12-09 15:15 UTC · Neon 134 MB · products 41,020, nutrition 17,598, prices 7,000, ingredient rows 440,793 · openfoodfacts-backfill finished (done, cp 947m ago; === ended: [openfoodfacts-backfill] run #51 ok: 1674 found, ) · usda finished (done, cp 1188m ago; === ended: [usda] run #36 ok: 9649 found, 13022 new rows, 0 ) · openprices finished (done p?, cp 868m ago; === ended: [openprices] run #52 ok: 17675 found, 875 new row)
+- 2026-12-09 15:31 UTC · Neon 135 MB · products 41,020, nutrition 17,646, prices 7,000, ingredient rows 440,791 · openfoodfacts-backfill ok (row 49999, cp 3m ago; 783 found, 11 new, 0 skipped, 0 errors (working)) · usda finished (done, cp 1203m ago; === ended: [usda] run #36 ok: 9649 found, 13022 new rows, 0 ) · openprices finished (done p?, cp 884m ago; === ended: [openprices] run #52 ok: 17675 found, 875 new row)
