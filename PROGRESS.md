@@ -201,6 +201,11 @@ _(decisions I'd normally ask about, newest last)_
     `nutriments{}` empty and keeps label values in `nutrition.input_sets[]`. The adapter now reads the declared, as-sold set
     per 100 g / 100 ml (skipping `estimate` sets computed from ingredients). Stored rows only change after a re-pass over
     the export (from the local copy; not yet run, Sai to decide).
+44. **Sai (2026-12-09):** run the nutrition re-pass now; skip the Vercel bypass secret; release zip ships CSV + Parquet,
+    JSON gzipped. Done: backup `backup-before-nutrition-repass-2026-12-09` (br-odd-glade-bifkq139); backfill checkpoint reset to
+    `{mode:"full"}` and re-run from the local export (~1.6 products/s, ~5 h). Baseline before: 3,537 OFF + 14,061 USDA nutrition
+    rows. Export now writes `<table>.json.gz` (gzip -9, streamed) instead of `.json`; `dist/` and `.data/` are gitignored and
+    no tracked file or branch-history blob is over 1 MB (largest data file: review/near_dupes.csv, 669 KB).
 
 ## Checkpoints
 
