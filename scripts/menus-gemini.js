@@ -74,8 +74,8 @@ try {
           break;
         }
         console.log(`  ${b.name}: ${String(err.message).split("\n")[0].slice(0, 140)}`);
-        // Models busy (Google free tier): not the site's fault, so it is not marked as read; stop after 3 in a row.
-        if (/busy or unreachable/i.test(err.message)) {
+        // Models busy (Google free tier) or a network blip: not the site's fault, so it is not marked as read; stop after 3 in a row.
+        if (/busy or unreachable|EAI_AGAIN|ETIMEDOUT|ECONNRESET|ENOTFOUND|timed out|fetch failed/i.test(err.message)) {
           if (++busy >= 3) {
             console.log("Stopping: Gemini busy three times in a row; the rest run next time.");
             break;
