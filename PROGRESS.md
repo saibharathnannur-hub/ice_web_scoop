@@ -188,6 +188,14 @@ _(decisions I'd normally ask about, newest last)_
     payloads; both with VACUUM FULL sources. **Neon 181 MB -> 132 MB.** Check: the 2,800 companies with no company citation
     are exactly the 2,800 `is_inferred` placeholders (a brand standing in for its owner until a source names one; never cited,
     same count on the backup branch), so every real company (1,834) keeps a traceable source. Next: Open Prices round 2.
+41. **Final pass** (2026-12-09 00:48 UTC). Open Prices round 2 (run #52): 17,675 matched, 875 new rows -> 7,000 prices on
+    2,364 products in 35 countries, 88.4% with price per kg/L. Backup `backup-before-final-cleanup-2026-12-09`
+    (br-nameless-glade-big7m0o2), then each step dry-run first: dupes merged 1 company, 1 brand, 17 flavours (all `&` / `and`
+    spellings; review/auto_merged.csv), 7,532 near-dupes left for review; junk deleted 190 unverified flavours with no products;
+    quality rescored 29,351 texts (604 flagged, 2.1%); price-units had nothing left to fill. Neon 134 MB.
+    review/COVERAGE.md regenerated; `export:open` wrote 40,246 of 41,020 products (the rest are only on proprietary sources),
+    every exported source row CC0 / ODbL / public-domain (204 MB as CSV+JSON+Parquet); `npm test` green; endpoint checks
+    18/18 against a local server on Neon. The Vercel preview built (status success) but is behind Vercel login.
 
 ## Checkpoints
 
@@ -229,3 +237,4 @@ Automatic 30-minute crawl checks while Sai is away (state, checkpoint position a
 - 2026-12-08 23:47 UTC · Neon 132 MB · products 41,020, nutrition 17,598, prices 6,701, ingredient rows 440,793 · openfoodfacts-backfill finished (done, cp 18m ago; === ended: [openfoodfacts-backfill] run #51 ok: 1674 found, ) · usda finished (done, cp 260m ago; === ended: [usda] run #36 ok: 9649 found, 13022 new rows, 0 ) · openprices ok (categories p63, cp 0m ago; 5372 found, 571 new, 0 skipped, 0 errors (working))
 - 2026-12-09 00:17 UTC · Neon 132 MB · products 41,020, nutrition 17,598, prices 6,862, ingredient rows 440,793 · openfoodfacts-backfill finished (done, cp 48m ago; === ended: [openfoodfacts-backfill] run #51 ok: 1674 found, ) · usda finished (done, cp 290m ago; === ended: [usda] run #36 ok: 9649 found, 13022 new rows, 0 ) · openprices ok (categories p45, cp 0m ago; 14730 found, 737 new, 0 skipped, 0 errors (working))
 - 2026-12-09 00:47 UTC · Neon 132 MB · products 41,020, nutrition 17,598, prices 7,000, ingredient rows 440,793 · openfoodfacts-backfill finished (done, cp 78m ago; === ended: [openfoodfacts-backfill] run #51 ok: 1674 found, ) · usda finished (done, cp 320m ago; === ended: [usda] run #36 ok: 9649 found, 13022 new rows, 0 ) · openprices ok (barcodes after 896767001219, cp 0m ago; 17662 found, 875 new, 0 skipped, 0 errors (barcodes 94,240/9)
+- 2026-12-09 00:49 UTC · Neon 134 MB · products 41,020, nutrition 17,598, prices 7,000, ingredient rows 440,793 · openfoodfacts-backfill finished (done, cp 81m ago; === ended: [openfoodfacts-backfill] run #51 ok: 1674 found, ) · usda finished (done, cp 322m ago; === ended: [usda] run #36 ok: 9649 found, 13022 new rows, 0 ) · openprices finished (done p?, cp 3m ago; === ended: [openprices] run #52 ok: 17675 found, 875 new row)
