@@ -7,8 +7,7 @@ Branch: `feature/global-dataset` (off `main` after PR #1 merged). Started 2026-1
 - **TAVILY_API_KEY and GEMINI_API_KEY for the India/Asia push.** The local `.env` only has the Neon variables; the keys
   live in Vercel. I tried `vercel link` + `vercel env pull` to copy just these two into `.env` (never printed) and the
   permission check refused it. To unblock discovery search (Tavily) and menu extraction (Gemini): paste both into
-  `C:Users
-sBhacodeice_web_scoop.env` (or allow `npx vercel env pull`). Meanwhile everything else runs without them:
+  `C:\Users\nsBha\code\ice_web_scoop\.env` (or allow `npx vercel env pull`). Meanwhile everything else runs without them:
   Wikidata, Open Food Facts country data, website checks, structured brand-site crawls, flavour families, Competitors page.
   Spend caps are built in (see decision 45) and apply as soon as the keys are there.
 - (Vercel bypass secret: skipped by Sai on 2026-12-09; endpoint checks run against a local server on Neon.)
@@ -216,6 +215,73 @@ _(decisions I'd normally ask about, newest last)_
     Asia (India, Japan, South Korea, China, Singapore, Thailand, Indonesia, Malaysia, Philippines, Vietnam, UAE, Saudi
     Arabia) 138 brands, 103 with flavours (74.6%). Zomato cache: 1 entry. Non-open sources are stored as `proprietary`
     (shown on the site, never exported).
+46. **Nutrition re-pass done (2026-12-09 16:30 UTC).** The crawler re-pass ran at ~1.5 products/s (~19 h), so I stopped it at
+    row 225k and wrote `scripts/off-nutrition.js`: streams the local export through the same ice-cream filter and upserts
+    only `nutrition`, never overwriting a USDA or brand-site row. Backup: `backup-before-nutrition-repass-2026-12-09`
+    (br-odd-glade-bifkq139). Dry run: 25,233 stored products matched → insert 18,458, update 3,890, keep 2,885. Applied:
+    **inserted 18,269, updated 4,079** (small drift from the backfill rows written in between). Backfill checkpoint set to
+    `{mode:"done", exportDate: 9 Dec}`. Nutrition rows 18,140 → **36,409**; products with nutrition **42.9% → 87.8%**.
+    Then regenerated `review/COVERAGE.md` and the open export (gitignored `dist/open-dataset`, 87 MB: CSV + Parquet +
+    `.json.gz` for 9 tables + manifest, DATASHEET, ATTRIBUTION, DATA_LICENSE; stale plain `.json` from the old format
+    removed). `npm test` all green; `check-endpoints.js` 26/26 against a local server on Neon.
+
+    Nutrition % per country (products sold there; top 25 + Asia):
+
+    | Country | Products | Before | After |
+    |---|---|---|---|
+    | United States | 18,618 | 88.7% | 94.5% |
+    | France | 8,628 | 0.3% | 94.2% |
+    | Italy | 2,816 | 0.5% | 96.0% |
+    | Germany | 2,600 | 0.2% | 91.7% |
+    | Spain | 1,817 | 0.5% | 94.3% |
+    | United Kingdom | 1,070 | 0.3% | 75.3% |
+    | Switzerland | 817 | 0.0% | 93.8% |
+    | Canada | 752 | 0.4% | 26.5% |
+    | Belgium | 561 | 0.2% | 93.2% |
+    | Netherlands | 442 | 27.6% | 89.4% |
+    | Australia | 435 | 41.4% | 66.7% |
+    | Norway | 289 | 18.7% | 94.8% |
+    | Poland | 278 | 0.0% | 89.6% |
+    | Sweden | 245 | 0.8% | 88.6% |
+    | Finland | 229 | 26.6% | 89.1% |
+    | India | 223 | 18.8% | 60.1% |
+    | Ireland | 211 | 0.0% | 82.0% |
+    | Portugal | 204 | 0.0% | 84.3% |
+    | Austria | 197 | 0.5% | 84.8% |
+    | Czech Republic | 172 | 17.4% | 86.6% |
+    | New Zealand | 133 | 49.6% | 66.2% |
+    | Mexico | 116 | 11.2% | 46.6% |
+    | Brazil | 111 | 0.0% | 42.3% |
+    | Japan | 59 | 20.3% | 55.9% |
+    | Thailand | 44 | 61.4% | 77.3% |
+    | (unknown country) | 1,327 | 5.5% | 5.4% |
+
+    Remaining gaps are products whose OFF page has no label values at all (Canada, Brazil, Mexico) and brand-site rows.
+47. **India / Asia report (step 5, 2026-12-09 16:34 UTC).** After seeds (#54/#56/#57: 29 new Indian brands, segments,
+    cities, Mixue/Marunaga alias merges), site checks (India 39/54, Asia 40/58 verified) and `brandsites-asia` (#55: 447
+    found, 703 new rows). Tavily discovery and Gemini menus are ready but waiting on keys (NEEDS SAI).
+
+    | | Before (brands / with flavours) | After |
+    |---|---|---|
+    | India | 65 / 48 (73.8%) | **78 / 54 (69.2%)** |
+    | Asia, 12 countries | 138 / 103 (74.6%) | 181 / 117 (64.6%) |
+    | Asia incl. HK, Taiwan, Sri Lanka, Pakistan | – | 196 / 128 (65.3%) |
+
+    The % fell because the 29 new seed brands start without flavours; the count with flavours rose. Per country:
+    Japan 22/15, Singapore 14/12, Philippines 13/9, Thailand 10/5, South Korea 9/3, China 8/2, UAE 7/4, Taiwan 6/4,
+    Vietnam 6/3, Saudi Arabia 6/6, Indonesia 6/2, Hong Kong 5/5, Sri Lanka 3/2, Malaysia 2/2, Pakistan 1/0.
+
+    Top 30 Indian brands by flavours: Amul 47 · Frozen Bottle 39 · Nandini 31 · 1.5 Degree 30 · Papacream 30 · NOTO 29 ·
+    The Brooklyn Creamery 21 · Kwality Wall's 21 · Natural Ice Cream 21 · Parsi Dairy Farm 19 · Gokul 19 · Cream Bell 14 ·
+    Apsara 12 · Arun 11 · Havmor 11 · Gelato Vinto 11 · Vadilal 11 · Hangyo 8 · Dairy Day 6 · MilkyMist 6 · Nic 5 ·
+    Dinshaw 5 · Get-A-Way 4 · Go Zero 4 · Huber&Holly 4 · Mother Dairy 3 · Mercely's 3 · Masqati 3 · Minus Thirty 3 ·
+    Heritage 3 (full table with segment and sources: `node scripts/asia-report.js`).
+
+    Indian brands still without flavours (24), added as blank rows to `review/india_seed_flavours.csv` for hand-filling
+    (then `npm run db:import-flavours`): Aavin, Amul kulfi, Bachelorr's, Cammery, Corner House, Cream Centre, Cream Stone,
+    Dodla, Frenchdairy, Gelato Italiano, Giani's, Hatsun, Ibaco, K Rustom, Karnataka Milk Federation, Kuremal Mohan Lal
+    Kulfi, Magic Pops, Milma, Natturz Bio Kontrol, Nirula's, Pabrai's, Rollick, Sudha, Verka. Most have no crawlable menu
+    (no site, robots block, or app-only); Gemini menus will cover those with a site once the key is in.
 
 ## Checkpoints
 
