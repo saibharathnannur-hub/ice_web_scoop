@@ -311,6 +311,21 @@ _(decisions I'd normally ask about, newest last)_
     Kuremal Mohan Lal Kulfi 36 (#3), Giani's 16, Corner House 6 (Gemini menus). 35 Indian brands still blank, all now
     in `review/india_seed_flavours.csv` (14 more added). API use 9 Dec: Tavily 60 / 60 per day (900/month cap),
     Gemini 128 / 200 per day (4,000/month cap). Nutrition unchanged since decision 46 (87.8% of products).
+50. **Menus: non-LLM extraction first, Gemini only for the rest (Sai, 2026-12-09 ~18:30 UTC).** New `src/menuExtract.js`
+    reads, without any model: the Shopify catalogue, schema.org Product/ProductGroup in JSON-LD, menu tables and price
+    lines ("Rajbhog 500 ml ₹ 180", "Mango S$6.50"; 20 currency marks, local currency by brand country), and product-page
+    headings. Guards: a price line or heading counts only if its name is a known flavour (a family matches) and the page
+    or line says ice cream (multilingual: kem, アイス, 아이스, 冰淇淋, ไอศกรีม, آيس كريم …); JSON-LD products need an
+    ice-cream word/category or a known flavour; drinks, lassi, curd, cheese, yogurt, toppings, gift cards are out.
+    `menus-gemini.js` stores a site's non-LLM result when it gives 3+ flavours and sends only the rest to Gemini, now
+    with `EXTRACT_MODELS` = flash-lite first, then flash-latest, then 3.5-flash (was 3.5-flash first: most calls went
+    to the busiest model and every fallback try counted against the cap). When Gemini is busy 3 times in a row or the
+    daily cap is reached, the run carries on with non-LLM reads instead of stopping. Network blips are retried;
+    a domain that doesn't resolve is recorded. First run (Gemini cap already used for 9 Dec): Seventeen Ice 4,
+    Arce Dairy 3 stored without a model. Aavin and Vinamilk were stored too but wrongly (a dairy price list: drinks and
+    sweets; Vinamilk's JSON-LD: milk and yogurt); I removed those 13 products, their 13 citations and 12 flavours that
+    only they used, then added the guards above and a test for them; both now wait for Gemini. The night loop was
+    restarted for 12 h (36 passes) so it continues after the Gemini day resets at 00:00 UTC.
 
 ## Checkpoints
 

@@ -292,6 +292,7 @@ async function fetchShopCatalog(siteUrl) {
 
   return {
     url: feedUrl,
+    shop: data, // the raw feed, for src/menuExtract.js
     text: `SHOP CATALOG (the store's own product feed; prices are in the store's currency):\n${lines
       .join("\n")
       .slice(0, MAX_CATALOG_CHARS)}`,
@@ -321,7 +322,8 @@ export async function crawlSiteForFlavors(startUrl, { maxLinkedPages = MAX_LINKE
 
   const startHtml = await fetchHtml(startUrl);
   const start = extractTextAndLinks(startHtml, startUrl);
-  pages.push({ url: startUrl, text: toPageText(start) });
+  // html is kept for the non-LLM menu reader (src/menuExtract.js); the model only gets url + text.
+  pages.push({ url: startUrl, text: toPageText(start), html: startHtml });
 
   const toFetch = start.links.slice(0, maxLinkedPages);
   const [catalog, ...results] = await Promise.allSettled([
@@ -335,7 +337,7 @@ export async function crawlSiteForFlavors(startUrl, { maxLinkedPages = MAX_LINKE
     const u = toFetch[i];
     if (r.status === "fulfilled") {
       const text = toPageText(extractTextAndLinks(r.value, u));
-      if (text.length > 50) pages.push({ url: u, text });
+      if (text.length > 50) pages.push({ url: u, text, html: r.value });
     } else {
       errors.push({ url: u, error: String(r.reason?.message || r.reason) });
     }

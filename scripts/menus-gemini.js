@@ -1,9 +1,13 @@
 // Flavour menus for Indian and Asian brands that the structured crawl (brandsites-asia) left with few flavours:
-// reads the brand's own site politely (robots.txt, no login pages) and has Gemini extract flavour, format, size and
-// price, then stores them like a live scan (source "live-scan", licence proprietary: shown on the site, never in the
-// open export). One Gemini request per brand (more only when a model is overloaded and the next one is tried).
+// reads the brand's own site politely (robots.txt, no login pages), then
+//   1. tries non-LLM extraction first (src/menuExtract.js: Shopify catalogue, JSON-LD products, menu tables and price
+//      lines, product-page headings); a site that gives --enough (3) flavours this way never reaches Gemini;
+//   2. sends only the rest to Gemini, cheapest model first (EXTRACT_MODELS in src/gemini.js: flash-lite), merged
+//      with whatever step 1 found.
+// Results are stored like a live scan (source "live-scan", licence proprietary: shown on the site, never in the open
+// export). When Gemini is busy or its daily cap is reached, the run carries on with non-LLM reads only.
 //
-//   node scripts/menus-gemini.js [--max=25] [--min-flavours=3] [--countries=India,Japan] [--dry-run]
+//   node scripts/menus-gemini.js [--max=25] [--min-flavours=3] [--enough=3] [--countries=India,Japan] [--no-llm] [--dry-run]
 //
 // Spend: every Gemini request goes through src/quota.js (GEMINI_DAILY_CAP, default 200/day); the run stops at the
 // cap or at --max brands, whichever comes first, and prints the day's usage. A brand read in the last 30 days is
@@ -13,7 +17,8 @@ import { sql } from "drizzle-orm";
 import { openDb, rowsOf } from "../src/db/client.js";
 import { migrateDb } from "../src/db/migrate.js";
 import { crawlSiteForFlavors } from "../src/fetchSite.js";
-import { extractFlavorsWithGemini } from "../src/gemini.js";
+import { extractFlavorsWithGemini, EXTRACT_MODELS } from "../src/gemini.js";
+import { extractMenuWithoutLLM, mergeProducts, COUNTRY_CURRENCY } from "../src/menuExtract.js";
 import { saveScan } from "../src/db/live.js";
 import { QuotaError, usage } from "../src/quota.js";
 import { ASIA_COUNTRIES } from "../src/crawler/adapters/brandsites.js";
@@ -23,6 +28,8 @@ const max = Number(args.max ?? 25);
 const minFlavours = Number(args["min-flavours"] ?? 3);
 const countries = args.countries ? String(args.countries).split(",").map((s) => s.trim()) : ASIA_COUNTRIES;
 const dryRun = Boolean(args["dry-run"]);
+const enough = Number(args.enough ?? 3);
+let geminiOff = Boolean(args["no-llm"]) || !process.env.GEMINI_API_KEY;
 const RECENT_DAYS = 30;
 const PAGES_PER_SITE = 8;
 
@@ -44,49 +51,73 @@ try {
   console.log(`${brands.length} brands with a website and under ${minFlavours} flavours; reading up to ${max}.`);
   if (dryRun) {
     for (const b of brands.slice(0, max)) console.log(`  would read ${b.name} [${b.country}] ${b.website} (${b.flavours} flavours now)`);
-  } else if (!process.env.GEMINI_API_KEY) {
-    console.log("GEMINI_API_KEY is not set: nothing read (see NEEDS SAI in PROGRESS.md).");
   } else {
-    let read = 0;
-    let stored = 0;
+    const count = { noLlm: 0, gemini: 0, waiting: 0, stored: 0 };
     let busy = 0;
     for (const b of brands.slice(0, max)) {
       const note = (payload) =>
         db.execute(sql`INSERT INTO fetch_cache (source, key, payload, fetched_at) VALUES ('menus-gemini', ${String(b.id)}, ${JSON.stringify(payload)}::jsonb, now())
                        ON CONFLICT (source, key) DO UPDATE SET payload = EXCLUDED.payload, fetched_at = now()`);
+      // File everything under the stored brand, whatever spelling the model or the page used.
+      const save = (products) => saveScan(db, { brand: b.name, products }, { sites: [b.website], brand: b.name });
+      let crawl;
       try {
-        const crawl = await crawlSiteForFlavors(b.website, { maxLinkedPages: PAGES_PER_SITE });
-        if (!crawl.pages.length) {
-          console.log(`  ${b.name}: no readable pages`);
-          await note({ pages: 0 });
-          continue;
-        }
-        const result = await extractFlavorsWithGemini(b.website, crawl.pages);
-        read++;
-        // File everything under the stored brand, whatever spelling the model used.
-        const saved = await saveScan(db, { ...result, brand: b.name }, { sites: [b.website], brand: b.name });
-        stored += saved;
-        await note({ pages: crawl.pages.length, products: result.products?.length || 0, saved, model: result._model });
-        console.log(`  ${b.name}: ${result.products?.length || 0} products from ${crawl.pages.length} pages (${result._model})`);
+        crawl = await crawlSiteForFlavors(b.website, { maxLinkedPages: PAGES_PER_SITE });
       } catch (err) {
-        if (err instanceof QuotaError) {
-          console.log(`Stopping: ${err.message}`);
-          break;
-        }
         console.log(`  ${b.name}: ${String(err.message).split("\n")[0].slice(0, 140)}`);
-        // Models busy (Google free tier) or a network blip: not the site's fault, so it is not marked as read; stop after 3 in a row.
-        if (/busy or unreachable|EAI_AGAIN|ETIMEDOUT|ECONNRESET|ENOTFOUND|timed out|fetch failed/i.test(err.message)) {
-          if (++busy >= 3) {
-            console.log("Stopping: Gemini busy three times in a row; the rest run next time.");
-            break;
+        // A network blip is not the site's fault: not marked as read, so it is tried again next run.
+        if (!/EAI_AGAIN|ETIMEDOUT|ECONNRESET|timed out|fetch failed/i.test(err.message)) await note({ error: String(err.message).slice(0, 200) });
+        continue;
+      }
+      if (!crawl.pages.length) {
+        console.log(`  ${b.name}: no readable pages`);
+        await note({ pages: 0 });
+        continue;
+      }
+
+      // 1. Without an LLM.
+      const plain = extractMenuWithoutLLM(crawl.pages, { brand: b.name, currencyHint: COUNTRY_CURRENCY[b.country] || null });
+      const how = Object.entries(plain.methods).filter(([, n]) => n).map(([k, n]) => `${k} ${n}`).join(", ") || "nothing";
+      if (plain.products.length >= enough) {
+        const saved = await save(plain.products);
+        count.noLlm++;
+        count.stored += saved;
+        await note({ pages: crawl.pages.length, products: plain.products.length, saved, model: "no-llm", methods: plain.methods });
+        console.log(`  ${b.name}: ${plain.products.length} products without an LLM (${how}) from ${crawl.pages.length} pages`);
+        continue;
+      }
+
+      // 2. Gemini for the rest (unless it is off for this run).
+      if (geminiOff) {
+        count.waiting++;
+        console.log(`  ${b.name}: ${plain.products.length} products without an LLM (${how}); waiting for Gemini`);
+        continue;
+      }
+      try {
+        const result = await extractFlavorsWithGemini(b.website, crawl.pages, { models: EXTRACT_MODELS });
+        const products = mergeProducts([...(result.products || []), ...plain.products]);
+        const saved = await save(products);
+        count.gemini++;
+        count.stored += saved;
+        busy = 0;
+        await note({ pages: crawl.pages.length, products: products.length, saved, model: result._model, methods: plain.methods });
+        console.log(`  ${b.name}: ${products.length} products from ${crawl.pages.length} pages (${result._model}; ${plain.products.length} without an LLM)`);
+      } catch (err) {
+        console.log(`  ${b.name}: ${String(err.message).split("\n")[0].slice(0, 140)}`);
+        if (err instanceof QuotaError || /busy or unreachable|EAI_AGAIN|ETIMEDOUT|ECONNRESET|timed out|fetch failed/i.test(err.message)) {
+          // Not the site's fault: not marked as read. Past the cap, or busy 3 times in a row, Gemini is off for
+          // the rest of this run and only non-LLM reads go on.
+          count.waiting++;
+          if (err instanceof QuotaError || ++busy >= 3) {
+            geminiOff = true;
+            console.log(`  (Gemini off for the rest of this run: ${err instanceof QuotaError ? err.message : "busy three times in a row"})`);
           }
           continue;
         }
         await note({ error: String(err.message).slice(0, 200) });
       }
-      busy = 0;
     }
-    console.log(`Read ${read} sites with Gemini; stored ${saved(stored)} product rows.`);
+    console.log(`Read ${count.noLlm} sites without an LLM and ${count.gemini} with Gemini; ${count.waiting} wait for Gemini; stored ${saved(count.stored)} product rows.`);
   }
   const days = await usage("gemini", { days: 7 });
   console.log(`Gemini calls by day: ${days.map((d) => `${d.period} ${d.calls}`).join(", ") || "none yet"}`);

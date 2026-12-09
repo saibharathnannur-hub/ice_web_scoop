@@ -604,4 +604,41 @@ assert.equal(headingProduct("<h1>About us</h1>", "https://havmor.test/about-us")
   assert.deepEqual(recs.map((r) => [r.company?.name, r.brand?.name ?? null]), [["Campina", null], ["Amul", "Amul"]]);
 }
 
+// Menus without an LLM (src/menuExtract.js): structured data and known-flavour price lines; toppings, gift cards,
+// merch and nav prices stay out.
+{
+  const { extractMenuWithoutLLM, cleanMenuName } = await import("../src/menuExtract.js");
+  const html = `<html><head><title>Our Ice Cream Menu</title></head><body><nav><a>Home ₹ 0</a></nav>
+<table><tr><th>Flavour</th><th>Price</th></tr><tr><td>Rajbhog 500 ml</td><td>₹ 180</td></tr><tr><td>Alphonso Mango</td><td>Rs. 90/-</td></tr><tr><td>Extra Topping</td><td>₹ 20</td></tr></table>
+<ul><li>Butterscotch ....... ₹120</li><li>Gift Card ₹500</li><li>Contact us</li></ul>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Product","name":"Belgian Chocolate Tub","offers":{"@type":"Offer","price":"349","priceCurrency":"INR","name":"1 L"}}</script>
+</body></html>`;
+  const shop = { products: [
+    { title: "Sitaphal Ice Cream", product_type: "Ice Cream", handle: "sitaphal", tags: [], body_html: "", variants: [{ id: 1, title: "500 ml", price: "250.00" }] },
+    { title: "Brand T-Shirt", product_type: "Merch", handle: "tee", tags: [], body_html: "", variants: [{ id: 2, title: "M", price: "500" }] },
+  ] };
+  const r = extractMenuWithoutLLM([
+    { url: "https://x.in/", html },
+    { url: "https://x.in/products.json?limit=250", shop },
+    { url: "https://x.in/flavours/kesar-pista", html: "<h1>Kesar Pista</h1>" },
+  ], { brand: "X", currencyHint: "INR" });
+  const byName = Object.fromEntries(r.products.map((p) => [p.flavor, p.sizes.map((s) => [s.ml, s.price, s.currency])]));
+  assert.deepEqual(byName, {
+    "Belgian Chocolate": [[1000, 349, "INR"]],
+    Rajbhog: [[500, 180, "INR"]],
+    "Alphonso Mango": [[null, 90, "INR"]],
+    Butterscotch: [[null, 120, "INR"]],
+    Sitaphal: [[500, 250, "INR"]],
+    "Kesar Pista": [],
+  });
+  assert.deepEqual(r.methods, { shopify: 1, jsonld: 1, menu: 3, heading: 1 });
+  assert.equal(cleanMenuName("Rajbhog Kulfi 500 ml ₹ 120"), "Rajbhog Kulfi");
+  assert.equal(extractMenuWithoutLLM([{ url: "https://y.sg/gelato", html: "<p>Mango S$6.50</p>" }], { currencyHint: "SGD" }).products[0].sizes[0].price, 6.5);
+  // A dairy's general price list: only lines that say ice cream count; drinks, milk and yogurt in JSON-LD never do.
+  const dairy = `<html><head><title>Products</title></head><body><ul><li>Drink Mango ₹ 25</li><li>Rasgulla ₹ 45</li><li>Mango Ice Cream ₹ 30</li></ul>
+<script type="application/ld+json">[{"@type":"Product","name":"Sữa tươi tiệt trùng Green Farm","offers":{"price":"30000","priceCurrency":"VND"}},{"@type":"Product","name":"Kem Hộp Dâu","offers":{"price":"60000","priceCurrency":"VND"}}]</script></body></html>`;
+  const d = extractMenuWithoutLLM([{ url: "https://dairy.example/products", html: dairy }, { url: "https://dairy.example/products/matcha", html: "<h1>Matcha</h1>" }], { currencyHint: "INR" });
+  assert.deepEqual(d.products.map((p) => p.flavor).sort(), ["Kem Hộp Dâu", "Mango"]);
+}
+
 console.log("Adapter checks passed.");
