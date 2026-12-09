@@ -49,6 +49,11 @@ export const brands = pgTable(
     website: text("website"),
     country: text("country"),
     wikidataId: text("wikidata_id"),
+    // Market segment for the Competitors view: mass | premium | artisanal | kulfi | d2c (hand-classified in the
+    // seed lists, or by discovery); null when unknown.
+    segment: text("segment"),
+    // Cities the brand is known to sell in or run parlours in (seed lists, discovery, Zomato outlets).
+    cities: text("cities").array(),
     ...timestamps,
   },
   (t) => [

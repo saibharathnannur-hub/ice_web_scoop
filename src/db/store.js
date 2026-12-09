@@ -186,6 +186,10 @@ export class Store {
     if (!key) return null;
     const found = await this.match("brand", { key, rawName: name, wikidataId: b.wikidataId, country: b.country });
     const companyId = b.companyId ?? null;
+    // Segment: the first source to classify the brand wins. Cities: every source's list, merged.
+    const segment = b.segment ?? null;
+    const cities = Array.isArray(b.cities) && b.cities.length ? b.cities.map((c) => String(c).trim()).filter(Boolean) : null;
+    const citiesArray = cities ? sql`ARRAY[${sql.join(cities.map((c) => sql`${c}::text`), sql`, `)}]` : sql`NULL::text[]`;
 
     if (found) {
       const id = found.row.id;
@@ -194,6 +198,9 @@ export class Store {
               website = COALESCE(website, ${b.website ?? null}),
               country = COALESCE(country, ${b.country ?? null}),
               wikidata_id = COALESCE(wikidata_id, ${b.wikidataId ?? null}),
+              segment = COALESCE(segment, ${segment}),
+              cities = CASE WHEN ${citiesArray} IS NULL THEN cities
+                            ELSE ARRAY(SELECT DISTINCT c FROM unnest(COALESCE(cities, '{}'::text[]) || ${citiesArray}) AS c ORDER BY c) END,
               company_id = CASE
                 WHEN ${companyId}::int IS NULL THEN company_id
                 WHEN company_id IS NULL THEN ${companyId}::int
@@ -211,8 +218,8 @@ export class Store {
 
     const row = first(
       await this.db.execute(
-        sql`INSERT INTO brands (company_id, name, normalized_name, website, country, wikidata_id)
-            VALUES (${companyId}, ${name}, ${key}, ${b.website ?? null}, ${b.country ?? null}, ${b.wikidataId ?? null})
+        sql`INSERT INTO brands (company_id, name, normalized_name, website, country, wikidata_id, segment, cities)
+            VALUES (${companyId}, ${name}, ${key}, ${b.website ?? null}, ${b.country ?? null}, ${b.wikidataId ?? null}, ${segment}, ${citiesArray})
             ON CONFLICT (normalized_name) DO UPDATE SET updated_at = now()
             RETURNING id, (xmax = 0) AS inserted`
       )

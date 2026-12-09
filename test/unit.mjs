@@ -29,4 +29,22 @@ assert.equal(buildSources("", { region: "india" }).every((s) => s.edition === "I
 assert.ok(buildSources("pistachio", {}).some((s) => decodeURIComponent(s.url).includes('pistachio ("ice cream" OR gelato')));
 assert.ok(buildSources("gelato", {}).every((s) => !decodeURIComponent(s.url).includes('OR gelato OR kulfi')));
 
+// Spend caps (src/quota.js): calls stop at the day's cap, a refused call is not counted, a new day starts fresh.
+{
+  const { spend, usage, setQuotaDb, QuotaError, capsFor } = await import("../src/quota.js");
+  setQuotaDb(false); // memory only
+  const env = { TAVILY_DAILY_CAP: "2", TAVILY_MONTHLY_CAP: "3" };
+  assert.deepEqual(capsFor("tavily", env), { day: 2, month: 3 });
+  assert.deepEqual(capsFor("gemini", {}), { day: 200, month: 4000 });
+  const d1 = new Date("2026-12-09T10:00:00Z"), d2 = new Date("2026-12-10T10:00:00Z");
+  await spend("tavily", { now: d1, env });
+  await spend("tavily", { now: d1, env });
+  await assert.rejects(spend("tavily", { now: d1, env }), (e) => e instanceof QuotaError && e.period === "day");
+  await spend("tavily", { now: d2, env }); // next day
+  await assert.rejects(spend("tavily", { now: d2, env }), (e) => e instanceof QuotaError && e.period === "month");
+  const u = Object.fromEntries((await usage("tavily")).map((r) => [r.period, r.calls]));
+  assert.deepEqual([u["2026-12-09"], u["2026-12-10"], u["2026-12"]], [2, 1, 3]);
+  setQuotaDb(null);
+}
+
 console.log("Unit checks passed.");

@@ -27,7 +27,7 @@ export function seedRecord(entry, { country: fileCountry, file }) {
     raw: { ...entry, seedFile: file },
     owner: entry.parent ? { name: entry.parent } : null,
     company: entry.company ? { name: entry.company, country, website: entry.website ?? null } : null,
-    brand: { name: entry.brand, country, website: entry.website ?? null },
+    brand: { name: entry.brand, country, website: entry.website ?? null, segment: entry.segment ?? null, cities: entry.cities ?? null },
   };
 }
 
@@ -46,6 +46,8 @@ export function makeSeedsAdapter(seedSets = null) {
             await ctx.db.execute(sql`UPDATE brands SET country = ${country}, updated_at = now() WHERE id = ${brand.id}`);
             ctx.log(`${entry.brand}: country ${brand.country ?? "(none)"} -> ${country}`);
           }
+          // A seed's segment is a hand classification: it replaces one a source guessed.
+          if (brand && entry.segment) await ctx.db.execute(sql`UPDATE brands SET segment = ${entry.segment} WHERE id = ${brand.id} AND segment IS DISTINCT FROM ${entry.segment}`);
           if (!entry.sameAs?.length) continue;
           for (const other of entry.sameAs) {
             const [dupe] = rowsOf(await ctx.db.execute(sql`SELECT id FROM brands WHERE normalized_name = ${normalizeEntityName(other)}`));

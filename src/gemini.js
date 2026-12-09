@@ -1,4 +1,5 @@
 import { GoogleGenAI } from "@google/genai";
+import { spend } from "./quota.js";
 
 let client = null;
 function getClient() {
@@ -42,6 +43,7 @@ export async function generateWithFallback(request) {
   const failures = [];
 
   for (const model of MODELS) {
+    await spend("gemini"); // each attempt is a request against the daily cap (src/quota.js); throws QuotaError past it
     try {
       const response = await withTimeout(
         ai.models.generateContent({ ...request, model }),
