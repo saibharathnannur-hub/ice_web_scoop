@@ -298,6 +298,12 @@ _(decisions I'd normally ask about, newest last)_
       errors no longer mark a brand as read (it would have been skipped for 30 days); 3 busy in a row stops the pass.
     - Overnight loop `.data/tmp/night-gemini.sh`: every 20 min for 6 h runs menus → news brands → Asia discovery; all
       cached and capped. Usage so far today: Tavily 60, Gemini 39.
+    - Pass 1 (17:31 UTC): 12 sites read, 58 products stored: Giani's 16, Corner House 6, Kuremal Mohan Lal Kulfi 36.
+      0 products from a single page (JavaScript-only or no menu on the site): Cream Stone, Milma, Ibaco, Hatsun, Verka,
+      Sudha, Dodla, Bombay Kulfi, Chennai Kulfi; these are left for `review/india_seed_flavours.csv` (a rendered fetch
+      through Apify could read them, but that needs its own cap first). Network errors (DNS, timeouts) are now
+      retried instead of being marked as read (Nirula's). News brands: 21 named, 5 not stored. Gemini 128/200 today:
+      each fallback model try counts, so busy periods burn the cap faster.
 
 ## Checkpoints
 
