@@ -1,6 +1,6 @@
 # Dataset coverage report
 
-Generated 2026-12-09 00:48 UTC from Neon (production branch). Database size: 134 MB.
+Generated 2026-12-09 00:50 UTC from Neon (production branch). Database size: 134 MB.
 
 ## Totals
 
@@ -170,5 +170,5 @@ Database: 134 MB of the 400 MB budget. Indexes are included in each table's size
 
 - About **3,423 bytes per product** today, everything included. A new Open Food Facts or USDA product
   now costs about **3,423 bytes**: since 2026-12-08 these sources no longer write a brand and a flavour
-  citation per product (0 such rows are still stored, about 0 MB, to be removed after the backfill).
+  citation per product (the older ones were removed with `db:cleanup --step=prune-citations`).
 - **Weekly growth:** not measurable yet: only 1 day without a bulk load so far (it needs 3). It is measured automatically once the scheduled daily crawl has run on its own for a few days. For scale: every 1,000 new products adds about 3.3 MB, so 81,520 more products fit in the budget.

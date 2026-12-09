@@ -99,7 +99,7 @@ ${table(["Table", "MB", "Rows", "Bytes / row"], tables.filter((x) => Number(x.by
 
 - About **${n(Math.round(perProduct))} bytes per product** today, everything included. A new Open Food Facts or USDA product
   now costs about **${n(Math.round(perNewBulk))} bytes**: since 2026-12-08 these sources no longer write a brand and a flavour
-  citation per product (${n(cit.dropped)} such rows are still stored, about ${((cit.dropped * perSourceRow) / 1048576).toFixed(0)} MB, to be removed after the backfill).
+  citation per product (${cit.dropped ? `${n(cit.dropped)} such rows are still stored, about ${((cit.dropped * perSourceRow) / 1048576).toFixed(0)} MB, to be removed with \`db:cleanup --step=prune-citations\`` : "the older ones were removed with `db:cleanup --step=prune-citations`"}).
 - **Weekly growth:** ${growth}
 `;
 
