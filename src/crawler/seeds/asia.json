@@ -67,7 +67,10 @@
       "company": "Marunaga Confectionery",
       "website": "http://www.marunaga.com/",
       "checked": "2026-12-09",
-      "segment": "mass"
+      "segment": "mass",
+      "sameAs": [
+        "Marunaga Confectionery"
+      ]
     },
     {
       "brand": "MINISOF",
@@ -164,7 +167,10 @@
       "company": "Mixue Group",
       "website": "https://my.mixue.com/",
       "checked": "2026-12-09",
-      "segment": "mass"
+      "segment": "mass",
+      "sameAs": [
+        "Mixue Ice Cream & Tea"
+      ]
     },
     {
       "brand": "Udders",

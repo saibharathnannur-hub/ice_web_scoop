@@ -47,4 +47,20 @@ assert.ok(buildSources("gelato", {}).every((s) => !decodeURIComponent(s.url).inc
   setQuotaDb(null);
 }
 
+// Brand discovery: the query plan, and sightings folded into one candidate per brand.
+{
+  const { discoveryQueries, mergeCandidates } = await import("../scripts/discover-brands.js");
+  const qs = discoveryQueries();
+  assert.equal(qs.length, 12 * 4 + 2 + 11 * 2);
+  assert.ok(qs.some((q) => q.query === "kulfi brand Lucknow" && q.city === "Lucknow"));
+  assert.equal(discoveryQueries({ only: "india" }).every((q) => q.country === "India"), true);
+  const merged = mergeCandidates([
+    { brand: "Huber & Holly", country: "India", city: "Hyderabad", segment: "artisanal", website: null, evidence: "https://a" },
+    { brand: "Huber and Holly", country: "India", city: "Bengaluru", segment: null, website: "https://huberandholly.com", evidence: "https://b" },
+    { brand: "Kulfi Co", country: "India", city: null, segment: "kulfi", website: null, evidence: "https://c" },
+  ]);
+  assert.deepEqual(merged.map((m) => [m.brand, m.cities.join("|"), m.segment, m.website, m.mentions]),
+    [["Huber & Holly", "Bengaluru|Hyderabad", "artisanal", "https://huberandholly.com", 2], ["Kulfi Co", "", "kulfi", null, 1]]);
+}
+
 console.log("Unit checks passed.");
