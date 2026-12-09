@@ -4,7 +4,15 @@ Branch: `feature/global-dataset` (off `main` after PR #1 merged). Started 2026-1
 
 ## NEEDS SAI
 
-Nothing blocked. (Vercel bypass secret: skipped by Sai on 2026-12-09; endpoint checks run against a local server on Neon.)
+- **TAVILY_API_KEY and GEMINI_API_KEY for the India/Asia push.** The local `.env` only has the Neon variables; the keys
+  live in Vercel. I tried `vercel link` + `vercel env pull` to copy just these two into `.env` (never printed) and the
+  permission check refused it. To unblock discovery search (Tavily) and menu extraction (Gemini): paste both into
+  `C:Users
+sBhacodeice_web_scoop.env` (or allow `npx vercel env pull`). Meanwhile everything else runs without them:
+  Wikidata, Open Food Facts country data, website checks, structured brand-site crawls, flavour families, Competitors page.
+  Spend caps are built in (see decision 45) and apply as soon as the keys are there.
+- (Vercel bypass secret: skipped by Sai on 2026-12-09; endpoint checks run against a local server on Neon.)
+
 
 Answered 2026-12-08: code licence = MIT → `LICENSE`; dataset ODbL moved to `DATA_LICENSE`; Sai will trigger the first
 draft release after merge.
@@ -203,6 +211,11 @@ _(decisions I'd normally ask about, newest last)_
     `{mode:"full"}` and re-run from the local export (~1.6 products/s, ~5 h). Baseline before: 3,537 OFF + 14,061 USDA nutrition
     rows. Export now writes `<table>.json.gz` (gzip -9, streamed) instead of `.json`; `dist/` and `.data/` are gitignored and
     no tracked file or branch-history blob is over 1 MB (largest data file: review/near_dupes.csv, 669 KB).
+45. **India / Asia push (Sai, 2026-12-09; deadline 11 Dec ~22:00 IST).** Baseline before (brands by home country, "with
+    flavours" = at least one product with a flavour): India 65 brands, 48 with flavours (73.8%), 22 with a website;
+    Asia (India, Japan, South Korea, China, Singapore, Thailand, Indonesia, Malaysia, Philippines, Vietnam, UAE, Saudi
+    Arabia) 138 brands, 103 with flavours (74.6%). Zomato cache: 1 entry. Non-open sources are stored as `proprietary`
+    (shown on the site, never exported).
 
 ## Checkpoints
 
