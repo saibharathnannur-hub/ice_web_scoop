@@ -78,8 +78,9 @@ assert.equal(normalizeFlavourName("Choc Chip"), normalizeFlavourName("Chocolate 
 
 const f1 = extractFlavour("Amul Belgian Chocolate Ice Cream 500ml Tub", { brandNames: ["Amul"] });
 assert.deepEqual([f1.name, f1.family, f1.verified], ["Belgian Chocolate", "Chocolate", true]);
-const f2 = extractFlavour("Havmor Rajbhog Ice Cream 1L", { brandNames: ["Havmor"] });
-assert.deepEqual([f2.name, f2.verified], ["Rajbhog", false]); // not in the lexicon: kept, flagged unverified
+const f2 = extractFlavour("Havmor Kokum Cooler Ice Cream 1L", { brandNames: ["Havmor"] });
+assert.deepEqual([f2.name, f2.verified], ["Kokum Cooler", false]); // not in the lexicon: kept, flagged unverified
+assert.deepEqual(Object.values((({ name, family, verified }) => ({ name, family, verified }))(extractFlavour("Havmor Rajbhog Ice Cream 1L", { brandNames: ["Havmor"] }))), ["Rajbhog", "Rajbhog", true]);
 assert.equal(extractFlavour("Cookie Dough Vanilla Ice Cream with Chunks of Chocolate Chip Cookie Dough").name, "Cookie Dough Vanilla");
 assert.equal(extractFlavour("Kwality Walls Ice Cream 700 ml", { brandNames: ["Kwality Wall's"] }), null);
 // Neon fetch retries: network failures and 429/5xx gateway errors are retried, SQL errors (400) are not.
@@ -382,6 +383,14 @@ assert.equal(s.totals.products, 3);
   assert.deepEqual([b.website, b.company, b.ccountry, b.is_inferred], ["https://qulfi.test/", "Qulfi Foods", "India", false]);
   assert.equal((await q(sql`SELECT count(*)::int n FROM brands WHERE id = ${dupe.id}`))[0].n, 0);
   assert.equal((await q(sql`SELECT url FROM sources WHERE entity_type = 'brand' AND entity_id = ${b.id} AND source_name = 'seeds'`))[0].url, "https://qulfi.test/");
+  // A seed fills a missing country, and replaces a stored one only with fixCountry (same-named brands elsewhere stay).
+  await store.brand({ name: "Snow Peak Cones", country: "Canada" });
+  await store.brand({ name: "Bing Bong", country: "Canada" });
+  await runAdapter(db, makeSeedsAdapter([{ file: "asia.json", brands: [
+    { brand: "Snow Peak Cones", country: "Japan" }, { brand: "Bing Bong", country: "South Korea", fixCountry: true }, { brand: "Kem Test", country: "Vietnam" },
+  ] }]), { limit: 100, staleDays: 0, log: () => {} });
+  const countries = Object.fromEntries((await q(sql`SELECT name, country FROM brands WHERE name IN (${"Snow Peak Cones"}, ${"Bing Bong"}, ${"Kem Test"})`)).map((r) => [r.name, r.country]));
+  assert.deepEqual(countries, { "Snow Peak Cones": "Canada", "Bing Bong": "South Korea", "Kem Test": "Vietnam" });
 }
 
 // Review tiers and a reviewer's decisions: merge (choosing the survivor) or keep apart for good.
@@ -481,7 +490,7 @@ Manualo Dairy,Tender Coconut,,,,from the pack
     FROM products p JOIN brands b ON b.id = p.brand_id LEFT JOIN flavours f ON f.id = p.flavour_id WHERE b.name = 'Manualo Dairy'`));
   const [row] = await read();
   assert.deepEqual([row.product_name, row.format, row.size, row.size_ml, Number(row.price), row.currency, row.countries, row.flavour, row.family, row.url],
-    ["Kesar Pista Cone", "cone", "120 ml", 120, 30, "INR", ["India"], "Kesar Pista", "Kesar / Saffron", "https://manualo.test/kesar"]);
+    ["Kesar Pista Cone", "cone", "120 ml", 120, 30, "INR", ["India"], "Kesar Pista", "Kesar Pista", "https://manualo.test/kesar"]);
   for (const r of manualRecords(parseCsv(csv(35))).records) await ingest(new Store(db), r);
   const after = await read();
   assert.equal(after.length, 1); // the same product, updated

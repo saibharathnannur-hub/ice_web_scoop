@@ -1,0 +1,1267 @@
+[
+  {
+    "brand": "Meiji",
+    "country": "Japan",
+    "company": "Meiji",
+    "aliases": [
+      "明治"
+    ],
+    "dairy": true,
+    "sites": [
+      "https://www.meiji.co.jp/sweets/icecream/",
+      "https://www.meiji.co.jp/"
+    ],
+    "website": "https://www.meiji.co.jp/",
+    "verified": true,
+    "title": "株式会社 明治 - Meiji Co., Ltd.",
+    "tried": [
+      {
+        "site": "https://www.meiji.co.jp/sweets/icecream/",
+        "error": "blocked (forbidden)"
+      },
+      {
+        "site": "https://www.meiji.co.jp/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "株式会社 明治 - Meiji Co., Ltd."
+      }
+    ]
+  },
+  {
+    "brand": "Morinaga",
+    "country": "Japan",
+    "company": "Morinaga & Co.",
+    "aliases": [
+      "森永"
+    ],
+    "sites": [
+      "https://www.morinaga.co.jp/ice/",
+      "https://www.morinaga.co.jp/"
+    ],
+    "website": "https://www.morinaga.co.jp/ice/",
+    "verified": true,
+    "title": "カップ | アイス | 森永製菓株式会社",
+    "tried": [
+      {
+        "site": "https://www.morinaga.co.jp/ice/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "カップ | アイス | 森永製菓株式会社"
+      }
+    ]
+  },
+  {
+    "brand": "Glico",
+    "country": "Japan",
+    "company": "Ezaki Glico",
+    "aliases": [
+      "グリコ"
+    ],
+    "sites": [
+      "https://www.glico.com/jp/product/ice/",
+      "https://www.glico.com/jp/"
+    ],
+    "website": "https://www.glico.com/jp/product/ice/",
+    "verified": true,
+    "title": "アイス | 【公式】江崎グリコ(Glico)",
+    "tried": [
+      {
+        "site": "https://www.glico.com/jp/product/ice/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "アイス | 【公式】江崎グリコ(Glico)"
+      }
+    ]
+  },
+  {
+    "brand": "Lotte Ice Cream",
+    "country": "Japan",
+    "company": "Lotte",
+    "aliases": [
+      "Lotte",
+      "ロッテ"
+    ],
+    "sites": [
+      "https://www.lotte.co.jp/products/brand/ice/",
+      "https://www.lotte.co.jp/"
+    ],
+    "website": "https://www.lotte.co.jp/",
+    "verified": true,
+    "title": "お口の恋人 ロッテ",
+    "tried": [
+      {
+        "site": "https://www.lotte.co.jp/products/brand/ice/",
+        "error": "HTTP 404 for https://www.lotte.co.jp/products/brand/ice/"
+      },
+      {
+        "site": "https://www.lotte.co.jp/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "お口の恋人 ロッテ"
+      }
+    ]
+  },
+  {
+    "brand": "Gari-Gari Kun",
+    "country": "Japan",
+    "company": "Akagi Nyugyo",
+    "aliases": [
+      "Akagi",
+      "赤城",
+      "ガリガリ君"
+    ],
+    "sites": [
+      "https://www.akagi.com/",
+      "https://www.akagi.com/brand/garigarikun/"
+    ],
+    "website": "https://www.akagi.com/",
+    "verified": true,
+    "title": "赤城乳業株式会社",
+    "tried": [
+      {
+        "site": "https://www.akagi.com/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "赤城乳業株式会社"
+      }
+    ]
+  },
+  {
+    "brand": "Imuraya",
+    "country": "Japan",
+    "company": "Imuraya",
+    "aliases": [
+      "井村屋"
+    ],
+    "sites": [
+      "https://www.imuraya.co.jp/"
+    ],
+    "website": "https://www.imuraya.co.jp/",
+    "verified": true,
+    "title": "井村屋株式会社",
+    "tried": [
+      {
+        "site": "https://www.imuraya.co.jp/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "井村屋株式会社"
+      }
+    ]
+  },
+  {
+    "brand": "Blue Seal",
+    "country": "Japan",
+    "company": "Foremost Blue Seal",
+    "aliases": [
+      "ブルーシール"
+    ],
+    "sites": [
+      "https://www.blueseal.co.jp/"
+    ],
+    "website": "https://www.blueseal.co.jp/",
+    "verified": true,
+    "title": "沖縄のブルーシールアイスクリーム BLUE SEAL",
+    "tried": [
+      {
+        "site": "https://www.blueseal.co.jp/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "沖縄のブルーシールアイスクリーム BLUE SEAL"
+      }
+    ]
+  },
+  {
+    "brand": "Marunaga",
+    "country": "Japan",
+    "company": "Marunaga Confectionery",
+    "aliases": [
+      "丸永"
+    ],
+    "sites": [
+      "http://www.marunaga.com/",
+      "https://www.marunaga.com/"
+    ],
+    "website": "http://www.marunaga.com/",
+    "verified": true,
+    "title": "丸永製菓株式会社",
+    "tried": [
+      {
+        "site": "http://www.marunaga.com/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "丸永製菓株式会社"
+      }
+    ]
+  },
+  {
+    "brand": "MINISOF",
+    "country": "Japan",
+    "aliases": [
+      "ミニソフ"
+    ],
+    "sites": [
+      "https://minisof.jp/"
+    ],
+    "website": "https://minisof.jp/",
+    "verified": true,
+    "title": "MINISOF（ミニソフ）～ソフトクリーム専門店～",
+    "tried": [
+      {
+        "site": "https://minisof.jp/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "MINISOF（ミニソフ）～ソフトクリーム専門店～"
+      }
+    ]
+  },
+  {
+    "brand": "Megmilk Snow Brand",
+    "country": "Japan",
+    "company": "Megmilk Snow Brand",
+    "aliases": [
+      "雪印メグミルク",
+      "Megmilk"
+    ],
+    "dairy": true,
+    "sites": [
+      "https://www.meg-snow.com/"
+    ],
+    "website": "https://www.meg-snow.com/",
+    "verified": true,
+    "title": "雪印メグミルク株式会社 - Love Earth. Love Life.",
+    "tried": [
+      {
+        "site": "https://www.meg-snow.com/",
+        "namesBrand": true,
+        "onTopic": false,
+        "title": "雪印メグミルク株式会社 - Love Earth. Love Life."
+      }
+    ]
+  },
+  {
+    "brand": "Häagen-Dazs Japan",
+    "country": "Japan",
+    "aliases": [
+      "Haagen-Dazs",
+      "ハーゲンダッツ",
+      "haagendazs"
+    ],
+    "sites": [
+      "https://www.haagen-dazs.co.jp/"
+    ],
+    "website": null,
+    "verified": false,
+    "tried": [
+      {
+        "site": "https://www.haagen-dazs.co.jp/",
+        "error": "blocked (forbidden)"
+      }
+    ]
+  },
+  {
+    "brand": "Binggrae",
+    "country": "South Korea",
+    "company": "Binggrae",
+    "aliases": [
+      "빙그레"
+    ],
+    "sites": [
+      "https://www.bing.co.kr/",
+      "https://www.binggrae.com/"
+    ],
+    "website": null,
+    "verified": false,
+    "tried": [
+      {
+        "site": "https://www.bing.co.kr/",
+        "error": "fetch failed"
+      },
+      {
+        "site": "https://www.binggrae.com/",
+        "error": "fetch failed"
+      }
+    ]
+  },
+  {
+    "brand": "Lotte Wellfood",
+    "country": "South Korea",
+    "company": "Lotte Wellfood",
+    "aliases": [
+      "롯데웰푸드",
+      "Lotte"
+    ],
+    "sites": [
+      "https://www.lottewellfood.com/",
+      "https://www.lotteconf.co.kr/"
+    ],
+    "website": "https://www.lottewellfood.com/",
+    "verified": true,
+    "title": "롯데웰푸드",
+    "tried": [
+      {
+        "site": "https://www.lottewellfood.com/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "롯데웰푸드"
+      }
+    ]
+  },
+  {
+    "brand": "Baskin Robbins Korea",
+    "country": "South Korea",
+    "company": "BR Korea",
+    "aliases": [
+      "배스킨라빈스",
+      "Baskin Robbins",
+      "baskinrobbins"
+    ],
+    "sites": [
+      "https://www.baskinrobbins.co.kr/"
+    ],
+    "website": "https://www.baskinrobbins.co.kr/",
+    "verified": true,
+    "title": "배스킨라빈스",
+    "tried": [
+      {
+        "site": "https://www.baskinrobbins.co.kr/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "배스킨라빈스"
+      }
+    ]
+  },
+  {
+    "brand": "Palazzo",
+    "country": "South Korea",
+    "aliases": [
+      "팔라쪼"
+    ],
+    "sites": [
+      "http://www.ipalazzo.com/"
+    ],
+    "website": null,
+    "verified": false,
+    "tried": [
+      {
+        "site": "http://www.ipalazzo.com/",
+        "namesBrand": true,
+        "onTopic": false,
+        "title": "빨라쪼"
+      }
+    ]
+  },
+  {
+    "brand": "Yoajung",
+    "country": "South Korea",
+    "aliases": [
+      "요아정"
+    ],
+    "sites": [
+      "https://www.yoajung.com/",
+      "https://yoajung.co.kr/"
+    ],
+    "website": null,
+    "verified": false,
+    "tried": [
+      {
+        "site": "https://www.yoajung.com/",
+        "error": "fetch failed"
+      },
+      {
+        "site": "https://yoajung.co.kr/",
+        "namesBrand": true,
+        "onTopic": false,
+        "title": "요아정"
+      }
+    ]
+  },
+  {
+    "brand": "Yili",
+    "country": "China",
+    "company": "Yili Group",
+    "aliases": [
+      "伊利"
+    ],
+    "dairy": true,
+    "sites": [
+      "https://www.yili.com/",
+      "https://www.yili.com/en/"
+    ],
+    "website": null,
+    "verified": false,
+    "tried": [
+      {
+        "site": "https://www.yili.com/",
+        "error": "blocked (forbidden)"
+      },
+      {
+        "site": "https://www.yili.com/en/",
+        "error": "blocked (forbidden)"
+      }
+    ]
+  },
+  {
+    "brand": "Mengniu",
+    "country": "China",
+    "company": "China Mengniu Dairy",
+    "aliases": [
+      "蒙牛"
+    ],
+    "dairy": true,
+    "sites": [
+      "https://www.mengniu.com.cn/",
+      "https://www.mengniuir.com/"
+    ],
+    "website": "https://www.mengniu.com.cn/",
+    "verified": true,
+    "title": "蒙牛官网",
+    "tried": [
+      {
+        "site": "https://www.mengniu.com.cn/",
+        "namesBrand": true,
+        "onTopic": false,
+        "title": "蒙牛官网"
+      }
+    ]
+  },
+  {
+    "brand": "Bright Dairy",
+    "country": "China",
+    "company": "Bright Food",
+    "aliases": [
+      "光明"
+    ],
+    "dairy": true,
+    "sites": [
+      "https://www.brightdairy.com/"
+    ],
+    "website": "https://www.brightdairy.com/",
+    "verified": true,
+    "title": "光明乳业官网",
+    "tried": [
+      {
+        "site": "https://www.brightdairy.com/",
+        "namesBrand": true,
+        "onTopic": false,
+        "title": "光明乳业官网"
+      }
+    ]
+  },
+  {
+    "brand": "Chicecream",
+    "country": "China",
+    "aliases": [
+      "钟薛高",
+      "Zhong Xue Gao"
+    ],
+    "sites": [
+      "https://www.zhongxuegao.com/"
+    ],
+    "website": null,
+    "verified": false,
+    "tried": [
+      {
+        "site": "https://www.zhongxuegao.com/",
+        "error": "fetch failed"
+      }
+    ]
+  },
+  {
+    "brand": "Mixue",
+    "country": "China",
+    "company": "Mixue Group",
+    "aliases": [
+      "蜜雪冰城",
+      "Mixue Ice Cream & Tea"
+    ],
+    "sites": [
+      "https://www.mxbc.com/",
+      "https://my.mixue.com/"
+    ],
+    "website": "https://my.mixue.com/",
+    "verified": true,
+    "title": "MIXUE",
+    "tried": [
+      {
+        "site": "https://www.mxbc.com/",
+        "namesBrand": false,
+        "onTopic": true,
+        "title": "蜜雪冰城-始于1997 冰淇淋与茶"
+      },
+      {
+        "site": "https://my.mixue.com/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "MIXUE"
+      }
+    ]
+  },
+  {
+    "brand": "Udders",
+    "country": "Singapore",
+    "sites": [
+      "https://udders.com.sg/",
+      "https://www.udders.com.sg/"
+    ],
+    "website": "https://udders.com.sg/",
+    "verified": true,
+    "title": "Udders – Kickass Ice Cream Shop & Dessert Delivery",
+    "tried": [
+      {
+        "site": "https://udders.com.sg/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "Udders – Kickass Ice Cream Shop & Dessert Delivery"
+      }
+    ]
+  },
+  {
+    "brand": "Island Creamery",
+    "country": "Singapore",
+    "sites": [
+      "https://www.islandcreamery.com/",
+      "https://islandcreamery.com/"
+    ],
+    "website": "https://www.islandcreamery.com/",
+    "verified": true,
+    "title": "Island Creamery – Ice Cream & Ice-Cream Cakes Singapore",
+    "tried": [
+      {
+        "site": "https://www.islandcreamery.com/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "Island Creamery – Ice Cream & Ice-Cream Cakes Singapore"
+      }
+    ]
+  },
+  {
+    "brand": "Birds of Paradise",
+    "country": "Singapore",
+    "sites": [
+      "https://birdsofparadise.sg/",
+      "https://www.birdsofparadise.sg/"
+    ],
+    "website": "https://birdsofparadise.sg/",
+    "verified": true,
+    "title": "Michelin Guide Best Gelato in Singapore | Birds of Paradise",
+    "tried": [
+      {
+        "site": "https://birdsofparadise.sg/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "Michelin Guide Best Gelato in Singapore | Birds of Paradise"
+      }
+    ]
+  },
+  {
+    "brand": "Apiary",
+    "country": "Singapore",
+    "sites": [
+      "https://www.apiary.sg/",
+      "https://apiary.sg/"
+    ],
+    "website": "https://www.apiary.sg/",
+    "verified": true,
+    "title": "Apiary | Handcrafted Ice Cream in Singapore – Natural, Honest, Creamy – Apiary Singapore",
+    "tried": [
+      {
+        "site": "https://www.apiary.sg/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "Apiary | Handcrafted Ice Cream in Singapore – Natural, Honest, Creamy – Apiary Singapore"
+      }
+    ]
+  },
+  {
+    "brand": "Merry Moo",
+    "country": "Singapore",
+    "sites": [
+      "https://merrymoo.sg/",
+      "https://www.merrymoo.sg/"
+    ],
+    "website": null,
+    "verified": false,
+    "tried": [
+      {
+        "site": "https://merrymoo.sg/",
+        "error": "fetch failed"
+      },
+      {
+        "site": "https://www.merrymoo.sg/",
+        "error": "fetch failed"
+      }
+    ]
+  },
+  {
+    "brand": "Creamier",
+    "country": "Singapore",
+    "sites": [
+      "https://www.creamier.com.sg/",
+      "https://creamier.com.sg/"
+    ],
+    "website": "https://www.creamier.com.sg/",
+    "verified": true,
+    "title": "Creamier Handcrafted Ice Cream and Coffee",
+    "tried": [
+      {
+        "site": "https://www.creamier.com.sg/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "Creamier Handcrafted Ice Cream and Coffee"
+      }
+    ]
+  },
+  {
+    "brand": "Daily Scoop",
+    "country": "Singapore",
+    "sites": [
+      "https://www.dailyscoop.com.sg/",
+      "https://dailyscoop.com.sg/"
+    ],
+    "website": null,
+    "verified": false,
+    "tried": [
+      {
+        "site": "https://www.dailyscoop.com.sg/",
+        "error": "fetch failed"
+      },
+      {
+        "site": "https://dailyscoop.com.sg/",
+        "error": "fetch failed"
+      }
+    ]
+  },
+  {
+    "brand": "Swensen's",
+    "country": "Thailand",
+    "aliases": [
+      "Swensens",
+      "สเวนเซ่นส์"
+    ],
+    "sites": [
+      "https://www.swensens1112.com/"
+    ],
+    "website": "https://www.swensens1112.com/",
+    "verified": true,
+    "title": "สั่งไอศกรีมออนไลน์จากบริการส่งอาหารที่ดีที่สุด จากร้านสเวนเซ่นส์ใกล้บ้านคุณ | Swensen’s",
+    "tried": [
+      {
+        "site": "https://www.swensens1112.com/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "สั่งไอศกรีมออนไลน์จากบริการส่งอาหารที่ดีที่สุด จากร้านสเวนเซ่นส์ใกล้บ้านคุณ | Swensen’s"
+      }
+    ]
+  },
+  {
+    "brand": "iberry",
+    "country": "Thailand",
+    "aliases": [
+      "ไอเบอร์รี่"
+    ],
+    "sites": [
+      "https://www.iberryhomemade.com/",
+      "https://iberryhomemade.com/"
+    ],
+    "website": null,
+    "verified": false,
+    "tried": [
+      {
+        "site": "https://www.iberryhomemade.com/",
+        "error": "fetch failed"
+      },
+      {
+        "site": "https://iberryhomemade.com/",
+        "error": "fetch failed"
+      }
+    ]
+  },
+  {
+    "brand": "Farm Chokchai",
+    "country": "Thailand",
+    "aliases": [
+      "ฟาร์มโชคชัย"
+    ],
+    "dairy": true,
+    "sites": [
+      "https://www.farmchokchai.com/"
+    ],
+    "website": "https://www.farmchokchai.com/",
+    "verified": true,
+    "title": "Umm...milk farm Farmchokchai",
+    "tried": [
+      {
+        "site": "https://www.farmchokchai.com/",
+        "namesBrand": true,
+        "onTopic": false,
+        "title": "Umm...milk farm Farmchokchai"
+      }
+    ]
+  },
+  {
+    "brand": "Aice",
+    "country": "Indonesia",
+    "aliases": [
+      "AICE"
+    ],
+    "sites": [
+      "https://www.aice.co.id/",
+      "https://aice.co.id/"
+    ],
+    "website": "https://www.aice.co.id/",
+    "verified": true,
+    "title": "AICE | Have An AICE Day",
+    "tried": [
+      {
+        "site": "https://www.aice.co.id/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "AICE | Have An AICE Day"
+      }
+    ]
+  },
+  {
+    "brand": "Campina",
+    "country": "Indonesia",
+    "company": "Campina Ice Cream Industry",
+    "sites": [
+      "https://www.campina.co.id/",
+      "http://www.campina.co.id"
+    ],
+    "website": "https://www.campina.co.id/",
+    "verified": true,
+    "title": "Campina - Home",
+    "tried": [
+      {
+        "site": "https://www.campina.co.id/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "Campina - Home"
+      }
+    ]
+  },
+  {
+    "brand": "Glico Wings",
+    "country": "Indonesia",
+    "aliases": [
+      "Glico"
+    ],
+    "sites": [
+      "https://glicowings.co.id/"
+    ],
+    "website": "https://glicowings.co.id/",
+    "verified": true,
+    "title": "Glico Wings Indonesia",
+    "tried": [
+      {
+        "site": "https://glicowings.co.id/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "Glico Wings Indonesia"
+      }
+    ]
+  },
+  {
+    "brand": "Joyday",
+    "country": "Indonesia",
+    "company": "Yili Indonesia",
+    "sites": [
+      "https://www.joyday.co.id/",
+      "https://joyday.co.id/"
+    ],
+    "website": null,
+    "verified": false,
+    "tried": [
+      {
+        "site": "https://www.joyday.co.id/",
+        "error": "fetch failed"
+      },
+      {
+        "site": "https://joyday.co.id/",
+        "error": "fetch failed"
+      }
+    ]
+  },
+  {
+    "brand": "il Tempo del Gelato",
+    "country": "Indonesia",
+    "aliases": [
+      "Tempo Gelato"
+    ],
+    "sites": [
+      "http://www.tempogelato.com/",
+      "https://www.tempogelato.com/"
+    ],
+    "website": "http://www.tempogelato.com/",
+    "verified": true,
+    "title": "TEMPO GELATO",
+    "tried": [
+      {
+        "site": "http://www.tempogelato.com/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "TEMPO GELATO"
+      }
+    ]
+  },
+  {
+    "brand": "Polar Ice Cream",
+    "country": "Malaysia",
+    "aliases": [
+      "Polar"
+    ],
+    "sites": [
+      "http://www.polaricecream.com.my/",
+      "https://www.polaricecream.com.my/"
+    ],
+    "website": "http://www.polaricecream.com.my/",
+    "verified": true,
+    "title": "Polar Ice Cream",
+    "tried": [
+      {
+        "site": "http://www.polaricecream.com.my/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "Polar Ice Cream"
+      }
+    ]
+  },
+  {
+    "brand": "Inside Scoop",
+    "country": "Malaysia",
+    "sites": [
+      "https://www.insidescoop.com.my/",
+      "https://insidescoop.com.my/"
+    ],
+    "website": "https://www.insidescoop.com.my/",
+    "verified": true,
+    "title": "Inside Scoop",
+    "tried": [
+      {
+        "site": "https://www.insidescoop.com.my/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "Inside Scoop"
+      }
+    ]
+  },
+  {
+    "brand": "Selecta",
+    "country": "Philippines",
+    "aliases": [
+      "selecta"
+    ],
+    "sites": [
+      "https://www.selecta.com.ph/",
+      "https://selecta.com.ph/"
+    ],
+    "website": null,
+    "verified": false,
+    "tried": [
+      {
+        "site": "https://www.selecta.com.ph/",
+        "error": "fetch failed"
+      },
+      {
+        "site": "https://selecta.com.ph/",
+        "error": "fetch failed"
+      }
+    ]
+  },
+  {
+    "brand": "Magnolia",
+    "country": "Philippines",
+    "company": "San Miguel Food and Beverage",
+    "sites": [
+      "https://www.magnolia.com.ph/",
+      "https://magnolia.com.ph/"
+    ],
+    "website": null,
+    "verified": false,
+    "tried": [
+      {
+        "site": "https://www.magnolia.com.ph/",
+        "error": "fetch failed"
+      },
+      {
+        "site": "https://magnolia.com.ph/",
+        "error": "fetch failed"
+      }
+    ]
+  },
+  {
+    "brand": "Arce Dairy",
+    "country": "Philippines",
+    "aliases": [
+      "Arce"
+    ],
+    "sites": [
+      "https://arcedairy.com/",
+      "https://www.arcedairy.com/"
+    ],
+    "website": "https://arcedairy.com/",
+    "verified": true,
+    "title": "ArceDairy Premium Ice Cream",
+    "tried": [
+      {
+        "site": "https://arcedairy.com/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "ArceDairy Premium Ice Cream"
+      }
+    ]
+  },
+  {
+    "brand": "Carmen's Best",
+    "country": "Philippines",
+    "aliases": [
+      "Carmens Best"
+    ],
+    "sites": [
+      "https://carmensbest.com/",
+      "https://www.carmensbest.com/"
+    ],
+    "website": "https://carmensbest.com/",
+    "verified": true,
+    "title": "Carmen's Best Hub - Carmen's Best",
+    "tried": [
+      {
+        "site": "https://carmensbest.com/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "Carmen's Best Hub - Carmen's Best"
+      }
+    ]
+  },
+  {
+    "brand": "Sebastian's",
+    "country": "Philippines",
+    "aliases": [
+      "Sebastians"
+    ],
+    "sites": [
+      "https://www.sebastiansicecream.com/",
+      "https://sebastiansicecream.com/"
+    ],
+    "website": "https://www.sebastiansicecream.com/",
+    "verified": true,
+    "title": "Sebastian's Ice Cream | Discover Flavors",
+    "tried": [
+      {
+        "site": "https://www.sebastiansicecream.com/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "Sebastian's Ice Cream | Discover Flavors"
+      }
+    ]
+  },
+  {
+    "brand": "Kariton",
+    "country": "Philippines",
+    "sites": [
+      "https://www.kariton.com.ph"
+    ],
+    "website": "https://www.kariton.com.ph",
+    "verified": true,
+    "title": "Kariton | Filipino-Inspired Gelato in Metro Manila",
+    "tried": [
+      {
+        "site": "https://www.kariton.com.ph",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "Kariton | Filipino-Inspired Gelato in Metro Manila"
+      }
+    ]
+  },
+  {
+    "brand": "Merino",
+    "country": "Vietnam",
+    "company": "KIDO Group",
+    "aliases": [
+      "Kido",
+      "Celano"
+    ],
+    "sites": [
+      "https://www.kdc.vn/",
+      "https://kdc.vn/"
+    ],
+    "website": null,
+    "verified": false,
+    "tried": [
+      {
+        "site": "https://www.kdc.vn/",
+        "namesBrand": true,
+        "onTopic": false,
+        "title": "TẬP ĐOÀN KIDO › Trang chủ"
+      },
+      {
+        "site": "https://kdc.vn/",
+        "namesBrand": true,
+        "onTopic": false,
+        "title": "TẬP ĐOÀN KIDO › Trang chủ"
+      }
+    ]
+  },
+  {
+    "brand": "Vinamilk",
+    "country": "Vietnam",
+    "company": "Vinamilk",
+    "dairy": true,
+    "sites": [
+      "https://www.vinamilk.com.vn/"
+    ],
+    "website": "https://www.vinamilk.com.vn/",
+    "verified": true,
+    "title": "Vinamilk - Thương hiệu sữa hàng đầu Việt Nam EST 1976",
+    "tried": [
+      {
+        "site": "https://www.vinamilk.com.vn/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "Vinamilk - Thương hiệu sữa hàng đầu Việt Nam EST 1976"
+      }
+    ]
+  },
+  {
+    "brand": "Kem Tràng Tiền",
+    "country": "Vietnam",
+    "aliases": [
+      "Trang Tien",
+      "Tràng Tiền"
+    ],
+    "sites": [
+      "https://kemtrangtien.vn/",
+      "https://www.kemtrangtien.vn/"
+    ],
+    "website": "https://kemtrangtien.vn/",
+    "verified": true,
+    "title": "Kem tràng tiền - Kem Tràng Tiền",
+    "tried": [
+      {
+        "site": "https://kemtrangtien.vn/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "Kem tràng tiền - Kem Tràng Tiền"
+      }
+    ]
+  },
+  {
+    "brand": "Igloo",
+    "country": "United Arab Emirates",
+    "aliases": [
+      "Igloo Ice Cream"
+    ],
+    "sites": [
+      "https://www.igloo.ae/",
+      "https://igloo.ae/"
+    ],
+    "website": null,
+    "verified": false,
+    "tried": [
+      {
+        "site": "https://www.igloo.ae/",
+        "error": "blocked (forbidden)"
+      },
+      {
+        "site": "https://igloo.ae/",
+        "error": "blocked (forbidden)"
+      }
+    ]
+  },
+  {
+    "brand": "Baskin Robbins Middle East",
+    "country": "United Arab Emirates",
+    "company": "Galadari Ice Cream",
+    "aliases": [
+      "Baskin Robbins",
+      "baskinrobbins"
+    ],
+    "sites": [
+      "https://www.baskinrobbinsmea.com/",
+      "https://baskinrobbinsmea.com/"
+    ],
+    "website": "https://www.baskinrobbinsmea.com/",
+    "verified": true,
+    "title": "Home - Baskin Robbins",
+    "tried": [
+      {
+        "site": "https://www.baskinrobbinsmea.com/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "Home - Baskin Robbins"
+      }
+    ]
+  },
+  {
+    "brand": "Kwality UAE",
+    "country": "United Arab Emirates",
+    "aliases": [
+      "Kwality"
+    ],
+    "sites": [
+      "https://www.kwalityicecream.com/",
+      "https://kwality.ae/"
+    ],
+    "website": "https://kwality.ae/",
+    "verified": true,
+    "title": "Kwality Home",
+    "tried": [
+      {
+        "site": "https://www.kwalityicecream.com/",
+        "error": "fetch failed"
+      },
+      {
+        "site": "https://kwality.ae/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "Kwality Home"
+      }
+    ]
+  },
+  {
+    "brand": "London Dairy",
+    "country": "United Arab Emirates",
+    "company": "IFFCO",
+    "sites": [
+      "https://www.londondairy.com/",
+      "https://www.iffco.com/brands/london-dairy"
+    ],
+    "website": "https://www.londondairy.com/",
+    "verified": true,
+    "title": "",
+    "tried": [
+      {
+        "site": "https://www.londondairy.com/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": ""
+      }
+    ]
+  },
+  {
+    "brand": "Saudia",
+    "country": "Saudi Arabia",
+    "company": "SADAFCO",
+    "aliases": [
+      "SADAFCO",
+      "سدافكو"
+    ],
+    "dairy": true,
+    "sites": [
+      "https://www.sadafco.com/"
+    ],
+    "website": "https://www.sadafco.com/",
+    "verified": true,
+    "title": "SADAFCO | Saudia Dairy & Foodstuff Company",
+    "tried": [
+      {
+        "site": "https://www.sadafco.com/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "SADAFCO | Saudia Dairy & Foodstuff Company"
+      }
+    ]
+  },
+  {
+    "brand": "Al Safi Danone",
+    "country": "Saudi Arabia",
+    "dairy": true,
+    "sites": [],
+    "website": null,
+    "verified": false,
+    "tried": []
+  },
+  {
+    "brand": "Omoré",
+    "country": "Pakistan",
+    "aliases": [
+      "Omore"
+    ],
+    "sites": [
+      "https://www.omore.com.pk/",
+      "https://omore.com.pk/"
+    ],
+    "website": "https://www.omore.com.pk/",
+    "verified": true,
+    "title": "omore.pk & omore.com.pk | Domain Purchase Enquiries",
+    "tried": [
+      {
+        "site": "https://www.omore.com.pk/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "omore.pk & omore.com.pk | Domain Purchase Enquiries"
+      }
+    ]
+  },
+  {
+    "brand": "Elephant House",
+    "country": "Sri Lanka",
+    "company": "Ceylon Cold Stores",
+    "sites": [
+      "https://www.elephanthouse.lk/"
+    ],
+    "website": "https://www.elephanthouse.lk/",
+    "verified": true,
+    "title": "Elephant House Ice Cream & Beverages by Ceylon Cold Stores PLC",
+    "tried": [
+      {
+        "site": "https://www.elephanthouse.lk/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "Elephant House Ice Cream & Beverages by Ceylon Cold Stores PLC"
+      }
+    ]
+  },
+  {
+    "brand": "Baxy",
+    "country": "China",
+    "company": "Beijing Baxy",
+    "aliases": [
+      "八喜"
+    ],
+    "sites": [],
+    "website": null,
+    "verified": false,
+    "tried": []
+  },
+  {
+    "brand": "Seventeen Ice",
+    "country": "Japan",
+    "company": "Ezaki Glico",
+    "aliases": [
+      "17ice",
+      "セブンティーンアイス"
+    ],
+    "sites": [
+      "https://www.glico.com/jp/product/ice/17ice/"
+    ],
+    "website": null,
+    "verified": false,
+    "tried": [
+      {
+        "site": "https://www.glico.com/jp/product/ice/17ice/",
+        "namesBrand": false,
+        "onTopic": true,
+        "title": "セブンティーンアイス | 【公式】江崎グリコ(Glico)"
+      }
+    ]
+  },
+  {
+    "brand": "Tianlala",
+    "country": "China",
+    "aliases": [
+      "甜啦啦"
+    ],
+    "sites": [
+      "https://tianlala.ph/"
+    ],
+    "website": null,
+    "verified": false,
+    "tried": [
+      {
+        "site": "https://tianlala.ph/",
+        "error": "HTTP 500 for https://www.tianlala.ph/"
+      }
+    ]
+  }
+]

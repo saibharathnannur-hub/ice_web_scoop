@@ -193,9 +193,9 @@ assert.equal(amul[0].n, 2);
 assert.equal((await q(sql`SELECT count(*)::int n FROM companies WHERE normalized_name = 'amul'`))[0].n, 1);
 // Ben & Jerry's belongs to the owner Open Food Facts named.
 assert.equal((await q(sql`SELECT c.name FROM brands b JOIN companies c ON c.id = b.company_id WHERE b.normalized_name = 'benandjerrys'`))[0].name, "Unilever");
-// Flavours outside the lexicon are kept, unverified; the vegan one has its own base type.
+// Rajbhog has its own family since 2026-12-09 (it was the example of an unknown flavour); the vegan one has its own base type.
 const flavours = await q(sql`SELECT name, verified, base_type FROM flavours ORDER BY name`);
-assert.ok(flavours.some((f) => f.name === "Rajbhog" && f.verified === false));
+assert.ok(flavours.some((f) => f.name === "Rajbhog" && f.verified === true));
 assert.ok(flavours.some((f) => f.name === "Kesar Pista Royale" && f.verified === true));
 assert.ok(flavours.some((f) => f.name === "Chocolate" && f.base_type === "vegan"));
 // Every record keeps where it came from.

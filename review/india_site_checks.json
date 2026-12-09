@@ -1,0 +1,1167 @@
+[
+  {
+    "brand": "Dairy Day",
+    "country": "India",
+    "company": "Dairy Day",
+    "sites": [
+      "https://www.dairyday.in/",
+      "https://dairyday.in/",
+      "https://www.dairydayplus.com/"
+    ],
+    "website": null,
+    "verified": false,
+    "tried": [
+      {
+        "site": "https://www.dairyday.in/",
+        "error": "fetch failed"
+      },
+      {
+        "site": "https://dairyday.in/",
+        "error": "fetch failed"
+      },
+      {
+        "site": "https://www.dairydayplus.com/",
+        "error": "fetch failed"
+      }
+    ]
+  },
+  {
+    "brand": "Milky Mist",
+    "country": "India",
+    "company": "Milky Mist Dairy Food",
+    "sameAs": [
+      "MilkyMist",
+      "Milky Mist Dairy"
+    ],
+    "dairy": true,
+    "sites": [
+      "https://www.milkymist.com/",
+      "https://milkymist.com/"
+    ],
+    "website": "https://www.milkymist.com/",
+    "verified": true,
+    "title": "Fresh Dairy Product | Milky Mist Dairy Food Limited | India",
+    "tried": [
+      {
+        "site": "https://www.milkymist.com/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "Fresh Dairy Product | Milky Mist Dairy Food Limited | India"
+      }
+    ]
+  },
+  {
+    "brand": "Aavin",
+    "country": "India",
+    "company": "Tamil Nadu Co-operative Milk Producers' Federation",
+    "dairy": true,
+    "sites": [
+      "https://aavin.tn.gov.in/",
+      "https://www.aavin.com/"
+    ],
+    "website": "https://aavin.tn.gov.in/",
+    "verified": true,
+    "title": "AAVIN - The Largest Dairy Co-Operative - Tamilnadu Co-operative Milk Producers’ Federation Limited",
+    "tried": [
+      {
+        "site": "https://aavin.tn.gov.in/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "AAVIN - The Largest Dairy Co-Operative - Tamilnadu Co-operative Milk Producers’ Federation Limited"
+      }
+    ]
+  },
+  {
+    "brand": "Gelato Italiano",
+    "country": "India",
+    "sites": [
+      "https://www.gelatoitaliano.in/",
+      "https://gelatoitaliano.in/",
+      "https://www.gelatoitaliano.co.in/"
+    ],
+    "website": null,
+    "verified": false,
+    "tried": [
+      {
+        "site": "https://www.gelatoitaliano.in/",
+        "error": "fetch failed"
+      },
+      {
+        "site": "https://gelatoitaliano.in/",
+        "error": "fetch failed"
+      },
+      {
+        "site": "https://www.gelatoitaliano.co.in/",
+        "error": "fetch failed"
+      }
+    ]
+  },
+  {
+    "brand": "Cream Stone",
+    "country": "India",
+    "aliases": [
+      "Creamstone"
+    ],
+    "sites": [
+      "https://www.creamstoneconcepts.com/",
+      "https://creamstoneconcepts.com/",
+      "https://www.creamstone.in/"
+    ],
+    "website": "https://www.creamstoneconcepts.com/",
+    "verified": true,
+    "title": "Home | Cream Stone Concepts",
+    "tried": [
+      {
+        "site": "https://www.creamstoneconcepts.com/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "Home | Cream Stone Concepts"
+      }
+    ]
+  },
+  {
+    "brand": "Polar Bear",
+    "country": "India",
+    "sites": [
+      "https://www.polarbear.co.in/",
+      "https://www.polarbearicecream.com/",
+      "https://polarbearindia.com/"
+    ],
+    "website": "https://www.polarbear.co.in/",
+    "verified": true,
+    "title": "Best Ice Cream Sundae Bangalore| Ice Cream Parlour Near Me -Polarbear",
+    "tried": [
+      {
+        "site": "https://www.polarbear.co.in/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "Best Ice Cream Sundae Bangalore| Ice Cream Parlour Near Me -Polarbear"
+      }
+    ]
+  },
+  {
+    "brand": "Corner House",
+    "country": "India",
+    "sites": [
+      "https://www.cornerhouseicecreams.com/",
+      "https://cornerhouseicecreams.com/",
+      "https://www.cornerhouse.in/"
+    ],
+    "website": "https://www.cornerhouseicecreams.com/",
+    "verified": true,
+    "title": "Corner House - Bengaluru’s Favorite Ice Cream & Desserts",
+    "tried": [
+      {
+        "site": "https://www.cornerhouseicecreams.com/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "Corner House - Bengaluru’s Favorite Ice Cream & Desserts"
+      }
+    ]
+  },
+  {
+    "brand": "Go Zero",
+    "country": "India",
+    "aliases": [
+      "GoZero"
+    ],
+    "sites": [
+      "https://www.gozero.in/",
+      "https://gozero.in/"
+    ],
+    "website": null,
+    "verified": false,
+    "tried": [
+      {
+        "site": "https://www.gozero.in/",
+        "namesBrand": true,
+        "onTopic": false,
+        "title": ""
+      },
+      {
+        "site": "https://gozero.in/",
+        "namesBrand": true,
+        "onTopic": false,
+        "title": ""
+      }
+    ]
+  },
+  {
+    "brand": "NOTO",
+    "country": "India",
+    "sites": [
+      "https://www.notoicecream.com/",
+      "https://noto.in/",
+      "https://www.eatnoto.com/",
+      "https://www.notoicecreams.com/"
+    ],
+    "website": "https://www.eatnoto.com/",
+    "verified": true,
+    "title": "NOTO - Low Calorie Healthy Ice Cream – NOTO Healthy Ice Cream",
+    "tried": [
+      {
+        "site": "https://www.notoicecream.com/",
+        "error": "fetch failed"
+      },
+      {
+        "site": "https://noto.in/",
+        "error": "blocked (robots)"
+      },
+      {
+        "site": "https://www.eatnoto.com/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "NOTO - Low Calorie Healthy Ice Cream – NOTO Healthy Ice Cream"
+      }
+    ]
+  },
+  {
+    "brand": "Papacream",
+    "country": "India",
+    "sameAs": [
+      "Papacream X Rhea Kapoor"
+    ],
+    "sites": [
+      "https://papacream.com/",
+      "https://www.papacream.in/"
+    ],
+    "website": "https://papacream.com/",
+    "verified": true,
+    "title": "Gourmet Ice Creams | Papacream | Mumbai – papacream.com",
+    "tried": [
+      {
+        "site": "https://papacream.com/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "Gourmet Ice Creams | Papacream | Mumbai – papacream.com"
+      }
+    ]
+  },
+  {
+    "brand": "Brooklyn Creamery",
+    "country": "India",
+    "sameAs": [
+      "The Brooklyn Creamery"
+    ],
+    "sites": [
+      "https://www.brooklyncreamery.in/",
+      "https://thebrooklyncreamery.com/",
+      "https://www.brooklyncreamery.com/"
+    ],
+    "website": "https://thebrooklyncreamery.com/",
+    "verified": true,
+    "title": "The Brooklyn Creamery",
+    "tried": [
+      {
+        "site": "https://www.brooklyncreamery.in/",
+        "error": "fetch failed"
+      },
+      {
+        "site": "https://thebrooklyncreamery.com/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "The Brooklyn Creamery"
+      }
+    ]
+  },
+  {
+    "brand": "Get-A-Way",
+    "country": "India",
+    "aliases": [
+      "Getaway"
+    ],
+    "sites": [
+      "https://www.getawayicecream.com/",
+      "https://getawayicecream.in/",
+      "https://www.get-a-way.in/"
+    ],
+    "website": null,
+    "verified": false,
+    "tried": [
+      {
+        "site": "https://www.getawayicecream.com/",
+        "error": "fetch failed"
+      },
+      {
+        "site": "https://getawayicecream.in/",
+        "error": "fetch failed"
+      },
+      {
+        "site": "https://www.get-a-way.in/",
+        "error": "fetch failed"
+      }
+    ]
+  },
+  {
+    "brand": "Huber & Holly",
+    "country": "India",
+    "aliases": [
+      "Huber and Holly",
+      "HuberHolly"
+    ],
+    "sameAs": [
+      "Huber&Holly"
+    ],
+    "sites": [
+      "https://www.huberandholly.com/",
+      "https://huberandholly.com/",
+      "https://huberandholly.in/"
+    ],
+    "website": "https://www.huberandholly.com/",
+    "verified": true,
+    "title": "Huber & Holly | Freshly Churned Ice Cream",
+    "tried": [
+      {
+        "site": "https://www.huberandholly.com/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "Huber & Holly | Freshly Churned Ice Cream"
+      }
+    ]
+  },
+  {
+    "brand": "Rollick",
+    "country": "India",
+    "sites": [
+      "https://www.rollickicecreams.com/",
+      "https://rollickicecreams.com/",
+      "https://rollick.in/"
+    ],
+    "website": null,
+    "verified": false,
+    "tried": [
+      {
+        "site": "https://www.rollickicecreams.com/",
+        "error": "fetch failed"
+      },
+      {
+        "site": "https://rollickicecreams.com/",
+        "error": "fetch failed"
+      },
+      {
+        "site": "https://rollick.in/",
+        "namesBrand": true,
+        "onTopic": false,
+        "title": "RollIck.in is for sale | Brandsiro"
+      }
+    ]
+  },
+  {
+    "brand": "Lazza",
+    "country": "India",
+    "sites": [
+      "https://www.lazzaicecream.com/",
+      "https://lazzaicecreams.com/",
+      "https://lazza.in/"
+    ],
+    "website": null,
+    "verified": false,
+    "tried": [
+      {
+        "site": "https://www.lazzaicecream.com/",
+        "namesBrand": true,
+        "onTopic": false,
+        "title": ""
+      },
+      {
+        "site": "https://lazzaicecreams.com/",
+        "error": "fetch failed"
+      },
+      {
+        "site": "https://lazza.in/",
+        "error": "blocked (robots)"
+      }
+    ]
+  },
+  {
+    "brand": "Bachelorr's",
+    "country": "India",
+    "aliases": [
+      "Bachelorrs",
+      "Bachelors"
+    ],
+    "sites": [
+      "https://www.bachelorrs.com/",
+      "https://bachelorrs.com/",
+      "https://bachelorrsicecream.com/"
+    ],
+    "website": null,
+    "verified": false,
+    "tried": [
+      {
+        "site": "https://www.bachelorrs.com/",
+        "error": "blocked (forbidden)"
+      },
+      {
+        "site": "https://bachelorrs.com/",
+        "error": "blocked (forbidden)"
+      },
+      {
+        "site": "https://bachelorrsicecream.com/",
+        "error": "fetch failed"
+      }
+    ]
+  },
+  {
+    "brand": "K Rustom",
+    "country": "India",
+    "aliases": [
+      "K. Rustom",
+      "Rustom"
+    ],
+    "sites": [
+      "https://www.krustom.com/",
+      "https://krustomandco.com/"
+    ],
+    "website": null,
+    "verified": false,
+    "tried": [
+      {
+        "site": "https://www.krustom.com/",
+        "error": "fetch failed"
+      },
+      {
+        "site": "https://krustomandco.com/",
+        "error": "fetch failed"
+      }
+    ]
+  },
+  {
+    "brand": "Parsi Dairy Farm",
+    "country": "India",
+    "dairy": true,
+    "sites": [
+      "https://www.parsidairyfarm.com/",
+      "https://parsidairyfarm.com/",
+      "https://parsidairyfarm.in/"
+    ],
+    "website": "https://www.parsidairyfarm.com/",
+    "verified": true,
+    "title": "Parsi Dairy Farm Mumbai — Fresh Dairy, Sweets & Ghee Since 1916",
+    "tried": [
+      {
+        "site": "https://www.parsidairyfarm.com/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "Parsi Dairy Farm Mumbai — Fresh Dairy, Sweets & Ghee Since 1916"
+      }
+    ]
+  },
+  {
+    "brand": "Dinshaw's",
+    "country": "India",
+    "aliases": [
+      "Dinshaws"
+    ],
+    "sites": [
+      "https://www.dinshaws.co.in/",
+      "https://dinshaws.co.in/"
+    ],
+    "website": "https://www.dinshaws.co.in/",
+    "verified": true,
+    "title": "Home | Dinshaw's Dairy Foods Pvt Ltd",
+    "tried": [
+      {
+        "site": "https://www.dinshaws.co.in/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "Home | Dinshaw's Dairy Foods Pvt Ltd"
+      }
+    ]
+  },
+  {
+    "brand": "Giani's",
+    "country": "India",
+    "aliases": [
+      "Giani"
+    ],
+    "sites": [
+      "https://www.gianisicecream.com/",
+      "https://gianiicecream.in/"
+    ],
+    "website": "https://www.gianisicecream.com/",
+    "verified": true,
+    "title": "Gianis ice cream since 1956 Delhi's Oldest ice cream brand",
+    "tried": [
+      {
+        "site": "https://www.gianisicecream.com/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "Gianis ice cream since 1956 Delhi's Oldest ice cream brand"
+      }
+    ]
+  },
+  {
+    "brand": "NIC",
+    "country": "India",
+    "aliases": [
+      "NIC Natural Ice Creams",
+      "nicicecreams"
+    ],
+    "sites": [
+      "https://www.nicicecreams.com/",
+      "https://nicicecreams.com/"
+    ],
+    "website": "https://www.nicicecreams.com/",
+    "verified": true,
+    "title": "Premium Ice Cream Brand in India | Fruity & Creamy | NIC Ice Creams",
+    "tried": [
+      {
+        "site": "https://www.nicicecreams.com/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "Premium Ice Cream Brand in India | Fruity & Creamy | NIC Ice Creams"
+      }
+    ]
+  },
+  {
+    "brand": "Ideal Ice Cream",
+    "country": "India",
+    "aliases": [
+      "Ideal"
+    ],
+    "sites": [
+      "https://www.idealicecream.in/",
+      "http://www.idealicecream.in/"
+    ],
+    "website": "https://www.idealicecream.in/",
+    "verified": true,
+    "title": "Ideal Ice Cream | Milky Way to Your Heart",
+    "tried": [
+      {
+        "site": "https://www.idealicecream.in/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "Ideal Ice Cream | Milky Way to Your Heart"
+      }
+    ]
+  },
+  {
+    "brand": "1.5 Degree",
+    "country": "India",
+    "aliases": [
+      "1.5degree",
+      "15degree"
+    ],
+    "sites": [
+      "https://1.5degree.co/"
+    ],
+    "website": "https://1.5degree.co/",
+    "verified": true,
+    "title": "1.5 Degree | Plant-Based Gelato, Sorbet & Kulfi, Made in India",
+    "tried": [
+      {
+        "site": "https://1.5degree.co/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "1.5 Degree | Plant-Based Gelato, Sorbet & Kulfi, Made in India"
+      }
+    ]
+  },
+  {
+    "brand": "Mother Dairy",
+    "country": "India",
+    "dairy": true,
+    "sites": [
+      "https://www.motherdairy.com/"
+    ],
+    "website": null,
+    "verified": false,
+    "tried": [
+      {
+        "site": "https://www.motherdairy.com/",
+        "error": "blocked (robots)"
+      }
+    ]
+  },
+  {
+    "brand": "Kuremal Mohan Lal Kulfi",
+    "country": "India",
+    "aliases": [
+      "Kuremal"
+    ],
+    "sites": [
+      "https://www.kuremalkulfi.com/",
+      "https://kuremalkulfi.com/"
+    ],
+    "website": "https://www.kuremalkulfi.com/",
+    "verified": true,
+    "title": "Kuremal Kulfi | Kuremal Mahavir Prasad Kulfiwale",
+    "tried": [
+      {
+        "site": "https://www.kuremalkulfi.com/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "Kuremal Kulfi | Kuremal Mahavir Prasad Kulfiwale"
+      }
+    ]
+  },
+  {
+    "brand": "Gelato Vinto",
+    "country": "India",
+    "aliases": [
+      "Vinto"
+    ],
+    "sites": [
+      "https://www.gelatovinto.com/",
+      "https://gelatovinto.com/"
+    ],
+    "website": "https://www.gelatovinto.com/",
+    "verified": true,
+    "title": "Buy Best Gelato Ice Cream Shop | Order Ice Cream | Geleto Vinto – Gelato Vinto",
+    "tried": [
+      {
+        "site": "https://www.gelatovinto.com/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "Buy Best Gelato Ice Cream Shop | Order Ice Cream | Geleto Vinto – Gelato Vinto"
+      }
+    ]
+  },
+  {
+    "brand": "Joy",
+    "country": "India",
+    "aliases": [
+      "Joy Ice Cream",
+      "Joy Icecreams"
+    ],
+    "sites": [
+      "https://www.joyicecreams.com/",
+      "https://joyicecream.com/"
+    ],
+    "website": "https://www.joyicecreams.com/",
+    "verified": true,
+    "title": "Joy Ice Creams | Homepage",
+    "tried": [
+      {
+        "site": "https://www.joyicecreams.com/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "Joy Ice Creams | Homepage"
+      }
+    ]
+  },
+  {
+    "brand": "Verka",
+    "country": "India",
+    "company": "Punjab State Cooperative Milk Producers' Federation",
+    "dairy": true,
+    "sites": [
+      "https://www.verka.coop/",
+      "https://verka.coop/"
+    ],
+    "website": "https://verka.coop/",
+    "verified": true,
+    "title": "",
+    "tried": [
+      {
+        "site": "https://www.verka.coop/",
+        "error": "fetch failed"
+      },
+      {
+        "site": "https://verka.coop/",
+        "namesBrand": true,
+        "onTopic": false,
+        "title": ""
+      }
+    ]
+  },
+  {
+    "brand": "Milma",
+    "country": "India",
+    "company": "Kerala Co-operative Milk Marketing Federation",
+    "dairy": true,
+    "sites": [
+      "https://www.milma.com/",
+      "https://milma.com/"
+    ],
+    "website": "https://www.milma.com/",
+    "verified": true,
+    "title": "HOME | MILMA",
+    "tried": [
+      {
+        "site": "https://www.milma.com/",
+        "namesBrand": true,
+        "onTopic": false,
+        "title": "HOME | MILMA"
+      }
+    ]
+  },
+  {
+    "brand": "Sudha",
+    "country": "India",
+    "company": "Bihar State Milk Co-operative Federation",
+    "dairy": true,
+    "sites": [
+      "https://www.sudha.coop/",
+      "https://sudha.coop/"
+    ],
+    "website": "https://www.sudha.coop/",
+    "verified": true,
+    "title": "Sudha",
+    "tried": [
+      {
+        "site": "https://www.sudha.coop/",
+        "namesBrand": true,
+        "onTopic": false,
+        "title": "Sudha"
+      }
+    ]
+  },
+  {
+    "brand": "Gokul",
+    "country": "India",
+    "company": "Kolhapur Zilla Sahakari Dudh Utpadak Sangh",
+    "dairy": true,
+    "sites": [
+      "https://www.gokulmilk.coop/",
+      "https://gokulmilk.coop/"
+    ],
+    "website": "https://www.gokulmilk.coop/",
+    "verified": true,
+    "title": "Gokul Milk Kolhapur | Gokul Kolhapur | Kolhapur Zilla Sahakari Dudh Utpadak Sangh Ltd.",
+    "tried": [
+      {
+        "site": "https://www.gokulmilk.coop/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "Gokul Milk Kolhapur | Gokul Kolhapur | Kolhapur Zilla Sahakari Dudh Utpadak Sangh Ltd."
+      }
+    ]
+  },
+  {
+    "brand": "Heritage",
+    "country": "India",
+    "company": "Heritage Foods",
+    "dairy": true,
+    "sites": [
+      "https://www.heritagefoods.in/"
+    ],
+    "website": "https://www.heritagefoods.in/",
+    "verified": true,
+    "title": "Milk, Dairy Products Manufacturer & Supplier | Heritage Foods",
+    "tried": [
+      {
+        "site": "https://www.heritagefoods.in/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "Milk, Dairy Products Manufacturer & Supplier | Heritage Foods"
+      }
+    ]
+  },
+  {
+    "brand": "Dodla",
+    "country": "India",
+    "company": "Dodla Dairy",
+    "dairy": true,
+    "sites": [
+      "https://www.dodladairy.com/"
+    ],
+    "website": "https://www.dodladairy.com/",
+    "verified": true,
+    "title": "Dodla Dairy Supply Good And Safe Milk And Milk Products",
+    "tried": [
+      {
+        "site": "https://www.dodladairy.com/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "Dodla Dairy Supply Good And Safe Milk And Milk Products"
+      }
+    ]
+  },
+  {
+    "brand": "Amore Gelato",
+    "country": "India",
+    "sites": [
+      "https://www.amoregelato.in/",
+      "https://amoregelato.in/"
+    ],
+    "website": null,
+    "verified": false,
+    "tried": [
+      {
+        "site": "https://www.amoregelato.in/",
+        "error": "fetch failed"
+      },
+      {
+        "site": "https://amoregelato.in/",
+        "error": "fetch failed"
+      }
+    ]
+  },
+  {
+    "brand": "Frozen Bottle",
+    "country": "India",
+    "sites": [
+      "https://www.frozenbottle.com/",
+      "https://frozenbottle.com/"
+    ],
+    "website": "https://www.frozenbottle.com/",
+    "verified": true,
+    "title": "Milkshakes|Ice Cream|Sundaes|Boba Teas| 100% Veg – Frozen Bottle",
+    "tried": [
+      {
+        "site": "https://www.frozenbottle.com/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "Milkshakes|Ice Cream|Sundaes|Boba Teas| 100% Veg – Frozen Bottle"
+      }
+    ]
+  },
+  {
+    "brand": "Cream Centre",
+    "country": "India",
+    "sites": [
+      "https://www.creamcentre.com/",
+      "https://creamcentre.com/"
+    ],
+    "website": "https://www.creamcentre.com/",
+    "verified": true,
+    "title": "Cream Centre",
+    "tried": [
+      {
+        "site": "https://www.creamcentre.com/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "Cream Centre"
+      }
+    ]
+  },
+  {
+    "brand": "Belgian Gelato",
+    "country": "India",
+    "sites": [],
+    "website": null,
+    "verified": false,
+    "tried": []
+  },
+  {
+    "brand": "Baskin Robbins India",
+    "country": "India",
+    "aliases": [
+      "Baskin Robbins",
+      "baskinrobbins"
+    ],
+    "sites": [
+      "https://www.baskinrobbinsindia.com/"
+    ],
+    "website": "https://www.baskinrobbinsindia.com/",
+    "verified": true,
+    "title": "Baskin Robbins India Store",
+    "tried": [
+      {
+        "site": "https://www.baskinrobbinsindia.com/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "Baskin Robbins India Store"
+      }
+    ]
+  },
+  {
+    "brand": "Kwality Wall's",
+    "country": "India",
+    "aliases": [
+      "Kwality Walls",
+      "kwalitywalls"
+    ],
+    "sites": [
+      "https://www.kwalitywalls.in/"
+    ],
+    "website": null,
+    "verified": false,
+    "tried": [
+      {
+        "site": "https://www.kwalitywalls.in/",
+        "error": "blocked (forbidden)"
+      }
+    ]
+  },
+  {
+    "brand": "Havmor",
+    "country": "India",
+    "sites": [
+      "https://www.havmor.com/"
+    ],
+    "website": "https://www.havmor.com/",
+    "verified": true,
+    "title": "| Havmor",
+    "tried": [
+      {
+        "site": "https://www.havmor.com/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "| Havmor"
+      }
+    ]
+  },
+  {
+    "brand": "Vadilal",
+    "country": "India",
+    "sites": [
+      "https://www.vadilalicecreams.com/"
+    ],
+    "website": "https://www.vadilalicecreams.com/",
+    "verified": true,
+    "title": "Home",
+    "tried": [
+      {
+        "site": "https://www.vadilalicecreams.com/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "Home"
+      }
+    ]
+  },
+  {
+    "brand": "Hocco",
+    "country": "India",
+    "sites": [
+      "https://www.hocco.in/"
+    ],
+    "website": null,
+    "verified": false,
+    "tried": [
+      {
+        "site": "https://www.hocco.in/",
+        "error": "blocked (forbidden)"
+      }
+    ]
+  },
+  {
+    "brand": "Ibaco",
+    "country": "India",
+    "sites": [
+      "https://www.ibaco.in/"
+    ],
+    "website": "https://www.ibaco.in/",
+    "verified": true,
+    "title": "The Best Ice Cream Parlour Near You | Ibaco",
+    "tried": [
+      {
+        "site": "https://www.ibaco.in/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "The Best Ice Cream Parlour Near You | Ibaco"
+      }
+    ]
+  },
+  {
+    "brand": "Apsara Ice Creams",
+    "country": "India",
+    "aliases": [
+      "Apsara"
+    ],
+    "sites": [
+      "https://apsaraicecreams.com/"
+    ],
+    "website": "https://apsaraicecreams.com/",
+    "verified": true,
+    "title": "Home - apsaraicecreams.com",
+    "tried": [
+      {
+        "site": "https://apsaraicecreams.com/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "Home - apsaraicecreams.com"
+      }
+    ]
+  },
+  {
+    "brand": "Pabrai's",
+    "country": "India",
+    "aliases": [
+      "Pabrais"
+    ],
+    "sites": [
+      "https://www.pabrais.com/"
+    ],
+    "website": "https://www.pabrais.com/",
+    "verified": true,
+    "title": "Pabrai's Ice Creams – Frozen Desserts",
+    "tried": [
+      {
+        "site": "https://www.pabrais.com/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "Pabrai's Ice Creams – Frozen Desserts"
+      }
+    ]
+  },
+  {
+    "brand": "Top N Town",
+    "country": "India",
+    "aliases": [
+      "topntown"
+    ],
+    "sites": [
+      "https://topntown.com/"
+    ],
+    "website": "https://topntown.com/",
+    "verified": true,
+    "title": "Home",
+    "tried": [
+      {
+        "site": "https://topntown.com/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "Home"
+      }
+    ]
+  },
+  {
+    "brand": "Hangyo",
+    "country": "India",
+    "sites": [
+      "https://hangyo.in/"
+    ],
+    "website": "https://hangyo.in/",
+    "verified": true,
+    "title": "Hangyo",
+    "tried": [
+      {
+        "site": "https://hangyo.in/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "Hangyo"
+      }
+    ]
+  },
+  {
+    "brand": "Nandini",
+    "country": "India",
+    "dairy": true,
+    "sites": [
+      "https://www.kmfnandini.coop/"
+    ],
+    "website": "https://www.kmfnandini.coop/",
+    "verified": true,
+    "title": "KMF Nandini – Karnataka Milk Federation",
+    "tried": [
+      {
+        "site": "https://www.kmfnandini.coop/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "KMF Nandini – Karnataka Milk Federation"
+      }
+    ]
+  },
+  {
+    "brand": "Cream Bell",
+    "country": "India",
+    "aliases": [
+      "Creambell"
+    ],
+    "sites": [
+      "https://www.creambell.com/"
+    ],
+    "website": "https://www.creambell.com/",
+    "verified": true,
+    "title": "What is your taste of love? — Creambell",
+    "tried": [
+      {
+        "site": "https://www.creambell.com/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "What is your taste of love? — Creambell"
+      }
+    ]
+  },
+  {
+    "brand": "Arun Icecreams",
+    "country": "India",
+    "aliases": [
+      "Arun"
+    ],
+    "sites": [
+      "https://www.arunicecreams.in/"
+    ],
+    "website": "https://www.arunicecreams.in/",
+    "verified": true,
+    "title": "Arun Icecreams",
+    "tried": [
+      {
+        "site": "https://www.arunicecreams.in/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "Arun Icecreams"
+      }
+    ]
+  },
+  {
+    "brand": "Naturals",
+    "country": "India",
+    "aliases": [
+      "Natural Ice Cream",
+      "naturalicecreams"
+    ],
+    "sites": [
+      "https://www.naturalicecreams.in/"
+    ],
+    "website": "https://www.naturalicecreams.in/",
+    "verified": true,
+    "title": "Buy Naturals Ice Cream Online, Taste the Original, Order Now",
+    "tried": [
+      {
+        "site": "https://www.naturalicecreams.in/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "Buy Naturals Ice Cream Online, Taste the Original, Order Now"
+      }
+    ]
+  },
+  {
+    "brand": "Amul",
+    "country": "India",
+    "dairy": true,
+    "sites": [
+      "https://www.amul.com/"
+    ],
+    "website": null,
+    "verified": false,
+    "tried": [
+      {
+        "site": "https://www.amul.com/",
+        "error": "blocked (robots)"
+      }
+    ]
+  },
+  {
+    "brand": "Hatsun",
+    "country": "India",
+    "dairy": true,
+    "sites": [
+      "https://www.hap.in/"
+    ],
+    "website": "https://www.hap.in/",
+    "verified": true,
+    "title": "HAP - Welcome to Hatsun Agro Product Ltd - India's leading private dairy",
+    "tried": [
+      {
+        "site": "https://www.hap.in/",
+        "namesBrand": true,
+        "onTopic": true,
+        "title": "HAP - Welcome to Hatsun Agro Product Ltd - India's leading private dairy"
+      }
+    ]
+  },
+  {
+    "brand": "Nirula's",
+    "country": "India",
+    "aliases": [
+      "Nirulas"
+    ],
+    "sites": [
+      "https://www.nirulas.com/"
+    ],
+    "website": null,
+    "verified": false,
+    "tried": [
+      {
+        "site": "https://www.nirulas.com/",
+        "namesBrand": true,
+        "onTopic": false,
+        "title": "Nirulas"
+      }
+    ]
+  }
+]

@@ -1,0 +1,357 @@
+{
+  "about": "National ice cream brands in Asia (Japan, South Korea, China, Singapore, Thailand, Indonesia, Malaysia, Philippines, Vietnam, UAE, Saudi Arabia, Pakistan, Sri Lanka). Candidates came from Wikidata (text search on ice cream / gelato / frozen dessert items in these countries) and well-known national brands. Websites were checked on 2026-12-09 by scripts/verify-sites.js (the homepage names the brand, in Latin or local script, and talks about ice cream; parked domains rejected). Brands without a website had none that could be confirmed (unreachable, or the site refuses crawlers).",
+  "brands": [
+    {
+      "brand": "Meiji",
+      "country": "Japan",
+      "company": "Meiji",
+      "website": "https://www.meiji.co.jp/",
+      "checked": "2026-12-09"
+    },
+    {
+      "brand": "Morinaga",
+      "country": "Japan",
+      "company": "Morinaga & Co.",
+      "website": "https://www.morinaga.co.jp/ice/",
+      "checked": "2026-12-09"
+    },
+    {
+      "brand": "Glico",
+      "country": "Japan",
+      "company": "Ezaki Glico",
+      "website": "https://www.glico.com/jp/product/ice/",
+      "checked": "2026-12-09"
+    },
+    {
+      "brand": "Lotte Ice Cream",
+      "country": "Japan",
+      "company": "Lotte",
+      "website": "https://www.lotte.co.jp/",
+      "checked": "2026-12-09"
+    },
+    {
+      "brand": "Gari-Gari Kun",
+      "country": "Japan",
+      "company": "Akagi Nyugyo",
+      "website": "https://www.akagi.com/",
+      "checked": "2026-12-09"
+    },
+    {
+      "brand": "Imuraya",
+      "country": "Japan",
+      "company": "Imuraya",
+      "website": "https://www.imuraya.co.jp/",
+      "checked": "2026-12-09",
+      "fixCountry": true
+    },
+    {
+      "brand": "Blue Seal",
+      "country": "Japan",
+      "company": "Foremost Blue Seal",
+      "website": "https://www.blueseal.co.jp/",
+      "checked": "2026-12-09"
+    },
+    {
+      "brand": "Marunaga",
+      "country": "Japan",
+      "company": "Marunaga Confectionery",
+      "website": "http://www.marunaga.com/",
+      "checked": "2026-12-09"
+    },
+    {
+      "brand": "MINISOF",
+      "country": "Japan",
+      "website": "https://minisof.jp/",
+      "checked": "2026-12-09"
+    },
+    {
+      "brand": "Megmilk Snow Brand",
+      "country": "Japan",
+      "company": "Megmilk Snow Brand",
+      "website": "https://www.meg-snow.com/",
+      "checked": "2026-12-09",
+      "note": "the dairy's official site; its homepage does not mention ice cream"
+    },
+    {
+      "brand": "Binggrae",
+      "country": "South Korea",
+      "company": "Binggrae",
+      "checked": "2026-12-09",
+      "note": "no website could be verified on 2026-12-09",
+      "fixCountry": true
+    },
+    {
+      "brand": "Lotte Wellfood",
+      "country": "South Korea",
+      "company": "Lotte Wellfood",
+      "website": "https://www.lottewellfood.com/",
+      "checked": "2026-12-09"
+    },
+    {
+      "brand": "Baskin Robbins Korea",
+      "country": "South Korea",
+      "company": "BR Korea",
+      "website": "https://www.baskinrobbins.co.kr/",
+      "checked": "2026-12-09"
+    },
+    {
+      "brand": "Palazzo",
+      "country": "South Korea",
+      "checked": "2026-12-09",
+      "note": "no website could be verified on 2026-12-09"
+    },
+    {
+      "brand": "Yoajung",
+      "country": "South Korea",
+      "checked": "2026-12-09",
+      "note": "no website could be verified on 2026-12-09"
+    },
+    {
+      "brand": "Yili",
+      "country": "China",
+      "company": "Yili Group",
+      "checked": "2026-12-09",
+      "note": "no website could be verified on 2026-12-09"
+    },
+    {
+      "brand": "Mengniu",
+      "country": "China",
+      "company": "China Mengniu Dairy",
+      "website": "https://www.mengniu.com.cn/",
+      "checked": "2026-12-09",
+      "note": "the dairy's official site; its homepage does not mention ice cream",
+      "fixCountry": true
+    },
+    {
+      "brand": "Bright Dairy",
+      "country": "China",
+      "company": "Bright Food",
+      "website": "https://www.brightdairy.com/",
+      "checked": "2026-12-09",
+      "note": "the dairy's official site; its homepage does not mention ice cream"
+    },
+    {
+      "brand": "Chicecream",
+      "country": "China",
+      "checked": "2026-12-09",
+      "note": "no website could be verified on 2026-12-09"
+    },
+    {
+      "brand": "Mixue",
+      "country": "China",
+      "company": "Mixue Group",
+      "website": "https://my.mixue.com/",
+      "checked": "2026-12-09"
+    },
+    {
+      "brand": "Udders",
+      "country": "Singapore",
+      "website": "https://udders.com.sg/",
+      "checked": "2026-12-09"
+    },
+    {
+      "brand": "Birds of Paradise",
+      "country": "Singapore",
+      "website": "https://birdsofparadise.sg/",
+      "checked": "2026-12-09"
+    },
+    {
+      "brand": "Apiary",
+      "country": "Singapore",
+      "website": "https://www.apiary.sg/",
+      "checked": "2026-12-09"
+    },
+    {
+      "brand": "Merry Moo",
+      "country": "Singapore",
+      "checked": "2026-12-09",
+      "note": "no website could be verified on 2026-12-09"
+    },
+    {
+      "brand": "Creamier",
+      "country": "Singapore",
+      "website": "https://www.creamier.com.sg/",
+      "checked": "2026-12-09"
+    },
+    {
+      "brand": "Daily Scoop",
+      "country": "Singapore",
+      "checked": "2026-12-09",
+      "note": "no website could be verified on 2026-12-09"
+    },
+    {
+      "brand": "Swensen's",
+      "country": "Thailand",
+      "website": "https://www.swensens1112.com/",
+      "checked": "2026-12-09"
+    },
+    {
+      "brand": "iberry",
+      "country": "Thailand",
+      "checked": "2026-12-09",
+      "note": "no website could be verified on 2026-12-09"
+    },
+    {
+      "brand": "Farm Chokchai",
+      "country": "Thailand",
+      "website": "https://www.farmchokchai.com/",
+      "checked": "2026-12-09",
+      "note": "the dairy's official site; its homepage does not mention ice cream"
+    },
+    {
+      "brand": "Aice",
+      "country": "Indonesia",
+      "website": "https://www.aice.co.id/",
+      "checked": "2026-12-09",
+      "fixCountry": true
+    },
+    {
+      "brand": "Campina",
+      "country": "Indonesia",
+      "company": "Campina Ice Cream Industry",
+      "website": "https://www.campina.co.id/",
+      "checked": "2026-12-09"
+    },
+    {
+      "brand": "Glico Wings",
+      "country": "Indonesia",
+      "website": "https://glicowings.co.id/",
+      "checked": "2026-12-09"
+    },
+    {
+      "brand": "Joyday",
+      "country": "Indonesia",
+      "company": "Yili Indonesia",
+      "checked": "2026-12-09",
+      "note": "no website could be verified on 2026-12-09"
+    },
+    {
+      "brand": "il Tempo del Gelato",
+      "country": "Indonesia",
+      "website": "http://www.tempogelato.com/",
+      "checked": "2026-12-09"
+    },
+    {
+      "brand": "Inside Scoop",
+      "country": "Malaysia",
+      "website": "https://www.insidescoop.com.my/",
+      "checked": "2026-12-09"
+    },
+    {
+      "brand": "Selecta",
+      "country": "Philippines",
+      "checked": "2026-12-09",
+      "note": "no website could be verified on 2026-12-09"
+    },
+    {
+      "brand": "Magnolia",
+      "country": "Philippines",
+      "company": "San Miguel Food and Beverage",
+      "checked": "2026-12-09",
+      "note": "no website could be verified on 2026-12-09"
+    },
+    {
+      "brand": "Arce Dairy",
+      "country": "Philippines",
+      "website": "https://arcedairy.com/",
+      "checked": "2026-12-09"
+    },
+    {
+      "brand": "Carmen's Best",
+      "country": "Philippines",
+      "website": "https://carmensbest.com/",
+      "checked": "2026-12-09"
+    },
+    {
+      "brand": "Sebastian's",
+      "country": "Philippines",
+      "website": "https://www.sebastiansicecream.com/",
+      "checked": "2026-12-09"
+    },
+    {
+      "brand": "Kariton",
+      "country": "Philippines",
+      "website": "https://www.kariton.com.ph",
+      "checked": "2026-12-09"
+    },
+    {
+      "brand": "Merino",
+      "country": "Vietnam",
+      "company": "KIDO Group",
+      "checked": "2026-12-09",
+      "note": "no website could be verified on 2026-12-09"
+    },
+    {
+      "brand": "Vinamilk",
+      "country": "Vietnam",
+      "company": "Vinamilk",
+      "website": "https://www.vinamilk.com.vn/",
+      "checked": "2026-12-09"
+    },
+    {
+      "brand": "Kem Tràng Tiền",
+      "country": "Vietnam",
+      "website": "https://kemtrangtien.vn/",
+      "checked": "2026-12-09"
+    },
+    {
+      "brand": "Igloo",
+      "country": "United Arab Emirates",
+      "checked": "2026-12-09",
+      "note": "no website could be verified on 2026-12-09"
+    },
+    {
+      "brand": "Baskin Robbins Middle East",
+      "country": "United Arab Emirates",
+      "company": "Galadari Ice Cream",
+      "website": "https://www.baskinrobbinsmea.com/",
+      "checked": "2026-12-09"
+    },
+    {
+      "brand": "Kwality UAE",
+      "country": "United Arab Emirates",
+      "website": "https://kwality.ae/",
+      "checked": "2026-12-09"
+    },
+    {
+      "brand": "London Dairy",
+      "country": "United Arab Emirates",
+      "company": "IFFCO",
+      "website": "https://www.londondairy.com/",
+      "checked": "2026-12-09"
+    },
+    {
+      "brand": "Saudia",
+      "country": "Saudi Arabia",
+      "company": "SADAFCO",
+      "website": "https://www.sadafco.com/",
+      "checked": "2026-12-09"
+    },
+    {
+      "brand": "Omoré",
+      "country": "Pakistan",
+      "checked": "2026-12-09",
+      "note": "no website could be verified on 2026-12-09"
+    },
+    {
+      "brand": "Elephant House",
+      "country": "Sri Lanka",
+      "company": "Ceylon Cold Stores",
+      "website": "https://www.elephanthouse.lk/",
+      "checked": "2026-12-09"
+    },
+    {
+      "brand": "Baxy",
+      "country": "China",
+      "company": "Beijing Baxy",
+      "checked": "2026-12-09",
+      "note": "no website could be verified on 2026-12-09"
+    },
+    {
+      "brand": "Tianlala",
+      "country": "China",
+      "checked": "2026-12-09",
+      "note": "no website could be verified on 2026-12-09"
+    }
+  ]
+}

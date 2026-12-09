@@ -1,29 +1,296 @@
 {
-  "about": "Major Indian ice cream brands, their makers and official websites. Each website was checked by hand (the homepage names the brand): the first 16 on 2026-12-07, the rest on 2026-12-08. A brand with no website listed had none that could be confirmed. sameAs lists stored spellings that are the same brand and get merged into it.",
+  "about": "Major Indian ice cream brands, their makers and official websites. Each website was checked: by hand for the first 23 (2026-12-07/08); the rest on 2026-12-09 by scripts/verify-sites.js (the homepage names the brand and talks about ice cream; parked domains rejected), marked \"checked\". A brand with no website had none that could be confirmed (no site, unreachable, or the site refuses crawlers). sameAs lists stored spellings that are the same brand and get merged into it.",
   "country": "India",
   "brands": [
-    { "brand": "Amul", "company": "Gujarat Cooperative Milk Marketing Federation", "website": "https://www.amul.com/" },
-    { "brand": "Havmor", "company": "Havmor Ice Cream", "parent": "Lotte Wellfood", "website": "https://www.havmor.com/", "sameAs": [ "Havmore" ] },
-    { "brand": "Vadilal", "company": "Vadilal Industries", "website": "https://www.vadilalicecreams.com/" },
-    { "brand": "Kwality Wall's", "company": "Kwality Wall's", "website": "https://www.kwalitywalls.in/" },
-    { "brand": "Naturals", "company": "Kamaths Ourtimes Ice Creams", "website": "https://www.naturalicecreams.in/", "sameAs": [ "Natural Ice Cream" ] },
-    { "brand": "Arun Icecreams", "company": "Hatsun Agro Product", "website": "https://www.arunicecreams.in/" },
-    { "brand": "Ibaco", "company": "Hatsun Agro Product", "website": "https://www.ibaco.in/" },
-    { "brand": "Hangyo", "company": "Hangyo Ice Creams", "website": "https://hangyo.in/" },
-    { "brand": "Cream Bell", "company": "Devyani Food Industries", "website": "https://www.creambell.com/" },
-    { "brand": "Baskin Robbins India", "company": "Graviss Foods", "website": "https://www.baskinrobbinsindia.com/" },
-    { "brand": "Mother Dairy", "company": "Mother Dairy Fruit & Vegetable", "website": "https://www.motherdairy.com/" },
-    { "brand": "NIC", "website": "https://www.nicicecreams.com/" },
-    { "brand": "Hocco", "website": "https://www.hocco.in/" },
-    { "brand": "Go Zero" },
-    { "brand": "Dinshaw's", "company": "Dinshaw's Dairy Foods", "website": "https://www.dinshaws.co.in/" },
-    { "brand": "Nirula's", "website": "https://www.nirulas.com/" },
-    { "brand": "Nandini", "company": "Karnataka Co-operative Milk Producers' Federation", "website": "https://www.kmfnandini.coop/", "sameAs": [ "KMF Nandini" ] },
-    { "brand": "Hatsun", "company": "Hatsun Agro Product", "website": "https://www.hap.in/" },
-    { "brand": "Top N Town", "website": "https://topntown.com/" },
-    { "brand": "Gelato Italiano" },
-    { "brand": "Apsara Ice Creams", "website": "https://apsaraicecreams.com/", "sameAs": [ "Apsara" ] },
-    { "brand": "Pabrai's", "website": "https://www.pabrais.com/", "sameAs": [ "Pabrais" ] },
-    { "brand": "Giani's", "website": "https://www.gianisicecream.com/", "sameAs": [ "Gianis", "Giani" ] }
+    {
+      "brand": "Amul",
+      "company": "Gujarat Cooperative Milk Marketing Federation",
+      "website": "https://www.amul.com/"
+    },
+    {
+      "brand": "Havmor",
+      "company": "Havmor Ice Cream",
+      "parent": "Lotte Wellfood",
+      "website": "https://www.havmor.com/",
+      "sameAs": [
+        "Havmore"
+      ]
+    },
+    {
+      "brand": "Vadilal",
+      "company": "Vadilal Industries",
+      "website": "https://www.vadilalicecreams.com/"
+    },
+    {
+      "brand": "Kwality Wall's",
+      "company": "Kwality Wall's",
+      "website": "https://www.kwalitywalls.in/"
+    },
+    {
+      "brand": "Naturals",
+      "company": "Kamaths Ourtimes Ice Creams",
+      "website": "https://www.naturalicecreams.in/",
+      "sameAs": [
+        "Natural Ice Cream"
+      ]
+    },
+    {
+      "brand": "Arun Icecreams",
+      "company": "Hatsun Agro Product",
+      "website": "https://www.arunicecreams.in/"
+    },
+    {
+      "brand": "Ibaco",
+      "company": "Hatsun Agro Product",
+      "website": "https://www.ibaco.in/"
+    },
+    {
+      "brand": "Hangyo",
+      "company": "Hangyo Ice Creams",
+      "website": "https://hangyo.in/"
+    },
+    {
+      "brand": "Cream Bell",
+      "company": "Devyani Food Industries",
+      "website": "https://www.creambell.com/"
+    },
+    {
+      "brand": "Baskin Robbins India",
+      "company": "Graviss Foods",
+      "website": "https://www.baskinrobbinsindia.com/"
+    },
+    {
+      "brand": "Mother Dairy",
+      "company": "Mother Dairy Fruit & Vegetable",
+      "website": "https://www.motherdairy.com/"
+    },
+    {
+      "brand": "NIC",
+      "website": "https://www.nicicecreams.com/"
+    },
+    {
+      "brand": "Hocco",
+      "website": "https://www.hocco.in/"
+    },
+    {
+      "brand": "Go Zero"
+    },
+    {
+      "brand": "Dinshaw's",
+      "company": "Dinshaw's Dairy Foods",
+      "website": "https://www.dinshaws.co.in/"
+    },
+    {
+      "brand": "Nirula's",
+      "website": "https://www.nirulas.com/"
+    },
+    {
+      "brand": "Nandini",
+      "company": "Karnataka Co-operative Milk Producers' Federation",
+      "website": "https://www.kmfnandini.coop/",
+      "sameAs": [
+        "KMF Nandini"
+      ]
+    },
+    {
+      "brand": "Hatsun",
+      "company": "Hatsun Agro Product",
+      "website": "https://www.hap.in/"
+    },
+    {
+      "brand": "Top N Town",
+      "website": "https://topntown.com/"
+    },
+    {
+      "brand": "Gelato Italiano"
+    },
+    {
+      "brand": "Apsara Ice Creams",
+      "website": "https://apsaraicecreams.com/",
+      "sameAs": [
+        "Apsara"
+      ]
+    },
+    {
+      "brand": "Pabrai's",
+      "website": "https://www.pabrais.com/",
+      "sameAs": [
+        "Pabrais"
+      ]
+    },
+    {
+      "brand": "Giani's",
+      "website": "https://www.gianisicecream.com/",
+      "sameAs": [
+        "Gianis",
+        "Giani"
+      ]
+    },
+    {
+      "brand": "Dairy Day",
+      "company": "Dairy Day",
+      "checked": "2026-12-09",
+      "note": "no website could be verified on 2026-12-09"
+    },
+    {
+      "brand": "Milky Mist",
+      "company": "Milky Mist Dairy Food",
+      "website": "https://www.milkymist.com/",
+      "sameAs": [
+        "MilkyMist",
+        "Milky Mist Dairy"
+      ],
+      "checked": "2026-12-09"
+    },
+    {
+      "brand": "Aavin",
+      "company": "Tamil Nadu Co-operative Milk Producers' Federation",
+      "website": "https://aavin.tn.gov.in/",
+      "checked": "2026-12-09"
+    },
+    {
+      "brand": "Cream Stone",
+      "website": "https://www.creamstoneconcepts.com/",
+      "checked": "2026-12-09"
+    },
+    {
+      "brand": "Polar Bear",
+      "website": "https://www.polarbear.co.in/",
+      "checked": "2026-12-09"
+    },
+    {
+      "brand": "Corner House",
+      "website": "https://www.cornerhouseicecreams.com/",
+      "checked": "2026-12-09"
+    },
+    {
+      "brand": "NOTO",
+      "website": "https://www.eatnoto.com/",
+      "checked": "2026-12-09"
+    },
+    {
+      "brand": "Papacream",
+      "website": "https://papacream.com/",
+      "sameAs": [
+        "Papacream X Rhea Kapoor"
+      ],
+      "checked": "2026-12-09"
+    },
+    {
+      "brand": "Brooklyn Creamery",
+      "website": "https://thebrooklyncreamery.com/",
+      "sameAs": [
+        "The Brooklyn Creamery"
+      ],
+      "checked": "2026-12-09",
+      "fixCountry": true
+    },
+    {
+      "brand": "Get-A-Way",
+      "checked": "2026-12-09",
+      "note": "no website could be verified on 2026-12-09"
+    },
+    {
+      "brand": "Huber & Holly",
+      "website": "https://www.huberandholly.com/",
+      "sameAs": [
+        "Huber&Holly"
+      ],
+      "checked": "2026-12-09"
+    },
+    {
+      "brand": "Rollick",
+      "checked": "2026-12-09",
+      "note": "no website could be verified on 2026-12-09"
+    },
+    {
+      "brand": "Lazza",
+      "checked": "2026-12-09",
+      "note": "no website could be verified on 2026-12-09"
+    },
+    {
+      "brand": "Bachelorr's",
+      "checked": "2026-12-09",
+      "note": "no website could be verified on 2026-12-09"
+    },
+    {
+      "brand": "K Rustom",
+      "checked": "2026-12-09",
+      "note": "no website could be verified on 2026-12-09"
+    },
+    {
+      "brand": "Parsi Dairy Farm",
+      "website": "https://www.parsidairyfarm.com/",
+      "checked": "2026-12-09"
+    },
+    {
+      "brand": "Ideal Ice Cream",
+      "website": "https://www.idealicecream.in/",
+      "checked": "2026-12-09"
+    },
+    {
+      "brand": "1.5 Degree",
+      "website": "https://1.5degree.co/",
+      "checked": "2026-12-09"
+    },
+    {
+      "brand": "Kuremal Mohan Lal Kulfi",
+      "website": "https://www.kuremalkulfi.com/",
+      "checked": "2026-12-09"
+    },
+    {
+      "brand": "Gelato Vinto",
+      "website": "https://www.gelatovinto.com/",
+      "checked": "2026-12-09"
+    },
+    {
+      "brand": "Verka",
+      "company": "Punjab State Cooperative Milk Producers' Federation",
+      "website": "https://verka.coop/",
+      "checked": "2026-12-09",
+      "note": "the dairy's official site; its homepage does not mention ice cream"
+    },
+    {
+      "brand": "Milma",
+      "company": "Kerala Co-operative Milk Marketing Federation",
+      "website": "https://www.milma.com/",
+      "checked": "2026-12-09",
+      "note": "the dairy's official site; its homepage does not mention ice cream"
+    },
+    {
+      "brand": "Sudha",
+      "company": "Bihar State Milk Co-operative Federation",
+      "website": "https://www.sudha.coop/",
+      "checked": "2026-12-09",
+      "note": "the dairy's official site; its homepage does not mention ice cream"
+    },
+    {
+      "brand": "Gokul",
+      "company": "Kolhapur Zilla Sahakari Dudh Utpadak Sangh",
+      "website": "https://www.gokulmilk.coop/",
+      "checked": "2026-12-09"
+    },
+    {
+      "brand": "Heritage",
+      "company": "Heritage Foods",
+      "website": "https://www.heritagefoods.in/",
+      "checked": "2026-12-09"
+    },
+    {
+      "brand": "Dodla",
+      "company": "Dodla Dairy",
+      "website": "https://www.dodladairy.com/",
+      "checked": "2026-12-09"
+    },
+    {
+      "brand": "Frozen Bottle",
+      "website": "https://www.frozenbottle.com/",
+      "checked": "2026-12-09"
+    },
+    {
+      "brand": "Cream Centre",
+      "website": "https://www.creamcentre.com/",
+      "checked": "2026-12-09"
+    }
   ]
 }
