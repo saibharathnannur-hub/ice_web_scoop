@@ -77,6 +77,13 @@ await check("flavour search (German)", "/api/flavour?q=Erdbeere", { test: (d) =>
 await check("flavour search, country", "/api/flavour?q=chocolate&country=India", { test: (d) => has(d.countries?.every((c) => c.country === "India") ?? true, `${d.total} products`) });
 await check("flavour search, phrase", "/api/flavour?q=moose%20tracks", { test: (d) => has(d.mode === "phrase", `${d.total} products`) });
 await check("flavour search, too short", "/api/flavour?q=a", { expect: 400 });
+for (const q of ["kesar pista", "rajbhog", "sitaphal", "tender coconut"]) {
+  await check(`flavour search, Indian (${q})`, `/api/flavour?q=${encodeURIComponent(q)}&country=India`, { test: (d) => has(d.family && d.total > 0, `${d.family} · ${d.total} products`) });
+}
+await check("competitors page", "/competitors.html", { test: (d) => has(String(d).includes("cmp-filters"), "has the filters") });
+await check("competitors (India)", "/api/db/competitors?country=India", { test: (d) => has(d.total > 0 && d.brands.some((b) => b.segment), `${d.total} brands · ${d.brands.filter((b) => b.flavours > 0).length} with flavours`) });
+await check("competitors, city + segment", "/api/db/competitors?country=India&city=Bengaluru&segment=mass", { test: (d) => has(d.brands.every((b) => b.segment === "mass"), `${d.total} brands`) });
+await check("competitors, bad segment", "/api/db/competitors?segment=luxury", { expect: 400 });
 await check("flavour search, wrong method", "/api/flavour?q=vanilla", { method: "POST", body: {}, expect: [404, 405] });
 
 if (LIVE) {

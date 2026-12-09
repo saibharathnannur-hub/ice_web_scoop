@@ -251,4 +251,11 @@ loadStats().then((ok) => {
   loadFlavours(1);
   const m = /company=(\d+)/.exec(location.hash);
   if (m) showCompany(m[1]);
+  // Links from other pages (Competitors): database.html?q=Amul&type=brand runs that search.
+  const params = new URLSearchParams(location.search);
+  if (params.get("q")) {
+    $("db-q").value = params.get("q");
+    if ([...$("db-type").options].some((o) => o.value === params.get("type"))) $("db-type").value = params.get("type");
+    runSearch(1);
+  }
 });

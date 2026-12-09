@@ -606,5 +606,30 @@ Manualo Dairy,Tender Coconut,,,,from the pack
   assert.equal((await q(sql`SELECT count(*)::int n FROM sources WHERE url = 'https://off.test/raw' AND raw_json IS NULL`))[0].n, 1);
 }
 
+// Competitors: city ("All India" brands count everywhere), segment, flavours, price per 100 ml, Zomato rating.
+{
+  const { competitors } = await import("../src/db/competitors.js");
+  const store = new Store(db);
+  const local = await store.brand({ name: "Cmp Local Creamery", country: "Testland", segment: "artisanal", cities: ["Bengaluru"] });
+  await store.brand({ name: "Cmp National Dairy", country: "Testland", segment: "mass", cities: ["All India"] });
+  await store.brand({ name: "Cmp Far Away", country: "Testland", segment: "mass", cities: ["Kolkata"] });
+  await store.brand({ name: "Cmp Local Creamery", country: "Testland", cities: ["Mysuru"] }); // cities merge
+  const fl = await store.flavour({ name: "Sitaphal", baseType: "dairy", verified: true });
+  await store.product({ brandId: local.id, flavourId: fl.id, productName: "Cmp Sitaphal 500 ml", size: "500 ml", sizeMl: 500, price: 250, currency: "INR" });
+  await db.execute(sql`INSERT INTO fetch_cache (source, key, payload) VALUES ('zomato', 'cmp-test', ${JSON.stringify({ outlets: [
+    { url: "https://z/1", name: "Cmp Local Creamery", city: "Bangalore", ratings: [{ type: "Overall", rating: 4.5, reviewCount: 30 }] },
+    { url: "https://z/2", name: "Cmp Local Creamery Koramangala", city: "Bangalore", ratings: [{ type: "Overall", rating: 3.5, reviewCount: 10 }] },
+  ] })}::jsonb)`);
+  let r = await competitors(db, { country: "Testland", city: "Bangalore" });
+  assert.deepEqual(r.brands.map((b) => b.name), ["Cmp Local Creamery", "Cmp National Dairy"]);
+  const lc = r.brands[0];
+  assert.deepEqual([lc.flavours, lc.price100.min, lc.price100.currency, lc.zomato.rating, lc.zomato.outlets], [1, 50, "INR", 4.3, 2]);
+  assert.deepEqual(lc.cities, ["Bengaluru", "Mysuru"]);
+  assert.equal(r.brands[1].national, true);
+  r = await competitors(db, { country: "Testland", segment: "mass" });
+  assert.deepEqual(r.brands.map((b) => b.name).sort(), ["Cmp Far Away", "Cmp National Dairy"]);
+  await assert.rejects(competitors(db, { segment: "luxury" }));
+}
+
 await handle.close();
 console.log("Database / dedup checks passed.");

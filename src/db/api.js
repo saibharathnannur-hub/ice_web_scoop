@@ -3,17 +3,20 @@
 //   company   ?id=
 //   flavours  ?country=&base_type=&brand=&verified=true|false&q=&page=&pageSize=
 //   stats
+//   competitors ?country=India&city=&segment=mass|premium|artisanal|kulfi|d2c
 //   lookup    ?name=     (the brand scanner's database-first check)
 // GET /api/flavour?q=&country=&online=1&fresh=1 (search by flavour) is flavourSearchResponse below.
 import { getDb } from "./client.js";
 import { search, getCompany, listFlavours, stats, QueryError } from "./queries.js";
 import { databaseLookup, flavourSearch } from "./live.js";
+import { competitors } from "./competitors.js";
 
 const ROUTES = {
   search: (db, query) => search(db, query),
   company: (db, query) => getCompany(db, query.id),
   flavours: (db, query) => listFlavours(db, query),
   stats: (db) => stats(db),
+  competitors: (db, query) => competitors(db, { country: query.country || "India", city: query.city || null, segment: query.segment || null }),
 };
 
 // Postgres hands timestamps back as "2026-12-02 19:47:12.667+00", which not every browser's Date() parses.
