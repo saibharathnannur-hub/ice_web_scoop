@@ -31,6 +31,31 @@ export async function reverifyFlavours(db, { batchSize = 500 } = {}) {
   return changes.length;
 }
 
+/** Families added for Indian flavours (2026-12-09) that are more specific than one a flavour may already carry. */
+export const INDIAN_COMPOUND_FAMILIES = ["Rajbhog", "Kesar Pista", "Kesar Badam", "Kaju Draksh / Cashew Raisin"];
+
+/**
+ * Moves flavours into a newly added, more specific family ("Kesar Pista Kulfi": "Kesar / Saffron" -> "Kesar Pista").
+ * reverifyFlavours never changes a family it finds, so this is the one place that does, and only into `families`.
+ * Returns { changed, examples: [{ id, name, from, to }] }.
+ */
+export async function refileFamilies(db, { families = INDIAN_COMPOUND_FAMILIES, dryRun = false } = {}) {
+  const rows = rowsOf(await db.execute(sql`SELECT id, name, family FROM flavours ORDER BY id`));
+  const changes = [];
+  for (const row of rows) {
+    const family = flavourFamily(row.name);
+    if (family && families.includes(family) && row.family !== family) changes.push({ id: row.id, name: row.name, from: row.family, to: family });
+  }
+  if (!dryRun) {
+    for (let i = 0; i < changes.length; i += 500) {
+      const values = sql.join(changes.slice(i, i + 500).map((c) => sql`(${c.id}::int, ${c.to}::text)`), sql`, `);
+      await db.execute(sql`UPDATE flavours f SET family = v.family, verified = true, updated_at = now()
+                           FROM (VALUES ${values}) AS v(id, family) WHERE f.id = v.id`);
+    }
+  }
+  return { changed: changes.length, examples: changes.slice(0, 15) };
+}
+
 // --- near-duplicates -------------------------------------------------------------------------------------
 
 /**

@@ -31,9 +31,17 @@ export function resolveFlavourQuery(text) {
 
 /** The SQL condition a product must meet for this flavour. */
 function matchCondition({ family, terms }) {
-  const likes = terms.map((t) => `%${t.replace(/[%_\\]/g, "\\$&")}%`);
+  // Terms of 3 letters or fewer ("ube", "gur", "aam", "fig") match whole words only: as substrings they hit
+  // "tube", "yogurt", "Haagen". Longer ones match anywhere ("erdbeer" in "erdbeereis").
   const nameMatch = sql.join(
-    likes.flatMap((l) => [sql`f.normalized_name LIKE ${l}`, sql`p.product_name ILIKE ${l}`]),
+    terms.flatMap((t) => {
+      if (t.length <= 3) {
+        const word = `\\m${t.replace(/[\\^$.|?*+()[\]{}]/g, "\\$&")}\\M`;
+        return [sql`f.normalized_name ~* ${word}`, sql`p.product_name ~* ${word}`];
+      }
+      const like = `%${t.replace(/[%_\\]/g, "\\$&")}%`;
+      return [sql`f.normalized_name LIKE ${like}`, sql`p.product_name ILIKE ${like}`];
+    }),
     sql` OR `
   );
   return family ? sql`(f.family = ${family} OR ${nameMatch})` : sql`(${nameMatch})`;

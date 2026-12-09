@@ -77,6 +77,15 @@ assert.equal(resolveFlavourQuery("schoko").family, "Chocolate");
 assert.equal(resolveFlavourQuery("pistache").family, "Pista / Pistachio");
 assert.equal(resolveFlavourQuery("mint chocolate chip").family, "Mint Chocolate Chip");
 assert.equal(resolveFlavourQuery("moose tracks").mode, "phrase");
+// Indian flavours and their regional / transliterated spellings each name one family.
+for (const [query, family] of [
+  ["kesar pista", "Kesar Pista"], ["sitaphal", "Sitaphal / Custard Apple"], ["sharifa", "Sitaphal / Custard Apple"],
+  ["malai kulfi", "Malai / Rabdi"], ["rajbhog", "Rajbhog"], ["raj bhog", "Rajbhog"], ["gulkand", "Rose / Gulkand"],
+  ["tender coconut", "Tender Coconut"], ["elaneer", "Tender Coconut"], ["anjeer", "Fig / Anjeer"], ["anjir", "Fig / Anjeer"],
+  ["mango alphonso", "Mango / Alphonso"], ["hapus", "Mango / Alphonso"], ["paan", "Paan"], ["chikoo", "Chikoo / Sapota"],
+  ["sapodilla", "Chikoo / Sapota"], ["jamun", "Jamun"], ["kala jamun", "Jamun"], ["butterscotch", "Butterscotch"],
+  ["kaju draksh", "Kaju Draksh / Cashew Raisin"], ["kaju kishmish", "Kaju Draksh / Cashew Raisin"], ["zafran", "Kesar / Saffron"],
+]) assert.equal(resolveFlavourQuery(query).family, family, query);
 
 // --- flavour search ---------------------------------------------------------------------------------------
 let n = calls.length;
@@ -146,6 +155,14 @@ assert.ok(lookup2.products.some((p) => p.flavor === "Wild Strawberry"));
 // "Refresh live" forces the scan.
 await scanAndStore([`${SITE}/`], { brand: "Zeta Glace", fresh: true });
 assert.ok(calls.length > n);
+
+// Indian names find their products; a short term ("ube") matches whole words only, not "Cubes".
+await ingest(new Store(db), recordFromProduct({ code: "8900000000011", product_name: "Raj Bhog Kulfi", brands: "Desi Test", categories_tags: "en:ice-creams", countries_tags: "en:india" }));
+await ingest(new Store(db), recordFromProduct({ code: "8900000000028", product_name: "Kesar Pista Kulfi", brands: "Desi Test", categories_tags: "en:ice-creams", countries_tags: "en:india" }));
+await ingest(new Store(db), recordFromProduct({ code: "8900000000035", product_name: "Chocolate Ice Cubes", brands: "Desi Test", categories_tags: "en:ice-creams", countries_tags: "en:india" }));
+assert.deepEqual((await flavourSearch("rajbhog")).countries[0].brands[0].products.map((p) => p.name), ["Raj Bhog Kulfi"]);
+assert.equal((await flavourSearch("kesar pista", { country: "india" })).total, 1);
+assert.equal((await flavourSearch("ube")).total, 0);
 
 await handle.close();
 console.log("Search checks passed.");
