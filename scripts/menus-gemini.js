@@ -49,6 +49,7 @@ try {
   } else {
     let read = 0;
     let stored = 0;
+    let busy = 0;
     for (const b of brands.slice(0, max)) {
       const note = (payload) =>
         db.execute(sql`INSERT INTO fetch_cache (source, key, payload, fetched_at) VALUES ('menus-gemini', ${String(b.id)}, ${JSON.stringify(payload)}::jsonb, now())
@@ -72,9 +73,18 @@ try {
           console.log(`Stopping: ${err.message}`);
           break;
         }
-        console.log(`  ${b.name}: ${String(err.message).slice(0, 140)}`);
+        console.log(`  ${b.name}: ${String(err.message).split("\n")[0].slice(0, 140)}`);
+        // Models busy (Google free tier): not the site's fault, so it is not marked as read; stop after 3 in a row.
+        if (/busy or unreachable/i.test(err.message)) {
+          if (++busy >= 3) {
+            console.log("Stopping: Gemini busy three times in a row; the rest run next time.");
+            break;
+          }
+          continue;
+        }
         await note({ error: String(err.message).slice(0, 200) });
       }
+      busy = 0;
     }
     console.log(`Read ${read} sites with Gemini; stored ${saved(stored)} product rows.`);
   }

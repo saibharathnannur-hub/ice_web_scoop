@@ -4,12 +4,10 @@ Branch: `feature/global-dataset` (off `main` after PR #1 merged). Started 2026-1
 
 ## NEEDS SAI
 
-- **TAVILY_API_KEY and GEMINI_API_KEY for the India/Asia push.** The local `.env` only has the Neon variables; the keys
-  live in Vercel. I tried `vercel link` + `vercel env pull` to copy just these two into `.env` (never printed) and the
-  permission check refused it. To unblock discovery search (Tavily) and menu extraction (Gemini): paste both into
-  `C:\Users\nsBha\code\ice_web_scoop\.env` (or allow `npx vercel env pull`). Meanwhile everything else runs without them:
-  Wikidata, Open Food Facts country data, website checks, structured brand-site crawls, flavour families, Competitors page.
-  Spend caps are built in (see decision 45) and apply as soon as the keys are there.
+- Nothing blocking. (Tavily, Gemini, Apify and Serper keys added to `.env` by Sai on 2026-12-09; Tavily and Gemini in
+  use under the spend caps, Apify and Serper not used yet: they would get their own caps in `src/quota.js` first.)
+- Optional: Gemini's free tier was overloaded (503) and one model returned 429 quota on the evening of 9 Dec, so the
+  menu reads are retried every 20 min overnight. If it stays busy, a paid Gemini key would make step 2 finish quickly.
 - (Vercel bypass secret: skipped by Sai on 2026-12-09; endpoint checks run against a local server on Neon.)
 
 
@@ -282,6 +280,24 @@ _(decisions I'd normally ask about, newest last)_
     Dodla, Frenchdairy, Gelato Italiano, Giani's, Hatsun, Ibaco, K Rustom, Karnataka Milk Federation, Kuremal Mohan Lal
     Kulfi, Magic Pops, Milma, Natturz Bio Kontrol, Nirula's, Pabrai's, Rollick, Sudha, Verka. Most have no crawlable menu
     (no site, robots block, or app-only); Gemini menus will cover those with a site once the key is in.
+48. **Keys in; discovery, news brands and menus started (2026-12-09 ~17:20 UTC).** Spend caps unchanged (Tavily 60/day,
+    900/month: free tier is 1,000/month; Gemini 200/day, 4,000/month).
+    - **Tavily discovery, India:** 50 searches (12 cities × 4 + 2 national) → Gemini read the results →
+      `review/discovered_brands_india.csv`: 123 brands named, 85 not stored. Before storing I added two guards:
+      name variants fold into one (`collapseVariants`: "Snowberry Artisanal Desserts" → Snowberry; generic first words
+      like "Famous" never fold), and a stored brand that the new name extends counts as known ("Dodla Dairy" → Dodla).
+      Store rule: a checked website, or named in 2+ results. **14 new Indian brands stored** (source `discovery`,
+      proprietary): Snowberry, Bombay Kulfi, Jal Mahal, 51 Rainbow, Amadora, Frozen Fun, Narulas, Naturelo, Pandit
+      Kulfi, Scuzo, Sprinkle Sundaes, Chennai Kulfi, Gelateria Ciacco, Panna Lal Kulfi Wala. The other 71 (single
+      mention, no site) stay in the CSV for review.
+    - **Tavily discovery, Asia:** 10 of 22 searches done (day cap reached); the rest after 00:00 UTC. Review only.
+    - **News-feed brands (`scripts/news-brands.js`, new):** 19 Google News RSS feeds (8 India: launches, new parlours,
+      funding, expansion, kulfi, gelato, D2C, homegrown; 11 Asian countries) → Gemini lists the brands they name →
+      `review/news_brands.csv` (review only, nothing stored). First pass: 14 brands, 1 new; most batches hit Gemini 503.
+    - **Menus (`scripts/menus-gemini.js`):** 51 Indian/Asian brands with a site and under 3 flavours queued. Gemini busy
+      errors no longer mark a brand as read (it would have been skipped for 30 days); 3 busy in a row stops the pass.
+    - Overnight loop `.data/tmp/night-gemini.sh`: every 20 min for 6 h runs menus → news brands → Asia discovery; all
+      cached and capped. Usage so far today: Tavily 60, Gemini 39.
 
 ## Checkpoints
 

@@ -61,6 +61,21 @@ assert.ok(buildSources("gelato", {}).every((s) => !decodeURIComponent(s.url).inc
   ]);
   assert.deepEqual(merged.map((m) => [m.brand, m.cities.join("|"), m.segment, m.website, m.mentions]),
     [["Huber & Holly", "Bengaluru|Hyderabad", "artisanal", "https://huberandholly.com", 2], ["Kulfi Co", "", "kulfi", null, 1]]);
+  const { collapseVariants } = await import("../scripts/discover-brands.js");
+  const c = (brand, country, mentions, cities = []) => ({ brand, country, mentions, cities, segment: null, website: null });
+  const folded = collapseVariants([c("Snowberry Artisanal Desserts", "India", 1, ["Jaipur"]), c("Snowberry", "India", 3, ["Lucknow"]),
+    c("Snowberry", "Japan", 1), c("Casa Di Gelatos", "India", 1), c("Casa De Gelato", "India", 1), c("Famous Bombay Kulfi", "India", 1), c("Famous Ice Cream", "India", 1)]);
+  assert.deepEqual(folded.map((f) => [f.brand, f.country, f.mentions, f.cities.join("|"), f.variants.join("|")]), [
+    ["Snowberry", "India", 4, "Jaipur|Lucknow", "Snowberry Artisanal Desserts"],
+    ["Casa De Gelato", "India", 1, "", ""], ["Casa Di Gelatos", "India", 1, "", ""], ["Famous Bombay Kulfi", "India", 1, "", ""], ["Famous Ice Cream", "India", 1, "", ""], ["Snowberry", "Japan", 1, "", ""],
+  ]);
+}
+
+// News-feed brand extraction: the feed plan.
+{
+  const { newsQueries } = await import("../scripts/news-brands.js");
+  assert.equal(newsQueries().length, 8 + 11);
+  assert.ok(newsQueries({ only: "india" }).every((q) => q.country === "India" && q.edition === "IN"));
 }
 
 console.log("Unit checks passed.");

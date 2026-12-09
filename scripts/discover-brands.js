@@ -1,6 +1,6 @@
 // Brand discovery for India and Asia: search queries (Tavily) -> brand names, city and segment (Gemini reads the
 // result titles and snippets) -> deduplicated against the database -> website checked (scripts/verify-sites.js) ->
-// review/discovered_brands.csv, and with --apply stored as brands (source "discovery", licence proprietary: shown
+// review/discovered_brands[_india|_asia].csv, and with --apply stored as brands (source "discovery", licence proprietary: shown
 // on the site, never in the open export).
 //
 //   node scripts/discover-brands.js [--only=india|asia] [--max-queries=40] [--apply] [--dry-run]
@@ -115,6 +115,30 @@ export function mergeCandidates(found) {
   return [...byKey.values()].map((c) => ({ ...c, cities: [...c.cities].sort() })).sort((a, b) => b.mentions - a.mentions || a.brand.localeCompare(b.brand));
 }
 
+/** Folds name variants of one brand ("Snowberry" / "Snowberry Artisanal Desserts", "Casa De Gelato" / "Casa Di
+ *  Gelatos" is left alone) into the shortest name: same country, and the longer key starts with the shorter one. */
+// Words that name nothing on their own: "Famous Ice Cream" and "Famous Bombay Kulfi" are different shops.
+const GENERIC_BASE = new Set(["famous", "royal", "new", "cool", "chill", "kings", "king", "softy", "soft", "frozen", "sweet", "fresh", "daily", "creamy", "scoop", "scoops", "indian", "bombay", "delhi", "shree", "shri", "sri"]);
+export function collapseVariants(candidates) {
+  const sorted = [...candidates].sort((a, b) => normalizeEntityName(a.brand).length - normalizeEntityName(b.brand).length);
+  const kept = [];
+  for (const c of sorted) {
+    const key = normalizeEntityName(c.brand);
+    const base = kept.find((k) => k.country === c.country && normalizeEntityName(k.brand).length >= 4 &&
+      !GENERIC_BASE.has(normalizeEntityName(k.brand)) && key.startsWith(normalizeEntityName(k.brand)));
+    if (!base) {
+      kept.push({ ...c, cities: [...c.cities], variants: [] });
+      continue;
+    }
+    base.mentions += c.mentions;
+    base.cities = [...new Set([...base.cities, ...c.cities])].sort();
+    base.segment ??= c.segment;
+    base.website ??= c.website;
+    base.variants.push(c.brand);
+  }
+  return kept.sort((a, b) => b.mentions - a.mentions || a.brand.localeCompare(b.brand));
+}
+
 const csvCell = (v) => (/[",\n]/.test(String(v ?? "")) ? `"${String(v).replace(/"/g, '""')}"` : String(v ?? ""));
 
 async function main() {
@@ -181,12 +205,16 @@ async function main() {
     }
 
     // 3. Merge, drop brands already stored, check websites.
-    const candidates = mergeCandidates(withResults.flatMap((q) => q.brands || []));
+    const candidates = collapseVariants(mergeCandidates(withResults.flatMap((q) => q.brands || [])));
     const fresh = [];
     for (const c of candidates) {
       const key = normalizeEntityName(c.brand);
+      // Stored already: same key or alias, or a stored name of the same country that this one extends ("Dodla Dairy").
       const [known] = rowsOf(await db.execute(sql`SELECT id, name FROM brands WHERE normalized_name = ${key}
-        UNION SELECT b.id, b.name FROM aliases a JOIN brands b ON b.id = a.entity_id WHERE a.entity_type = 'brand' AND a.alias = ${key} LIMIT 1`));
+        UNION SELECT b.id, b.name FROM aliases a JOIN brands b ON b.id = a.entity_id WHERE a.entity_type = 'brand' AND a.alias = ${key}
+        UNION (SELECT id, name FROM brands WHERE country = ${c.country} AND length(normalized_name) >= 5
+          AND (${key} LIKE normalized_name || '%' OR normalized_name LIKE ${key} || '%') ORDER BY length(normalized_name) LIMIT 1)
+        LIMIT 1`));
       c.known = known ? `#${known.id} ${known.name}` : "";
       if (!known) fresh.push(c);
     }
@@ -194,15 +222,22 @@ async function main() {
       const v = await verifyCandidate({ brand: c.brand, sites: c.website ? [c.website] : [] });
       c.verifiedWebsite = v.verified ? v.website : "";
     }
-    const rows = [["brand", "country", "cities", "segment", "website_checked", "website_suggested", "already_stored", "mentions", "evidence"]]
-      .concat(candidates.map((c) => [c.brand, c.country, c.cities.join("|"), c.segment, c.verifiedWebsite || "", c.website || "", c.known, c.mentions, c.evidence]));
-    writeFileSync("review/discovered_brands.csv", rows.map((r) => r.map(csvCell).join(",")).join("\n") + "\n");
-    console.log(`${candidates.length} brands found, ${fresh.length} not stored yet -> review/discovered_brands.csv`);
+    // Only brands with a checked website or seen in at least --min-mentions results are stored; the rest stay for review.
+    const minMentions = Number(args["min-mentions"] ?? 2);
+    for (const c of fresh) c.store = !!c.verifiedWebsite || c.mentions >= minMentions;
+    const rows = [["brand", "country", "cities", "segment", "website_checked", "website_suggested", "already_stored", "mentions", "would_store", "variants", "evidence"]]
+      .concat(candidates.map((c) => [c.brand, c.country, c.cities.join("|"), c.segment, c.verifiedWebsite || "", c.website || "", c.known, c.mentions,
+        c.known ? "" : c.store ? "yes" : "no", (c.variants || []).join("|"), c.evidence]));
+    const csvPath = `review/discovered_brands${args.only ? `_${args.only}` : ""}.csv`;
+    writeFileSync(csvPath, rows.map((r) => r.map(csvCell).join(",")).join("\n") + "\n");
+    const toStore = fresh.filter((c) => c.store);
+    console.log(`${candidates.length} brands found, ${fresh.length} not stored yet, ${toStore.length} pass the store rule (checked site or ${minMentions}+ mentions) -> ${csvPath}`);
+    for (const c of toStore) console.log(`  + ${c.brand} (${c.country}${c.cities.length ? `, ${c.cities.join("/")}` : ""}; ${c.segment || "?"}; ${c.mentions} mentions${c.verifiedWebsite ? `; ${c.verifiedWebsite}` : ""})`);
 
     // 4. Store (only with --apply).
     if (args.apply) {
       const store = new Store(db);
-      for (const c of fresh) {
+      for (const c of toStore) {
         await ingest(store, {
           sourceName: "discovery",
           url: c.evidence,
@@ -210,7 +245,7 @@ async function main() {
           brand: { name: c.brand, country: c.country, website: c.verifiedWebsite || null, segment: c.segment, cities: c.cities },
         });
       }
-      console.log(`stored ${fresh.length} new brands (source "discovery").`);
+      console.log(`stored ${toStore.length} new brands (source "discovery").`);
     }
     for (const s of ["tavily", "gemini"]) {
       console.log(`${s} calls by day: ${(await usage(s, { days: 7 })).map((d) => `${d.period} ${d.calls}`).join(", ") || "none"}`);
