@@ -20,7 +20,7 @@ import { crawlSiteForFlavors } from "../src/fetchSite.js";
 import { extractFlavorsWithGemini, EXTRACT_MODELS } from "../src/gemini.js";
 import { extractMenuWithoutLLM, mergeProducts, COUNTRY_CURRENCY } from "../src/menuExtract.js";
 import { saveScan } from "../src/db/live.js";
-import { QuotaError, usage } from "../src/quota.js";
+import { QuotaError, usage, capsFor } from "../src/quota.js";
 import { ASIA_COUNTRIES } from "../src/crawler/adapters/brandsites.js";
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => a.replace(/^--/, "").split("=")).map(([k, v]) => [k, v ?? true]));
@@ -49,7 +49,14 @@ try {
       ORDER BY (b.country = 'India') DESC, count(DISTINCT p.flavour_id), b.id`)
   );
   console.log(`${brands.length} brands with a website and under ${minFlavours} flavours; reading up to ${max}.`);
-  if (dryRun) {
+  // Gemini's day cap already used up: every queued site has had its non-LLM read already (a site that passes it is
+  // marked as read), so crawling them again now would only load their servers. Wait for the next day.
+  const today = new Date().toISOString().slice(0, 10);
+  const usedToday = (await usage("gemini", { days: 1 })).find((d) => d.period === today)?.calls ?? 0;
+  const capReached = !geminiOff && usedToday >= capsFor("gemini").day;
+  if (capReached && !dryRun) {
+    console.log(`Gemini day cap reached (${usedToday}/${capsFor("gemini").day}); nothing crawled, the queue runs after 00:00 UTC.`);
+  } else if (dryRun) {
     for (const b of brands.slice(0, max)) console.log(`  would read ${b.name} [${b.country}] ${b.website} (${b.flavours} flavours now)`);
   } else {
     const count = { noLlm: 0, gemini: 0, waiting: 0, stored: 0 };
