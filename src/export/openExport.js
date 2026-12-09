@@ -1,4 +1,4 @@
-// The open dataset: every openly licensed record (ODbL / CC0 / public domain) as CSV, JSON and Parquet.
+// The open dataset: every openly licensed record (ODbL / CC0 / public domain) as CSV, Parquet and gzipped JSON.
 //
 // What goes in, field by field (see DATASHEET.md):
 //   - a product only if at least one of its sources is open (Open Food Facts, Open Prices, USDA, Wikidata, seeds);
@@ -11,6 +11,9 @@
 // Zomato, brand-site scans and live scans are proprietary and never exported.
 import fs from "node:fs";
 import path from "node:path";
+import zlib from "node:zlib";
+import { once } from "node:events";
+import { finished } from "node:stream/promises";
 import { sql } from "drizzle-orm";
 import { rowsOf } from "../db/client.js";
 import { OPEN_LICENSES, SOURCE_LICENSES } from "../db/licenses.js";
@@ -159,10 +162,21 @@ const csvField = (v) => {
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 
+/** A gzip file writer: write() waits when the stream is full, end() waits until the file is on disk. */
+function gzipWriter(file) {
+  const gz = zlib.createGzip({ level: 9 });
+  const out = fs.createWriteStream(file);
+  gz.pipe(out);
+  return {
+    async write(s) { if (!gz.write(s)) await once(gz, "drain"); },
+    async end(s) { gz.end(s); await finished(out); },
+  };
+}
+
 const PARQUET_TYPE = { int: "INT32", float: "DOUBLE", bool: "BOOLEAN", string: "STRING", timestamp: "STRING", list: "JSON" };
 
 /**
- * Writes the open export into `outDir`: <table>.csv, <table>.json (an array of objects), <table>.parquet, and
+ * Writes the open export into `outDir`: <table>.csv, <table>.json.gz (a gzipped array of objects), <table>.parquet, and
  * manifest.json (counts, licences, generation time). Returns the manifest.
  */
 export async function exportOpen(db, outDir, { formats = ["csv", "json", "parquet"], log = () => {} } = {}) {
@@ -181,10 +195,10 @@ export async function exportOpen(db, outDir, { formats = ["csv", "json", "parque
     const names = Object.keys(table.columns);
     const key = table.key || "id";
     const csv = formats.includes("csv") ? fs.openSync(path.join(outDir, `${table.name}.csv`), "w") : null;
-    const json = formats.includes("json") ? fs.openSync(path.join(outDir, `${table.name}.json`), "w") : null;
+    const json = formats.includes("json") ? gzipWriter(path.join(outDir, `${table.name}.json.gz`)) : null;
     const columns = formats.includes("parquet") ? Object.fromEntries(names.map((n) => [n, []])) : null;
     if (csv != null) fs.writeSync(csv, names.join(",") + "\n");
-    if (json != null) fs.writeSync(json, "[");
+    if (json != null) await json.write("[");
     let count = 0;
     let after = 0;
     for (;;) {
@@ -199,15 +213,14 @@ export async function exportOpen(db, outDir, { formats = ["csv", "json", "parque
         if (columns) for (const n of names) columns[n].push(table.columns[n] === "list" && row[n] ? JSON.stringify(row[n]) : row[n]);
       }
       if (csv != null) fs.writeSync(csv, lines.join("\n") + "\n");
-      if (json != null) fs.writeSync(json, (count ? ",\n" : "\n") + objects.join(",\n"));
+      if (json != null) await json.write((count ?",\n" : "\n") + objects.join(",\n"));
       count += rows.length;
       after = Number(rows[rows.length - 1][key]);
       log(`${table.name}: ${count}`);
     }
     if (csv != null) fs.closeSync(csv);
     if (json != null) {
-      fs.writeSync(json, count ? "\n]\n" : "]\n");
-      fs.closeSync(json);
+      await json.end(count ? "\n]\n" : "]\n");
     }
     if (columns) {
       parquetWriteFile({

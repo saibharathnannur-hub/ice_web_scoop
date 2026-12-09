@@ -5,6 +5,7 @@ import fs from "node:fs";
 import { sql } from "drizzle-orm";
 import os from "node:os";
 import path from "node:path";
+import zlib from "node:zlib";
 import { openDb } from "../src/db/client.js";
 import { migrateDb } from "../src/db/migrate.js";
 import { Store } from "../src/db/store.js";
@@ -41,7 +42,8 @@ assert.ok(openId && closedId && openId !== closedId);
 
 const out = fs.mkdtempSync(path.join(os.tmpdir(), "open-export-"));
 const manifest = await exportOpen(db, out);
-const read = (t) => JSON.parse(fs.readFileSync(path.join(out, `${t}.json`), "utf8"));
+const read = (t) => JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(out, `${t}.json.gz`))).toString("utf8"));
+assert.ok(!fs.readdirSync(out).some((f) => f.endsWith(".json") && f !== "manifest.json"), "JSON ships gzipped only");
 
 const products = read("products");
 assert.deepEqual(products.map((p) => p.id), [openId], "only the openly sourced product");
@@ -69,7 +71,8 @@ assert.ok(!sources.some((s) => /secretscoop|shop\.example/.test(s.url)));
 
 // Nothing proprietary leaks into any file, in any format.
 for (const file of fs.readdirSync(out)) {
-  const text = fs.readFileSync(path.join(out, file)).toString("latin1");
+  const bytes = fs.readFileSync(path.join(out, file));
+  const text = (file.endsWith(".gz") ? zlib.gunzipSync(bytes) : bytes).toString("latin1");
   assert.ok(!/Secret Scoop|saffron|shop\.example|5\.99/.test(text), `${file} leaks a proprietary record`);
 }
 // CSV and Parquet hold the same rows as JSON.

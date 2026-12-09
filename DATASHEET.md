@@ -29,7 +29,7 @@ cover. Frozen cakes, frozen fruit and pies are left out unless a source also fil
 | `prices` | observed shelf price | `price`, `currency`, `quantity` + `unit`, `price_per_kg_l`, `date`, `country`, `source_url` |
 | `sources` | (record, source) pair | `entity_type`, `entity_id`, `source`, `url`, `license`, `fetched_at` |
 
-Each table comes as CSV (UTF-8, RFC 4180; list columns joined with `|`), JSON (an array of objects; lists as
+Each table comes as CSV (UTF-8, RFC 4180; list columns joined with `|`), gzipped JSON (`.json.gz`, an array of objects; lists as
 arrays) and Parquet (lists as JSON strings).
 
 **Percentages.** `percent_kind = declared` means the percentage is printed on the pack. `estimated` means it is
@@ -90,7 +90,7 @@ themselves.
 
 ## Distribution
 
-Released monthly as a GitHub Release asset (a zip of all tables in all three formats, plus `manifest.json`, this
+Released monthly as a GitHub Release asset (a zip of all tables as CSV, Parquet and `.json.gz`, plus `manifest.json`, this
 datasheet, `DATA_LICENSE` and `ATTRIBUTION.md`). Licensed under ODbL 1.0. If you redistribute the data, or a database
 derived from it, it must stay under ODbL and keep the attribution in `ATTRIBUTION.md`.
 

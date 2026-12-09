@@ -233,7 +233,7 @@ searches per 10 minutes.
 `npm run export:open` writes every openly licensed record (Open Food Facts, Open Prices, USDA FoodData Central,
 Wikidata and the hand-made seed list) to `dist/open-dataset/`: companies, brands, flavours, products, ranked
 ingredients with declared or estimated percentages, nutrition per 100 g, shelf prices with price per kg / L, and the
-source of every record, each as CSV, JSON and Parquet, plus a `manifest.json`. Brand-site, Zomato and retailer data,
+source of every record, each as CSV, Parquet and gzipped JSON (`.json.gz`), plus a `manifest.json`. Brand-site, Zomato and retailer data,
 Wikipedia text and images are never exported (product image URLs are). A GitHub Action
 (`.github/workflows/open-dataset.yml`) builds it on the 1st of each month and attaches it to a release tagged
 `data-YYYY-MM-DD`. [DATASHEET.md](DATASHEET.md) describes what is in it and its gaps; [ATTRIBUTION.md](ATTRIBUTION.md)
