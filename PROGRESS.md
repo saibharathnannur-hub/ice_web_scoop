@@ -197,6 +197,10 @@ _(decisions I'd normally ask about, newest last)_
     every exported source row CC0 / ODbL / public-domain (204 MB as CSV+JSON+Parquet); `npm test` green; endpoint checks
     18/18 against a local server on Neon. The Vercel preview built (status success) but is behind Vercel login.
 42. **PR opened:** https://github.com/saibharathnannur-hub/ice_web_scoop/pull/2 (feature/global-dataset -> main; not merged).
+43. **OFF nutrition gap found (2026-12-09).** Only 22.7% of OFF products had nutrition (France 0.3%): the 2026 export leaves
+    `nutriments{}` empty and keeps label values in `nutrition.input_sets[]`. The adapter now reads the declared, as-sold set
+    per 100 g / 100 ml (skipping `estimate` sets computed from ingredients). Stored rows only change after a re-pass over
+    the export (from the local copy; not yet run, Sai to decide).
 
 ## Checkpoints
 

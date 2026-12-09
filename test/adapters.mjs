@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import zlib from "node:zlib";
 import { sql } from "drizzle-orm";
 import { configureHttp, politeFetch, parseRobotsTxt, robotsAllowsPath, CrawlBlockedError, USER_AGENT } from "../src/crawler/http.js";
-import openfoodfacts, { recordFromProduct, pickBrand, lines, isIceCream, openfoodfactsIndia } from "../src/crawler/adapters/openfoodfacts.js";
+import openfoodfacts, { recordFromProduct, pickBrand, lines, isIceCream, openfoodfactsIndia, nutritionFrom } from "../src/crawler/adapters/openfoodfacts.js";
 import { countryFromJsonLd, countryName, pickWikidataCountry, lookupCompanyCountry } from "../src/crawler/company-country.js";
 import { recordsFromBindings } from "../src/crawler/adapters/wikidata.js";
 import { parseBrandList, wikidataIdFromArticle } from "../src/crawler/adapters/wikipedia.js";
@@ -154,6 +154,13 @@ const rec = recordFromProduct(Object.fromEntries(COLS.map((c, i) => [c, row(expo
 
 // Stray punctuation from the export is trimmed off sizes ("118 ml," was showing on the database page).
 assert.equal(recordFromProduct({ code: "1", product_name: "Oreo Sandwich", brands: "Klondike", quantity: "118 ml,", categories_tags: "en:ice-creams" }).product.size, "118 ml");
+// 2026 exports: nutriments{} empty, label values in nutrition.input_sets[]; estimates (from ingredients) are skipped.
+assert.deepEqual(nutritionFrom({ nutriments: {}, nutrition: { input_sets: [
+  { source: "estimate", preparation: "as_sold", per: "100g", nutrients: { fat: { unit: "g", value: 99 } } },
+  { source: "packaging", preparation: "as_sold", per: "100ml", nutrients: { "energy-kj": { unit: "kJ", value: 836.8 }, fat: { unit: "g", value: 10.5 },
+    "saturated-fat": { unit: "g", value: 7 }, sugars: { unit: "g", value: 20 }, salt: { unit: "mg", value: 150 } } },
+] } }), { per: "100ml", energyKcal: 200, fat: 10.5, saturatedFat: 7, carbohydrates: null, sugars: 20, fiber: null, proteins: null, salt: 0.15 });
+assert.equal(nutritionFrom({ nutriments: {}, nutrition: { input_sets: [{ source: "estimate", per: "100g", nutrients: { fat: { value: 3 } } }] } }), null);
 assert.equal(rec.company.name, "Unilever");
 assert.equal(rec.brand.country, "United States"); // "World" isn't a country
 assert.equal(rec.flavour.name, "Cookie Dough");

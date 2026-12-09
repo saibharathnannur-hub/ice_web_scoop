@@ -74,8 +74,40 @@ const NUTRIMENT_KEYS = {
   sugars: "sugars_100g", fiber: "fiber_100g", proteins: "proteins_100g", salt: "salt_100g",
 };
 
+/**
+ * Newer exports (2026) leave nutriments{} empty and keep the label in nutrition.input_sets[]: one set per source
+ * ("packaging", "manufacturer", ... or "estimate", computed from the ingredients). Only a declared, as-sold set per
+ * 100 g / 100 ml is used: estimates are not label facts.
+ */
+function nutritionFromInputSets(p) {
+  const sets = Array.isArray(p.nutrition?.input_sets) ? p.nutrition.input_sets : [];
+  const set = sets.find((s) => s && s.source !== "estimate" && (s.preparation ?? "as_sold") === "as_sold" &&
+    (s.per === "100g" || s.per === "100ml") && s.nutrients && typeof s.nutrients === "object");
+  if (!set) return null;
+  const get = (name) => {
+    const e = set.nutrients[name];
+    const v = e && e.value != null && e.value !== "" ? Number(e.value) : NaN;
+    if (!Number.isFinite(v)) return null;
+    return e.unit === "mg" ? v / 1000 : e.unit === "µg" || e.unit === "mcg" ? v / 1e6 : v;
+  };
+  const out = { per: set.per };
+  let any = false;
+  for (const k of Object.keys(NUTRIMENT_KEYS)) {
+    let v = get(k === "energyKcal" ? "energy-kcal" : NUTRIMENT_KEYS[k].replace(/_100g$/, ""));
+    if (k === "energyKcal" && v == null) {
+      const kj = get("energy-kj") ?? get("energy");
+      if (kj != null) v = (set.nutrients["energy-kj"] ? "kJ" : set.nutrients.energy?.unit) === "kcal" ? kj : kj / 4.184;
+    }
+    out[k] = v != null && v >= 0 && v < 10000 ? Math.round(v * 100) / 100 : null;
+    if (out[k] != null) any = true;
+  }
+  return any ? out : null;
+}
+
 /** Nutrition per 100 g / ml from a JSON product (nutriments{}) or a CSV row (flat columns), or null. */
 export function nutritionFrom(p) {
+  const fromSets = nutritionFromInputSets(p);
+  if (fromSets) return fromSets;
   const n = p.nutriments && typeof p.nutriments === "object" ? p.nutriments : p;
   const out = { per: p.nutrition_data_per === "100ml" ? "100ml" : "100g" };
   let any = false;
