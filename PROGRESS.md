@@ -304,6 +304,13 @@ _(decisions I'd normally ask about, newest last)_
       through Apify could read them, but that needs its own cap first). Network errors (DNS, timeouts) are now
       retried instead of being marked as read (Nirula's). News brands: 21 named, 5 not stored. Gemini 128/200 today:
       each fallback model try counts, so busy periods burn the cap faster.
+49. **Status report (2026-12-09 17:52 UTC, `node scripts/asia-report.js`).** India **92 brands / 57 with flavours
+    (62.0%)**, was 65 / 48 (73.8%) at the start of the push; 12 focus Asian countries 195 / 120 (61.5%), was 138 / 103
+    (74.6%); with Hong Kong, Taiwan, Sri Lanka and Pakistan 210 / 131. The share is lower because 43 new brands (29 seeds,
+    14 discovered) start blank; the number with flavours rose by 17 in Asia, 9 in India. New in the Indian top 30:
+    Kuremal Mohan Lal Kulfi 36 (#3), Giani's 16, Corner House 6 (Gemini menus). 35 Indian brands still blank, all now
+    in `review/india_seed_flavours.csv` (14 more added). API use 9 Dec: Tavily 60 / 60 per day (900/month cap),
+    Gemini 128 / 200 per day (4,000/month cap). Nutrition unchanged since decision 46 (87.8% of products).
 
 ## Checkpoints
 
