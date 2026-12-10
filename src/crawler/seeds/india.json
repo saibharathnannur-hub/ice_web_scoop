@@ -1,22 +1,495 @@
 {
-  "about": "Major Indian ice cream brands, their makers and official websites. Each website was checked by hand on 2026-12-07 (the homepage names the brand). sameAs lists stored spellings that are the same brand and get merged into it.",
+  "about": "Major Indian ice cream brands, their makers and official websites. Each website was checked: by hand for the first 23 (2026-12-07/08); the rest on 2026-12-09 by scripts/verify-sites.js (the homepage names the brand and talks about ice cream; parked domains rejected), marked \"checked\". A brand with no website had none that could be confirmed (no site, unreachable, or the site refuses crawlers). sameAs lists stored spellings that are the same brand and get merged into it. segment (mass / premium / artisanal / kulfi / d2c) and cities were classified by hand on 2026-12-09 from each brand's own site and general knowledge, for the Competitors view: an editorial call to review, not a sourced fact. \"All India\" = sold nationally; a brand without cities is one whose home city wasn't certain.",
   "country": "India",
   "brands": [
-    { "brand": "Amul", "company": "Gujarat Cooperative Milk Marketing Federation", "website": "https://www.amul.com/" },
-    { "brand": "Havmor", "company": "Havmor Ice Cream", "parent": "Lotte Wellfood", "website": "https://www.havmor.com/", "sameAs": ["Havmore"] },
-    { "brand": "Vadilal", "company": "Vadilal Industries", "website": "https://www.vadilalicecreams.com/" },
-    { "brand": "Kwality Wall's", "company": "Kwality Wall's", "website": "https://www.kwalitywalls.in/" },
-    { "brand": "Naturals", "company": "Kamaths Ourtimes Ice Creams", "website": "https://www.naturalicecreams.in/", "sameAs": ["Natural Ice Cream"] },
-    { "brand": "Arun Icecreams", "company": "Hatsun Agro Product", "website": "https://www.arunicecreams.in/" },
-    { "brand": "Ibaco", "company": "Hatsun Agro Product", "website": "https://www.ibaco.in/" },
-    { "brand": "Hangyo", "company": "Hangyo Ice Creams", "website": "https://hangyo.in/" },
-    { "brand": "Cream Bell", "company": "Devyani Food Industries", "website": "https://www.creambell.com/" },
-    { "brand": "Baskin Robbins India", "company": "Graviss Foods", "website": "https://www.baskinrobbinsindia.com/" },
-    { "brand": "Mother Dairy", "company": "Mother Dairy Fruit & Vegetable", "website": "https://www.motherdairy.com/" },
-    { "brand": "NIC", "website": "https://www.nicicecreams.com/" },
-    { "brand": "Hocco", "website": "https://www.hocco.in/" },
-    { "brand": "Go Zero" },
-    { "brand": "Dinshaw's", "company": "Dinshaw's Dairy Foods", "website": "https://www.dinshaws.co.in/" },
-    { "brand": "Nirula's", "website": "https://www.nirulas.com/" }
+    {
+      "brand": "Amul",
+      "company": "Gujarat Cooperative Milk Marketing Federation",
+      "website": "https://www.amul.com/",
+      "segment": "mass",
+      "cities": [
+        "All India",
+        "Ahmedabad"
+      ]
+    },
+    {
+      "brand": "Havmor",
+      "company": "Havmor Ice Cream",
+      "parent": "Lotte Wellfood",
+      "website": "https://www.havmor.com/",
+      "sameAs": [
+        "Havmore"
+      ],
+      "segment": "mass",
+      "cities": [
+        "All India",
+        "Ahmedabad"
+      ]
+    },
+    {
+      "brand": "Vadilal",
+      "company": "Vadilal Industries",
+      "website": "https://www.vadilalicecreams.com/",
+      "segment": "mass",
+      "cities": [
+        "All India",
+        "Ahmedabad"
+      ]
+    },
+    {
+      "brand": "Kwality Wall's",
+      "company": "Kwality Wall's",
+      "website": "https://www.kwalitywalls.in/",
+      "segment": "mass",
+      "cities": [
+        "All India",
+        "Mumbai"
+      ]
+    },
+    {
+      "brand": "Naturals",
+      "company": "Kamaths Ourtimes Ice Creams",
+      "website": "https://www.naturalicecreams.in/",
+      "sameAs": [
+        "Natural Ice Cream"
+      ],
+      "segment": "premium",
+      "cities": [
+        "All India",
+        "Mumbai"
+      ]
+    },
+    {
+      "brand": "Arun Icecreams",
+      "company": "Hatsun Agro Product",
+      "website": "https://www.arunicecreams.in/",
+      "segment": "mass",
+      "cities": [
+        "Chennai"
+      ]
+    },
+    {
+      "brand": "Ibaco",
+      "company": "Hatsun Agro Product",
+      "website": "https://www.ibaco.in/",
+      "segment": "premium",
+      "cities": [
+        "Chennai"
+      ]
+    },
+    {
+      "brand": "Hangyo",
+      "company": "Hangyo Ice Creams",
+      "website": "https://hangyo.in/",
+      "segment": "mass",
+      "cities": [
+        "Mangaluru"
+      ]
+    },
+    {
+      "brand": "Cream Bell",
+      "company": "Devyani Food Industries",
+      "website": "https://www.creambell.com/",
+      "segment": "mass",
+      "cities": [
+        "All India",
+        "Delhi NCR"
+      ]
+    },
+    {
+      "brand": "Baskin Robbins India",
+      "company": "Graviss Foods",
+      "website": "https://www.baskinrobbinsindia.com/",
+      "segment": "premium",
+      "cities": [
+        "All India",
+        "Mumbai"
+      ]
+    },
+    {
+      "brand": "Mother Dairy",
+      "company": "Mother Dairy Fruit & Vegetable",
+      "website": "https://www.motherdairy.com/",
+      "segment": "mass",
+      "cities": [
+        "All India",
+        "Delhi NCR"
+      ]
+    },
+    {
+      "brand": "NIC",
+      "website": "https://www.nicicecreams.com/",
+      "segment": "premium"
+    },
+    {
+      "brand": "Hocco",
+      "website": "https://www.hocco.in/",
+      "segment": "d2c",
+      "cities": [
+        "All India",
+        "Ahmedabad"
+      ]
+    },
+    {
+      "brand": "Go Zero",
+      "segment": "d2c",
+      "cities": [
+        "All India"
+      ]
+    },
+    {
+      "brand": "Dinshaw's",
+      "company": "Dinshaw's Dairy Foods",
+      "website": "https://www.dinshaws.co.in/",
+      "segment": "mass",
+      "cities": [
+        "Nagpur"
+      ]
+    },
+    {
+      "brand": "Nirula's",
+      "website": "https://www.nirulas.com/",
+      "segment": "premium",
+      "cities": [
+        "Delhi NCR"
+      ]
+    },
+    {
+      "brand": "Nandini",
+      "company": "Karnataka Co-operative Milk Producers' Federation",
+      "website": "https://www.kmfnandini.coop/",
+      "sameAs": [
+        "KMF Nandini"
+      ],
+      "segment": "mass",
+      "cities": [
+        "Bengaluru"
+      ]
+    },
+    {
+      "brand": "Hatsun",
+      "company": "Hatsun Agro Product",
+      "website": "https://www.hap.in/",
+      "segment": "mass",
+      "cities": [
+        "Chennai"
+      ]
+    },
+    {
+      "brand": "Top N Town",
+      "website": "https://topntown.com/",
+      "segment": "mass"
+    },
+    {
+      "brand": "Gelato Italiano",
+      "segment": "artisanal"
+    },
+    {
+      "brand": "Apsara Ice Creams",
+      "website": "https://apsaraicecreams.com/",
+      "sameAs": [
+        "Apsara"
+      ],
+      "segment": "premium",
+      "cities": [
+        "Mumbai"
+      ]
+    },
+    {
+      "brand": "Pabrai's",
+      "website": "https://www.pabrais.com/",
+      "sameAs": [
+        "Pabrais"
+      ],
+      "segment": "premium",
+      "cities": [
+        "Mumbai"
+      ]
+    },
+    {
+      "brand": "Giani's",
+      "website": "https://www.gianisicecream.com/",
+      "sameAs": [
+        "Gianis",
+        "Giani"
+      ],
+      "segment": "premium",
+      "cities": [
+        "Delhi NCR"
+      ]
+    },
+    {
+      "brand": "Dairy Day",
+      "company": "Dairy Day",
+      "checked": "2026-12-09",
+      "note": "no website could be verified on 2026-12-09",
+      "segment": "mass",
+      "cities": [
+        "Bengaluru"
+      ]
+    },
+    {
+      "brand": "Milky Mist",
+      "company": "Milky Mist Dairy Food",
+      "website": "https://www.milkymist.com/",
+      "sameAs": [
+        "MilkyMist",
+        "Milky Mist Dairy"
+      ],
+      "checked": "2026-12-09",
+      "segment": "mass",
+      "cities": [
+        "Erode"
+      ]
+    },
+    {
+      "brand": "Aavin",
+      "company": "Tamil Nadu Co-operative Milk Producers' Federation",
+      "website": "https://aavin.tn.gov.in/",
+      "checked": "2026-12-09",
+      "segment": "mass",
+      "cities": [
+        "Chennai"
+      ]
+    },
+    {
+      "brand": "Cream Stone",
+      "website": "https://www.creamstoneconcepts.com/",
+      "checked": "2026-12-09",
+      "segment": "premium",
+      "cities": [
+        "Hyderabad"
+      ]
+    },
+    {
+      "brand": "Polar Bear",
+      "website": "https://www.polarbear.co.in/",
+      "checked": "2026-12-09",
+      "segment": "premium",
+      "cities": [
+        "Bengaluru"
+      ]
+    },
+    {
+      "brand": "Corner House",
+      "website": "https://www.cornerhouseicecreams.com/",
+      "checked": "2026-12-09",
+      "segment": "premium",
+      "cities": [
+        "Bengaluru"
+      ]
+    },
+    {
+      "brand": "NOTO",
+      "website": "https://www.eatnoto.com/",
+      "checked": "2026-12-09",
+      "segment": "d2c",
+      "cities": [
+        "All India",
+        "Mumbai"
+      ]
+    },
+    {
+      "brand": "Papacream",
+      "website": "https://papacream.com/",
+      "sameAs": [
+        "Papacream X Rhea Kapoor"
+      ],
+      "checked": "2026-12-09",
+      "segment": "artisanal",
+      "cities": [
+        "Mumbai"
+      ]
+    },
+    {
+      "brand": "Brooklyn Creamery",
+      "website": "https://thebrooklyncreamery.com/",
+      "sameAs": [
+        "The Brooklyn Creamery"
+      ],
+      "checked": "2026-12-09",
+      "fixCountry": true,
+      "segment": "d2c",
+      "cities": [
+        "All India"
+      ]
+    },
+    {
+      "brand": "Get-A-Way",
+      "checked": "2026-12-09",
+      "note": "no website could be verified on 2026-12-09",
+      "segment": "d2c",
+      "cities": [
+        "All India"
+      ]
+    },
+    {
+      "brand": "Huber & Holly",
+      "website": "https://www.huberandholly.com/",
+      "sameAs": [
+        "Huber&Holly"
+      ],
+      "checked": "2026-12-09",
+      "segment": "artisanal",
+      "cities": [
+        "Hyderabad"
+      ]
+    },
+    {
+      "brand": "Rollick",
+      "checked": "2026-12-09",
+      "note": "no website could be verified on 2026-12-09",
+      "segment": "mass",
+      "cities": [
+        "Kolkata"
+      ]
+    },
+    {
+      "brand": "Lazza",
+      "checked": "2026-12-09",
+      "note": "no website could be verified on 2026-12-09",
+      "segment": "premium"
+    },
+    {
+      "brand": "Bachelorr's",
+      "checked": "2026-12-09",
+      "note": "no website could be verified on 2026-12-09",
+      "segment": "premium",
+      "cities": [
+        "Mumbai"
+      ]
+    },
+    {
+      "brand": "K Rustom",
+      "checked": "2026-12-09",
+      "note": "no website could be verified on 2026-12-09",
+      "segment": "artisanal",
+      "cities": [
+        "Mumbai"
+      ]
+    },
+    {
+      "brand": "Parsi Dairy Farm",
+      "website": "https://www.parsidairyfarm.com/",
+      "checked": "2026-12-09",
+      "segment": "kulfi",
+      "cities": [
+        "Mumbai"
+      ]
+    },
+    {
+      "brand": "Ideal Ice Cream",
+      "website": "https://www.idealicecream.in/",
+      "checked": "2026-12-09",
+      "segment": "mass",
+      "cities": [
+        "Mangaluru"
+      ]
+    },
+    {
+      "brand": "1.5 Degree",
+      "website": "https://1.5degree.co/",
+      "checked": "2026-12-09",
+      "segment": "artisanal",
+      "cities": [
+        "Delhi NCR"
+      ]
+    },
+    {
+      "brand": "Kuremal Mohan Lal Kulfi",
+      "website": "https://www.kuremalkulfi.com/",
+      "checked": "2026-12-09",
+      "segment": "kulfi",
+      "cities": [
+        "Delhi NCR"
+      ]
+    },
+    {
+      "brand": "Gelato Vinto",
+      "website": "https://www.gelatovinto.com/",
+      "checked": "2026-12-09",
+      "segment": "artisanal"
+    },
+    {
+      "brand": "Verka",
+      "company": "Punjab State Cooperative Milk Producers' Federation",
+      "website": "https://verka.coop/",
+      "checked": "2026-12-09",
+      "note": "the dairy's official site; its homepage does not mention ice cream",
+      "segment": "mass",
+      "cities": [
+        "Chandigarh"
+      ]
+    },
+    {
+      "brand": "Milma",
+      "company": "Kerala Co-operative Milk Marketing Federation",
+      "website": "https://www.milma.com/",
+      "checked": "2026-12-09",
+      "note": "the dairy's official site; its homepage does not mention ice cream",
+      "segment": "mass",
+      "cities": [
+        "Thiruvananthapuram"
+      ]
+    },
+    {
+      "brand": "Sudha",
+      "company": "Bihar State Milk Co-operative Federation",
+      "website": "https://www.sudha.coop/",
+      "checked": "2026-12-09",
+      "note": "the dairy's official site; its homepage does not mention ice cream",
+      "segment": "mass",
+      "cities": [
+        "Patna"
+      ]
+    },
+    {
+      "brand": "Gokul",
+      "company": "Kolhapur Zilla Sahakari Dudh Utpadak Sangh",
+      "website": "https://www.gokulmilk.coop/",
+      "checked": "2026-12-09",
+      "segment": "mass",
+      "cities": [
+        "Kolhapur"
+      ]
+    },
+    {
+      "brand": "Heritage",
+      "company": "Heritage Foods",
+      "website": "https://www.heritagefoods.in/",
+      "checked": "2026-12-09",
+      "segment": "mass",
+      "cities": [
+        "Hyderabad"
+      ]
+    },
+    {
+      "brand": "Dodla",
+      "company": "Dodla Dairy",
+      "website": "https://www.dodladairy.com/",
+      "checked": "2026-12-09",
+      "segment": "mass",
+      "cities": [
+        "Hyderabad"
+      ]
+    },
+    {
+      "brand": "Frozen Bottle",
+      "website": "https://www.frozenbottle.com/",
+      "checked": "2026-12-09",
+      "segment": "premium",
+      "cities": [
+        "Bengaluru"
+      ]
+    },
+    {
+      "brand": "Cream Centre",
+      "website": "https://www.creamcentre.com/",
+      "checked": "2026-12-09",
+      "segment": "premium",
+      "cities": [
+        "Mumbai"
+      ]
+    }
   ]
 }

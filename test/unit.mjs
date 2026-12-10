@@ -29,4 +29,53 @@ assert.equal(buildSources("", { region: "india" }).every((s) => s.edition === "I
 assert.ok(buildSources("pistachio", {}).some((s) => decodeURIComponent(s.url).includes('pistachio ("ice cream" OR gelato')));
 assert.ok(buildSources("gelato", {}).every((s) => !decodeURIComponent(s.url).includes('OR gelato OR kulfi')));
 
+// Spend caps (src/quota.js): calls stop at the day's cap, a refused call is not counted, a new day starts fresh.
+{
+  const { spend, usage, setQuotaDb, QuotaError, capsFor } = await import("../src/quota.js");
+  setQuotaDb(false); // memory only
+  const env = { TAVILY_DAILY_CAP: "2", TAVILY_MONTHLY_CAP: "3" };
+  assert.deepEqual(capsFor("tavily", env), { day: 2, month: 3 });
+  assert.deepEqual(capsFor("gemini", {}), { day: 200, month: 4000 });
+  const d1 = new Date("2026-12-09T10:00:00Z"), d2 = new Date("2026-12-10T10:00:00Z");
+  await spend("tavily", { now: d1, env });
+  await spend("tavily", { now: d1, env });
+  await assert.rejects(spend("tavily", { now: d1, env }), (e) => e instanceof QuotaError && e.period === "day");
+  await spend("tavily", { now: d2, env }); // next day
+  await assert.rejects(spend("tavily", { now: d2, env }), (e) => e instanceof QuotaError && e.period === "month");
+  const u = Object.fromEntries((await usage("tavily")).map((r) => [r.period, r.calls]));
+  assert.deepEqual([u["2026-12-09"], u["2026-12-10"], u["2026-12"]], [2, 1, 3]);
+  setQuotaDb(null);
+}
+
+// Brand discovery: the query plan, and sightings folded into one candidate per brand.
+{
+  const { discoveryQueries, mergeCandidates } = await import("../scripts/discover-brands.js");
+  const qs = discoveryQueries();
+  assert.equal(qs.length, 12 * 4 + 2 + 11 * 2);
+  assert.ok(qs.some((q) => q.query === "kulfi brand Lucknow" && q.city === "Lucknow"));
+  assert.equal(discoveryQueries({ only: "india" }).every((q) => q.country === "India"), true);
+  const merged = mergeCandidates([
+    { brand: "Huber & Holly", country: "India", city: "Hyderabad", segment: "artisanal", website: null, evidence: "https://a" },
+    { brand: "Huber and Holly", country: "India", city: "Bengaluru", segment: null, website: "https://huberandholly.com", evidence: "https://b" },
+    { brand: "Kulfi Co", country: "India", city: null, segment: "kulfi", website: null, evidence: "https://c" },
+  ]);
+  assert.deepEqual(merged.map((m) => [m.brand, m.cities.join("|"), m.segment, m.website, m.mentions]),
+    [["Huber & Holly", "Bengaluru|Hyderabad", "artisanal", "https://huberandholly.com", 2], ["Kulfi Co", "", "kulfi", null, 1]]);
+  const { collapseVariants } = await import("../scripts/discover-brands.js");
+  const c = (brand, country, mentions, cities = []) => ({ brand, country, mentions, cities, segment: null, website: null });
+  const folded = collapseVariants([c("Snowberry Artisanal Desserts", "India", 1, ["Jaipur"]), c("Snowberry", "India", 3, ["Lucknow"]),
+    c("Snowberry", "Japan", 1), c("Casa Di Gelatos", "India", 1), c("Casa De Gelato", "India", 1), c("Famous Bombay Kulfi", "India", 1), c("Famous Ice Cream", "India", 1)]);
+  assert.deepEqual(folded.map((f) => [f.brand, f.country, f.mentions, f.cities.join("|"), f.variants.join("|")]), [
+    ["Snowberry", "India", 4, "Jaipur|Lucknow", "Snowberry Artisanal Desserts"],
+    ["Casa De Gelato", "India", 1, "", ""], ["Casa Di Gelatos", "India", 1, "", ""], ["Famous Bombay Kulfi", "India", 1, "", ""], ["Famous Ice Cream", "India", 1, "", ""], ["Snowberry", "Japan", 1, "", ""],
+  ]);
+}
+
+// News-feed brand extraction: the feed plan.
+{
+  const { newsQueries } = await import("../scripts/news-brands.js");
+  assert.equal(newsQueries().length, 8 + 11);
+  assert.ok(newsQueries({ only: "india" }).every((q) => q.country === "India" && q.edition === "IN"));
+}
+
 console.log("Unit checks passed.");

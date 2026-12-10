@@ -49,6 +49,13 @@ export const brands = pgTable(
     website: text("website"),
     country: text("country"),
     wikidataId: text("wikidata_id"),
+    // Market segment for the Competitors view: mass | premium | artisanal | kulfi | d2c (hand-classified in the
+    // seed lists, or by discovery); null when unknown.
+    segment: text("segment"),
+    // Cities the brand is known to sell in or run parlours in (seed lists, discovery, Zomato outlets).
+    cities: text("cities").array(),
+    // ok | unverified (hidden from the site by default: e.g. a discovered brand without a checked site and 2+ mentions)
+    status: text("status").notNull().default("ok"),
     ...timestamps,
   },
   (t) => [
@@ -71,6 +78,10 @@ export const flavours = pgTable(
     family: text("family"),
     // False when the name didn't match the lexicon: kept anyway, so nothing a source lists is thrown away.
     verified: boolean("verified").notNull().default(false),
+    // How the name was obtained (src/db/provenance.js): regex (from a product name) | llm | manual ...
+    extraction: text("extraction"),
+    // ok | unverified (only ungrounded LLM products use it: hidden from the site by default)
+    status: text("status").notNull().default("ok"),
     ...timestamps,
   },
   (t) => [
@@ -98,12 +109,32 @@ export const products = pgTable(
     imageUrl: text("image_url"),
     barcode: text("barcode"),
     countries: text("countries").array(),
+    // 0..1: how much `ingredients` reads like a real ingredient list (1) rather than OCR debris (0). See ingredients.js.
+    ingredientsQuality: real("ingredients_quality"),
+    // The source the ingredient text came from (openfoodfacts | usda | brandsites | manual ...): a cleaner or more
+    // authoritative source replaces it, a garbled one doesn't.
+    ingredientsSource: text("ingredients_source"),
+    quantity: real("quantity"), // the pack's net quantity in `quantity_unit` (g or ml), for price per kg / L
+    quantityUnit: text("quantity_unit"),
+    // Data trust (src/db/provenance.js, scripts/audit-*.js):
+    //   extraction: api | structured | regex | llm | manual (the weakest method that wrote the row's fields)
+    //   status: ok | unverified (an LLM row whose name / price / size wasn't found in the page: hidden by default)
+    //   evidence: the page snippet that grounds an LLM row
+    //   quality_flags: plausibility rules the row breaks (price_out_of_range, size_invalid, ...)
+    //   confidence: high | medium | low (what the open export and the ML export filter on)
+    extraction: text("extraction"),
+    status: text("status").notNull().default("ok"),
+    evidence: text("evidence"),
+    qualityFlags: text("quality_flags").array(),
+    confidence: text("confidence"),
     ...timestamps,
   },
   (t) => [
     uniqueIndex("products_dedup_key_uq").on(t.dedupKey),
+    index("products_status_idx").on(t.status),
     index("products_brand_idx").on(t.brandId),
     index("products_flavour_idx").on(t.flavourId),
+    index("products_barcode_idx").on(t.barcode),
     trgm("products_name_trgm", t.productName),
   ]
 );
@@ -132,11 +163,86 @@ export const sources = pgTable(
     sourceName: text("source_name").notNull(),
     fetchedAt: timestamp("fetched_at", { withTimezone: true }).notNull().defaultNow(),
     rawJson: jsonb("raw_json"),
+    // The licence the source publishes this data under (ODbL-1.0, CC0-1.0, public-domain, CC-BY-SA-4.0 ...), or
+    // "proprietary" for data only read for the live site (Zomato, retailer pages). The open export keeps only open ones.
+    license: text("license"),
   },
   (t) => [
     uniqueIndex("sources_entity_source_url_uq").on(t.entityType, t.entityId, t.sourceName, t.url),
     index("sources_url_idx").on(t.sourceName, t.url),
   ]
+);
+
+// One row per distinct ingredient name ("whole milk", "lait entier" stay apart: names are not translated).
+export const ingredients = pgTable(
+  "ingredients",
+  {
+    id: serial("id").primaryKey(),
+    name: text("name").notNull(),
+    normalizedName: text("normalized_name").notNull(),
+    // The Open Food Facts taxonomy id when known ("en:whole-milk"): ties translations of one ingredient together.
+    taxonomyId: text("taxonomy_id"),
+  },
+  (t) => [uniqueIndex("ingredients_normalized_name_uq").on(t.normalizedName), index("ingredients_taxonomy_idx").on(t.taxonomyId)]
+);
+
+// A product's ingredient list in label order. One list per product: a better source replaces the whole list.
+export const productIngredients = pgTable(
+  "product_ingredients",
+  {
+    productId: integer("product_id").notNull().references(() => products.id, { onDelete: "cascade" }),
+    rank: integer("rank").notNull(), // 1 = first on the label (largest share)
+    ingredientId: integer("ingredient_id").notNull().references(() => ingredients.id, { onDelete: "cascade" }),
+    percent: real("percent"),
+    percentMin: real("percent_min"),
+    percentMax: real("percent_max"),
+    percentKind: text("percent_kind"), // declared (printed on the pack) | estimated (Open Food Facts' estimate)
+    sourceName: text("source_name"),
+    extraction: text("extraction"), // api (the source's own parse) | regex (label text split here) | llm
+  },
+  (t) => [primaryKey({ columns: [t.productId, t.rank] }), index("product_ingredients_ingredient_idx").on(t.ingredientId)]
+);
+
+// Nutrition per 100 g (or 100 ml for products sold by volume), one row per product, from the best source seen.
+export const nutrition = pgTable("nutrition", {
+  productId: integer("product_id").primaryKey().references(() => products.id, { onDelete: "cascade" }),
+  per: text("per").notNull().default("100g"), // 100g | 100ml
+  energyKcal: real("energy_kcal"),
+  fat: real("fat"),
+  saturatedFat: real("saturated_fat"),
+  carbohydrates: real("carbohydrates"),
+  sugars: real("sugars"),
+  fiber: real("fiber"),
+  proteins: real("proteins"),
+  salt: real("salt"),
+  sourceName: text("source_name").notNull(),
+  extraction: text("extraction"),
+  qualityFlags: text("quality_flags").array(), // kcal_mismatch, nutrient_out_of_range, ...
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// Observed shelf prices. Many per product (dates, shops, countries); the newest per country is the one shown.
+export const prices = pgTable(
+  "prices",
+  {
+    id: serial("id").primaryKey(),
+    productId: integer("product_id").notNull().references(() => products.id, { onDelete: "cascade" }),
+    price: numeric("price", { precision: 12, scale: 2 }).notNull(),
+    currency: text("currency").notNull(),
+    quantity: real("quantity"), // the pack's net quantity in `unit`
+    unit: text("unit"), // g | ml
+    pricePerKgL: numeric("price_per_kg_l", { precision: 12, scale: 2 }),
+    date: text("date"), // YYYY-MM-DD the price was seen
+    country: text("country"),
+    sourceName: text("source_name").notNull(),
+    sourceUrl: text("source_url"),
+    externalId: text("external_id"), // the source's own id for this price, so a re-crawl updates instead of duplicating
+    license: text("license"),
+    extraction: text("extraction"),
+    qualityFlags: text("quality_flags").array(), // price_out_of_range, size_invalid
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("prices_source_external_uq").on(t.sourceName, t.externalId), index("prices_product_idx").on(t.productId)]
 );
 
 export const crawlRuns = pgTable("crawl_runs", {
@@ -172,6 +278,9 @@ export const mergeLog = pgTable("merge_log", {
   action: text("action").notNull(), // merged | flagged (similar, held back) | kept-apart (a reviewer said different)
   otherId: integer("other_id"), // kept-apart: the second entity of the pair
   crawlRunId: integer("crawl_run_id"),
+  // What the merge moved (ids per table), so scripts/undo-merge.js can put it back exactly; null for older merges.
+  moved: jsonb("moved"),
+  undoneAt: timestamp("undone_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

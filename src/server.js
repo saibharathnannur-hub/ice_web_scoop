@@ -7,7 +7,7 @@ import { BrandSearchError } from "./brandSearch.js";
 import { ZomatoError } from "./zomato.js";
 import { NewsError } from "./news/report.js";
 import { scanAndStore, brandLinks, zomatoOutlets, companySales, newsReport } from "./db/live.js";
-import { handleDbRoute } from "./db/api.js";
+import { handleDbRoute, flavourSearchResponse } from "./db/api.js";
 import { dbMode } from "./db/client.js";
 import { generateInsights, InsightsError } from "./news/insights.js";
 
@@ -20,7 +20,7 @@ app.use(express.static(path.join(__dirname, "..", "public")));
 
 app.post("/api/scan", async (req, res) => {
   try {
-    res.json(await scanAndStore(req.body?.urls ?? req.body?.url, { zomatoUrls: req.body?.zomatoUrls, brand: req.body?.brand }));
+    res.json(await scanAndStore(req.body?.urls ?? req.body?.url, { zomatoUrls: req.body?.zomatoUrls, brand: req.body?.brand, fresh: req.body?.fresh === true }));
   } catch (err) {
     const status = err instanceof ScanError ? err.status : 500;
     if (status === 500) console.error(err);
@@ -76,6 +76,12 @@ app.post("/api/news-insights", async (req, res) => {
     if (status >= 500 && status !== 501) console.error(err);
     res.status(status).json({ error: err.message || "Couldn't generate takeaways." });
   }
+});
+
+// Search by flavour (the Vercel function is api/flavour.js; same handler).
+app.get("/api/flavour", async (req, res) => {
+  const { status, body } = await flavourSearchResponse(req.query);
+  res.status(status).json(body);
 });
 
 // Database reads (the Vercel function is api/db.js; same handler).

@@ -1,0 +1,7 @@
+source,sampled,refetched,unreachable,field_accuracy_pct,row_accuracy_pct,by_field
+openfoodfacts,50,49,1,99.7,98.0,name 48/49; energy_kcal 40/40; fat 40/40; saturated_fat 38/38; carbohydrates 40/40; sugars 39/39; proteins 40/40
+usda,50,50,0,100.0,100.0,name 50/50; barcode 50/50; size 47/47; energy_kcal 50/50; fat 49/49; saturated_fat 49/49; carbohydrates 50/50; sugars 50/50; proteins 49/49
+openprices,50,50,0,100.0,100.0,price 50/50; currency 50/50; date 50/50; barcode 50/50
+wikidata,50,50,0,93.9,90.0,name 45/50; founded_year 17/18; website 30/30
+brandsites,50,50,0,99.0,98.0,name 49/50; price 33/33; size 13/13
+live-scan (LLM),50,49,1,92.3,85.7,name 49/49; price 20/20; size 15/22

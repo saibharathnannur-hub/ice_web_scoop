@@ -9,10 +9,24 @@
 //   }
 // ctx: { checkpoint, saveCheckpoint(cursor), emit(record) -> Promise<boolean keepGoing>, log(msg), progress(msg),
 //        db, store, staleDays, limit }
-// A record: { sourceName, url, raw?, owner?, company?, brand?, brands?[], product?, flavour? } (see ingest below).
+// A record: { sourceName, url, raw?, owner?, company?, brand?, brands?[], product?, flavour?, ingredients?[],
+//             nutrition?, prices?[] } (see ingest below).
+//   ingredients: ranked [{ rank, name, key, percent, percentMin, percentMax, percentKind, taxonomyId }] (ingredients.js)
+//   nutrition:   per 100 g / ml { per, energyKcal, fat, saturatedFat, carbohydrates, sugars, fiber, proteins, salt }
+//   prices:      [{ price, currency, quantity, unit, date, country, sourceUrl, externalId }]
 //   brandId: an existing brand's id, instead of `brand` (sources that start from brands already stored)
+//   productId: an existing product's id, with no `product` (sources that only add facts to it, e.g. prices)
 //   owner:   the parent of `company` (or, with no company, the brand's owner), e.g. Unilever for Kwality Wall's
 import { Store, startRun, finishRun, getCheckpoint, saveCheckpoint } from "../db/store.js";
+import { flavourExtraction, ingredientExtraction } from "../db/provenance.js";
+import { parseIngredientText } from "../db/ingredients.js";
+
+/**
+ * Bulk product sources cite the product only. Its brand and flavour follow from the product row, and one citation per
+ * product for each of them (all with the product's URL) was over half of all source rows (2026-12-08: ~4 KB a product).
+ * A company (maker / owner) is cited once per source, by the first product that names it, so it stays traceable.
+ */
+export const PRODUCT_ONLY_CITATIONS = new Set(["openfoodfacts", "openfoodfacts-india", "usda"]);
 
 /**
  * Writes one record. Returns the ids it touched.
@@ -21,7 +35,8 @@ import { Store, startRun, finishRun, getCheckpoint, saveCheckpoint } from "../db
  */
 export async function ingest(store, rec) {
   const sources = [];
-  const cite = (type, id, raw = null) => id && sources.push([type, id, raw]);
+  const productOnly = Boolean(rec.product) && PRODUCT_ONLY_CITATIONS.has(rec.sourceName);
+  const cite = (type, id, raw = null) => id && !(productOnly && (type === "brand" || type === "flavour")) && sources.push([type, id, raw]);
 
   let ownerId = null;
   if (rec.owner?.name) {
@@ -48,16 +63,40 @@ export async function ingest(store, rec) {
 
   let productId = null;
   let flavourId = null;
+  // Facts about a product already stored (Open Prices): no entities to resolve, just the prices.
+  if (rec.productId && !rec.product) {
+    productId = rec.productId;
+    for (const price of rec.prices || []) await store.price(productId, { sourceName: rec.sourceName, ...price });
+    cite("product", productId, { pricesOnly: true }); // the citation added prices, not product fields (the open export tells them apart)
+  }
   if (rec.product && brandIds.length) {
     if (rec.flavour) {
-      flavourId = (await store.flavour(rec.flavour))?.id ?? null;
+      flavourId = (await store.flavour({ ...rec.flavour, extraction: rec.flavour.extraction ?? rec.flavourExtraction ?? flavourExtraction(rec.sourceName) }))?.id ?? null;
       cite("flavour", flavourId);
     }
-    productId = (await store.product({ ...rec.product, brandId: brandIds[0], flavourId })).id;
+    // Provenance (src/db/provenance.js): how the fields were extracted; LLM rows carry their grounding status + evidence.
+    const saved = await store.product({
+      ...rec.product, sourceName: rec.sourceName, brandId: brandIds[0], flavourId,
+      extraction: rec.extraction ?? null, status: rec.status ?? "ok", evidence: rec.evidence ?? null,
+    });
+    productId = saved.id;
     cite("product", productId, rec.raw ?? null);
+    // The ranked list: the source's own parse when it has one (Open Food Facts, with percentages), else the label
+    // text split here (declared percentages only).
+    const list = rec.ingredients?.length ? rec.ingredients : rec.product.ingredients ? parseIngredientText(rec.product.ingredients) : [];
+    const ingExtraction = rec.extraction === "llm" ? "llm" : ingredientExtraction(rec.sourceName, { sourceParsed: Boolean(rec.ingredients?.length) });
+    if (list.length) await store.productIngredients(productId, list, { sourceName: rec.sourceName, ingredientsWon: saved.ingredientsWon, extraction: ingExtraction });
+    if (rec.nutrition) await store.nutrition(productId, rec.nutrition, { sourceName: rec.sourceName });
+    for (const price of rec.prices || []) await store.price(productId, { sourceName: rec.sourceName, ...price });
   }
 
+  if (productOnly) {
+    for (let i = sources.length - 1; i >= 0; i--) {
+      if (sources[i][0] === "company" && (await store.alreadyCited("company", sources[i][1], rec.sourceName))) sources.splice(i, 1);
+    }
+  }
   await store.sources(sources, { url: rec.url, sourceName: rec.sourceName });
+  if (productOnly) for (const [type, id] of sources) if (type === "company") (store.cited ??= new Set()).add(`${rec.sourceName}:company:${id}`);
   return { companyId, brandIds, flavourId, productId };
 }
 

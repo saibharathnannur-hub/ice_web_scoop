@@ -1,4 +1,5 @@
 import { GoogleGenAI } from "@google/genai";
+import { spend } from "./quota.js";
 
 let client = null;
 function getClient() {
@@ -20,6 +21,13 @@ const MODELS = (process.env.GEMINI_MODELS || "gemini-3.5-flash,gemini-3.6-flash,
   .map((m) => m.trim())
   .filter(Boolean);
 
+// Bulk menu extraction (scripts/menus-gemini.js): the cheapest, fastest model with the highest free-tier limits
+// first, the bigger ones only as fallbacks. Override with GEMINI_EXTRACT_MODELS.
+export const EXTRACT_MODELS = (process.env.GEMINI_EXTRACT_MODELS || "gemini-3.5-flash-lite,gemini-flash-latest,gemini-3.5-flash")
+  .split(",")
+  .map((m) => m.trim())
+  .filter(Boolean);
+
 const ATTEMPT_TIMEOUT_MS = 45000;
 
 function withTimeout(promise, ms, label) {
@@ -37,11 +45,12 @@ function isRetryable(err) {
   );
 }
 
-export async function generateWithFallback(request) {
+export async function generateWithFallback(request, { models = MODELS } = {}) {
   const ai = getClient();
   const failures = [];
 
-  for (const model of MODELS) {
+  for (const model of models) {
+    await spend("gemini"); // each attempt is a request against the daily cap (src/quota.js); throws QuotaError past it
     try {
       const response = await withTimeout(
         ai.models.generateContent({ ...request, model }),
@@ -117,20 +126,23 @@ Rules:
 - If the pages contain no ice cream product data at all, return {"brand": null, "sourceUrl": <url>, "products": [], "notes": "No ice cream product data found on the provided pages."}
 - Output raw JSON only - no markdown code fences, no commentary.`;
 
-export async function extractFlavorsWithGemini(startUrl, pages) {
+export async function extractFlavorsWithGemini(startUrl, pages, { models } = {}) {
   const pagesBlock = pages
     .map((p, i) => `--- PAGE ${i + 1}: ${p.url} ---\n${p.text}`)
     .join("\n\n");
 
   const contents = `${SYSTEM_PROMPT}\n\nSITES SCANNED: ${startUrl}\n\n${pagesBlock}`;
 
-  const { response, model } = await generateWithFallback({
-    contents,
-    config: {
-      responseMimeType: "application/json",
-      temperature: 0.2,
+  const { response, model } = await generateWithFallback(
+    {
+      contents,
+      config: {
+        responseMimeType: "application/json",
+        temperature: 0.2,
+      },
     },
-  });
+    models ? { models } : undefined
+  );
 
   const raw = response.text;
   if (!raw) throw new Error(`Empty response from Gemini (${model}).`);

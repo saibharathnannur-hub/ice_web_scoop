@@ -190,13 +190,24 @@ function recordFor(brand, p) {
   };
 }
 
-export default {
-  name: "brandsites",
-  description: "Brand websites named by the other sources: Shopify catalogues and schema.org product data",
+/** India and the Asian markets of the 2026-12 push (brands.country, the brand's home country). */
+export const ASIA_COUNTRIES = ["India", "Japan", "South Korea", "China", "Singapore", "Thailand", "Indonesia", "Malaysia", "Philippines",
+  "Vietnam", "United Arab Emirates", "Saudi Arabia", "Pakistan", "Sri Lanka", "Bangladesh", "Taiwan", "Hong Kong"];
+
+/**
+ * The brand-site crawl, over every brand with a website or (countries) only brands from those countries. Each
+ * variant keeps its own checkpoint; all of them cite "brandsites" (proprietary: shown on the site, never exported).
+ */
+export function makeBrandsites({ name = "brandsites", description, countries = null, manual = false } = {}) {
+  return {
+  name,
+  manual,
+  description: description ?? "Brand websites named by the other sources: Shopify catalogues and schema.org product data",
   async run(ctx) {
     const after = ctx.checkpoint?.lastBrandId ?? 0;
+    const only = countries ? sql` AND country IN ${countries}` : sql``;
     const brands = rowsOf(
-      await ctx.db.execute(sql`SELECT id, name, website FROM brands WHERE website IS NOT NULL AND id > ${after} ORDER BY id`)
+      await ctx.db.execute(sql`SELECT id, name, website FROM brands WHERE website IS NOT NULL AND id > ${after}${only} ORDER BY id`)
     );
     ctx.log(`${brands.length} brands with a website to visit${after ? ` (resuming after brand #${after})` : ""}.`);
 
@@ -251,4 +262,14 @@ export default {
     await ctx.saveCheckpoint({ lastBrandId: 0 });
     return false;
   },
-};
+  };
+}
+
+export default makeBrandsites();
+
+export const brandsitesAsia = makeBrandsites({
+  name: "brandsites-asia",
+  description: "Brand websites of Indian and Asian brands only (same reading as brandsites)",
+  countries: ASIA_COUNTRIES,
+  manual: true,
+});

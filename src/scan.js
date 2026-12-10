@@ -221,6 +221,8 @@ export async function scanSite(urlOrUrls, { zomatoUrls = [], brand = null } = {}
 
   // A blocked or broken site isn't fatal: retail listings and pack labels are looked up from the brand name alone.
   let result = pages.length ? await extractFlavorsWithGemini(sites.join(", "), pages) : null;
+  // Every page the model read, for the grounding check when the scan is saved (src/grounding.js). Not cached.
+  const pagesRead = [...pages];
   let usedZomatoMenu = false;
   let usedRetailPrices = false;
   let usedProductLabels = false;
@@ -276,6 +278,7 @@ export async function scanSite(urlOrUrls, { zomatoUrls = [], brand = null } = {}
     if (extraPages.length) {
       const sourceLabel = [...sites, ...menus.map((o) => o.url)].filter(Boolean).join(", ");
       const enriched = await extractFlavorsWithGemini(sourceLabel, [...pages, ...extraPages]);
+      pagesRead.push(...extraPages);
       result = mergeResults(result, enriched);
       usedZomatoMenu = menus.length > 0;
       usedRetailPrices = Boolean(retailPage);
@@ -306,6 +309,7 @@ export async function scanSite(urlOrUrls, { zomatoUrls = [], brand = null } = {}
   return {
     ...result,
     comparison: compareWithMyBrand(result),
+    _pages: pagesRead.map((p) => ({ url: p.url, text: p.text })),
     _meta: {
       sitesScanned: scanned,
       pagesScanned: pages.map((p) => p.url),

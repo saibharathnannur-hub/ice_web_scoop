@@ -17,12 +17,25 @@
 //                                                       (won't overwrite a file that already has decisions without --force)
 //   npm run db:cleanup -- --step=apply-review --file=review/near_dupes_tier1.csv [--dry-run]
 //                                                       apply the decision column: merge (keep = A / B / blank) or keep
+//   npm run db:cleanup -- --step=quality [--dry-run]    score every ingredient text for OCR garbling (products.ingredients_quality;
+//                                                       below 0.75 the site warns "may be garbled")
+//   npm run db:cleanup -- --step=usda-base [--dry-run]  re-derive base types of USDA products wrongly filed as frozen yogurt
+//   npm run db:cleanup -- --step=price-units [--dry-run] give prices without a pack size the product's (price per kg / L)
+//   npm run db:cleanup -- --step=prune-citations [--vacuum] [--dry-run]
+//                                                       delete bulk sources' per-product brand / flavour citations and all
+//                                                       but the earliest company citation per company (--vacuum: VACUUM FULL
+//                                                       sources afterwards to give the space back; locks it, so not mid-crawl)
+//   npm run db:cleanup -- --step=clear-raw [--vacuum] [--dry-run]  drop raw payloads stored for bulk sources
+//   npm run db:cleanup -- --step=refamily [--dry-run]   move flavours into the Indian compound families (Rajbhog, Kesar Pista,
+//                                                       Kesar Badam, Kaju Draksh), then fill families of unverified ones
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { openDb, dbMode } from "../src/db/client.js";
 import { migrateDb } from "../src/db/migrate.js";
 import {
   mergeSquashedDuplicates, nearDuplicatesForReview, refillGuessedCountries, reverifyFlavours, junkFlavours,
   deleteJunkFlavours, toCsv, reviewTier, rederiveFlavours, unusedFlavours, parseCsv, applyReviewDecisions, REVIEW_COLUMNS,
+  scoreIngredientsQuality, repairUsdaBaseTypes, fillPricePerUnit, pruneBulkCitations, clearBulkRawJson,
+  refileFamilies,
 } from "../src/db/maintenance.js";
 import { lookupCompanyCountry } from "../src/crawler/company-country.js";
 import { hasTrailingNoise } from "../src/db/normalize.js";
@@ -30,7 +43,7 @@ import { hasTrailingNoise } from "../src/db/normalize.js";
 const args = Object.fromEntries(process.argv.slice(2).map((a) => a.replace(/^--/, "").split("=")).map(([k, v]) => [k, v ?? true]));
 const dryRun = Boolean(args["dry-run"]);
 const step = String(args.step || "");
-const STEPS = ["dupes", "countries", "junk", "flavours", "review", "apply-review"];
+const STEPS = ["dupes", "countries", "junk", "flavours", "review", "apply-review", "quality", "usda-base", "price-units", "prune-citations", "clear-raw", "refamily"];
 if (!STEPS.includes(step)) {
   console.error(`Use --step=${STEPS.join("|")} (add --dry-run to preview).`);
   process.exit(1);
@@ -64,6 +77,42 @@ try {
       ["type", "type"], ["nameA", "name A"], ["nameB", "name B"], ["score", "score"], ["countriesA", "countries A"],
       ["countriesB", "countries B"], ["idA", "id A"], ["idB", "id B"],
     ]);
+  }
+
+  if (step === "usda-base") {
+    const r = await repairUsdaBaseTypes(db, { dryRun });
+    const byBase = r.moves.reduce((m, x) => ((m[x.base] = (m[x.base] || 0) + x.n), m), {});
+    console.log(`${dryRun ? "would move" : "moved"} ${r.products} USDA products off frozen-yogurt flavours:`, byBase);
+    for (const m of r.moves.sort((a, b) => b.n - a.n).slice(0, 15)) console.log(`  ${String(m.n).padStart(4)}  ${m.name} -> ${m.base}`);
+  }
+
+  if (step === "prune-citations") {
+    const r = await pruneBulkCitations(db, { dryRun, vacuum: Boolean(args.vacuum) });
+    console.log(`${dryRun ? "would delete" : "deleted"} ${r.brandFlavour} brand / flavour citations and ${r.company} extra company citations from bulk sources${args.vacuum && !dryRun ? " (sources vacuumed)" : ""}`);
+  }
+
+  if (step === "clear-raw") {
+    const n = await clearBulkRawJson(db, { dryRun, vacuum: Boolean(args.vacuum) });
+    console.log(`${dryRun ? "would clear" : "cleared"} raw payloads on ${n} bulk source rows${args.vacuum && !dryRun ? " (sources vacuumed)" : ""}`);
+  }
+
+  if (step === "price-units") {
+    const n = await fillPricePerUnit(db, { dryRun });
+    console.log(`${dryRun ? "would fill" : "filled"} pack size and price per kg / L on ${n} prices`);
+  }
+
+  if (step === "refamily") {
+    const r = await refileFamilies(db, { dryRun });
+    console.log(`${dryRun ? "would move" : "moved"} ${r.changed} flavours into a more specific family`);
+    for (const e of r.examples) console.log(`  #${e.id} ${e.name}: ${e.from ?? "(none)"} -> ${e.to}`);
+    if (!dryRun) console.log(`${await reverifyFlavours(db)} unverified flavours now have a family`);
+  }
+
+  if (step === "quality") {
+    const r = await scoreIngredientsQuality(db, { dryRun });
+    console.log(`scored ${r.scored} ingredient texts; ${dryRun ? "would update" : "updated"} ${r.changed}; flagged as maybe garbled: ${r.flagged} (${((100 * r.flagged) / Math.max(1, r.scored)).toFixed(1)}%)`);
+    console.log("score buckets:", r.buckets);
+    for (const e of r.examples) console.log(`  ${e.q.toFixed(2)}  ${e.text}`);
   }
 
   if (step === "review") {

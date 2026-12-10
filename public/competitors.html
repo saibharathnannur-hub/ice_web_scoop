@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Competitors</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Titan+One&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="database.css" />
+</head>
+<body>
+  <main class="db-main">
+    <nav class="topnav" aria-label="Pages">
+      <a href="index.html">🍦 Brand scanner</a>
+      <a href="news.html">📰 News &amp; Trends</a>
+      <a href="database.html">🗄️ Database</a>
+      <a href="competitors.html" aria-current="page">🏁 Competitors</a>
+    </nav>
+
+    <header>
+      <h1>🏁 Competitors</h1>
+      <p class="subtitle">Local competition by city and segment: how many flavours each brand sells, its price per 100 ml
+        and its Zomato rating where we have one. Read from the database only.</p>
+    </header>
+
+    <p id="cmp-off" class="status error" hidden></p>
+
+    <section class="card">
+      <form id="cmp-filters" class="db-form">
+        <select id="cmp-country" aria-label="Country">
+          <option>India</option><option>Japan</option><option>South Korea</option><option>China</option>
+          <option>Singapore</option><option>Thailand</option><option>Indonesia</option><option>Malaysia</option>
+          <option>Philippines</option><option>Vietnam</option><option>United Arab Emirates</option><option>Saudi Arabia</option>
+        </select>
+        <select id="cmp-city" aria-label="City"><option value="">Every city</option></select>
+        <select id="cmp-segment" aria-label="Segment">
+          <option value="">Every segment</option>
+          <option value="mass">Mass</option>
+          <option value="premium">Premium</option>
+          <option value="artisanal">Artisanal</option>
+          <option value="kulfi">Kulfi</option>
+          <option value="d2c">D2C</option>
+        </select>
+      </form>
+      <p id="cmp-summary" class="db-muted"></p>
+      <div id="cmp-out"></div>
+      <p class="db-muted">Segments and home cities are hand-classified (an editorial call, see
+        <code>src/crawler/seeds/</code>); "All India" brands are listed in every city. Price per 100 ml comes from
+        shelf prices (Open Prices) or the brand's own pack price and size; kg and litre are treated alike. Zomato
+        ratings come from cached outlet lookups only, weighted by review count.</p>
+    </section>
+  </main>
+  <script src="format.js"></script>
+  <script src="competitors.js"></script>
+</body>
+</html>

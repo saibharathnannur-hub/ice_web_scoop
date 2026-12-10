@@ -3,16 +3,20 @@
 //   company   ?id=
 //   flavours  ?country=&base_type=&brand=&verified=true|false&q=&page=&pageSize=
 //   stats
+//   competitors ?country=India&city=&segment=mass|premium|artisanal|kulfi|d2c
 //   lookup    ?name=     (the brand scanner's database-first check)
+// GET /api/flavour?q=&country=&online=1&fresh=1 (search by flavour) is flavourSearchResponse below.
 import { getDb } from "./client.js";
 import { search, getCompany, listFlavours, stats, QueryError } from "./queries.js";
-import { databaseLookup } from "./live.js";
+import { databaseLookup, flavourSearch } from "./live.js";
+import { competitors } from "./competitors.js";
 
 const ROUTES = {
   search: (db, query) => search(db, query),
   company: (db, query) => getCompany(db, query.id),
   flavours: (db, query) => listFlavours(db, query),
   stats: (db) => stats(db),
+  competitors: (db, query) => competitors(db, { country: query.country || "India", city: query.city || null, segment: query.segment || null }),
 };
 
 // Postgres hands timestamps back as "2026-12-02 19:47:12.667+00", which not every browser's Date() parses.
@@ -23,6 +27,22 @@ export function isoDates(value) {
   if (Array.isArray(value)) return value.map(isoDates);
   if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, isoDates(v)]));
   return value;
+}
+
+/** GET /api/flavour (search by flavour): { status, body }. */
+export async function flavourSearchResponse(query = {}) {
+  try {
+    const body = await flavourSearch(String(query.q || ""), {
+      country: query.country ? String(query.country).slice(0, 60) : null,
+      online: query.online === "1" || query.online === "true",
+      fresh: query.fresh === "1" || query.fresh === "true",
+    });
+    return { status: 200, body: isoDates(body) };
+  } catch (err) {
+    if (err instanceof QueryError) return { status: err.status, body: { error: err.message } };
+    console.error(err);
+    return { status: 500, body: { error: "The flavour search failed." } };
+  }
 }
 
 /** Returns { status, body }. */

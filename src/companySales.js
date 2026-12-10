@@ -4,12 +4,18 @@
 // open database carries them. What can be found is company turnover for listed companies and for large private
 // ones that get reported in the press, so that is what this returns - always with the source it came from.
 import { generateWithFallback } from "./gemini.js";
+import { spend } from "./quota.js";
 
 const CACHE_MS = 24 * 60 * 60 * 1000;
 const TAVILY_TIMEOUT_MS = 20000;
 const cache = new Map();
 
 async function searchRevenue(brandName) {
+  try {
+    await spend("tavily"); // daily / monthly cap (src/quota.js)
+  } catch {
+    return [];
+  }
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TAVILY_TIMEOUT_MS);
   try {

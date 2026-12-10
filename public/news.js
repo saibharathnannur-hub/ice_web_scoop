@@ -30,11 +30,7 @@
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const safeUrl = (u) => (/^https?:\/\//i.test(u || "") ? u : "#");
   const plural = (n, word, many = word + "s") => `${n} ${n === 1 ? word : many}`;
-  const fmtDay = (iso) => {
-    if (!iso) return "";
-    const d = new Date(iso + "T00:00:00");
-    return d.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
-  };
+  const fmtDay = (iso) => formatDate(iso); // public/format.js: "7 Dec 2026"
 
   function setStatus(html, isError = false) {
     statusEl.hidden = !html;
@@ -130,7 +126,7 @@
     reportEl.hidden = false;
     $("report-title").textContent = m.query ? `“${m.query}”` : "Ice cream industry pulse";
     const regionLabel = { all: "India + Global", india: "India", global: "Global" }[m.region];
-    const when = new Date(m.generatedAt).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+    const when = formatDateTime(m.generatedAt);
     $("report-sub").textContent =
       `${regionLabel} · last ${m.days} days · ${m.feedsOk}/${m.feedsTotal} sources answered · ${m.rawItems} results scanned` +
       `${m.deep ? ` · ${m.readInFull} articles read in full` : ""} · ${when}${m.cached ? " (cached)" : ""} · ${(m.tookMs / 1000).toFixed(1)}s`;

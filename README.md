@@ -136,6 +136,9 @@ Against Neon the first full Open Food Facts pass reads ~4 million export rows an
 about 3 products a second (each one is a few round trips to the database): run it in batches of
 `--limit=5000`, each carrying on from the last. Resuming re-reads the export up to the checkpoint (a few
 minutes); if the download drops, the run reconnects by itself (up to 3 times). Neon network blips are retried.
+On a slow or flaky line, download the 14 GB export first with `scripts/fetch-off-export.sh <size> <name>`
+(resumable; usage in the script): when `.data/off/` (or `OFF_DIR`) holds a complete copy matching the server's current
+export, full passes read it from disk instead of streaming it.
 
 | Source | What it adds | How it is read |
 | --- | --- | --- |
@@ -212,6 +215,31 @@ All `GET`, all JSON, served by one Vercel function (`api/db.js`, routed by `verc
 
 Without `DATABASE_URL` on Vercel these answer `503 {"enabled": false}` (`lookup`: `200 {"enabled": false}`).
 
+**Search by flavour** is its own function (`api/flavour.js`, `GET` only):
+
+| Endpoint | Returns |
+| --- | --- |
+| `/api/flavour?q=pistache` | stored products of that flavour, grouped country → brand → products, each with its newest price (and price per kg / L), ranked ingredients (declared or ≈estimated %) and a garbled-text flag |
+| `/api/flavour?q=fraise&country=France` | the same for one country |
+| `/api/flavour?q=kesar&online=1` | first asks Open Prices' product list (open data) for the flavour, saves what it finds with source and licence, then answers from the database; the query is cached for 7 days, so a repeat makes no outside call |
+| `/api/flavour?q=kesar&fresh=1` | forces that online search again |
+
+A query in any language that names one of about 90 flavour families (`fraise`, `Erdbeere`, `schoko`, `pista`) searches the whole
+family in all its languages; anything else is searched as a phrase. Rate limits: 60 requests a minute per visitor, 10 online
+searches per 10 minutes.
+
+## Open dataset
+
+`npm run export:open` writes every openly licensed record (Open Food Facts, Open Prices, USDA FoodData Central,
+Wikidata and the hand-made seed list) to `dist/open-dataset/`: companies, brands, flavours, products, ranked
+ingredients with declared or estimated percentages, nutrition per 100 g, shelf prices with price per kg / L, and the
+source of every record, each as CSV, Parquet and gzipped JSON (`.json.gz`), plus a `manifest.json`. Brand-site, Zomato and retailer data,
+Wikipedia text and images are never exported (product image URLs are). A GitHub Action
+(`.github/workflows/open-dataset.yml`) builds it on the 1st of each month and attaches it to a release tagged
+`data-YYYY-MM-DD`. [DATASHEET.md](DATASHEET.md) describes what is in it and its gaps; [ATTRIBUTION.md](ATTRIBUTION.md)
+says how to credit it. `npm run report:coverage` writes `review/COVERAGE.md`: how complete the data is, per source,
+country and brand.
+
 ## Setup
 
 ```bash
@@ -243,6 +271,19 @@ Without `APIFY_TOKEN` the app reads Zomato directly, which works locally but not
   get around that.
 - Free Gemini models hit daily limits; the app falls back through several models automatically.
 
+## Licences
+
+This repository holds two things under two licences:
+
+- **The code** (everything in this repository) is under the [MIT License](LICENSE), © 2026 Sai Bharath Chandra Nannur.
+- **The open dataset** (the files `npm run export:open` builds and the monthly releases attach) is under the
+  [Open Database License 1.0](DATA_LICENSE). It is built from Open Food Facts and Open Prices (ODbL), USDA FoodData
+  Central (public domain) and Wikidata (CC0); see [ATTRIBUTION.md](ATTRIBUTION.md). If you share the data or a
+  database made from it, keep it under ODbL and keep the attribution.
+
+Data the live site reads from brand websites, Zomato and other pages belongs to those sites. It is shown in the app
+with a link to its source and is not part of the open dataset.
+
 ## Layout
 
 ```
@@ -251,7 +292,8 @@ src/           the actual logic, shared by Vercel and the local Express server
 src/news/      News & Trends: sources, feed parsing, tagging, story grouping, report building
 src/db/        the database: schema, connection, normalization / dedup, queries, database-first live lookups
 src/crawler/   the crawler: polite HTTP, the runner, and one adapter per source in adapters/
-scripts/       crawl.js and db-report.js (CLI)
+scripts/       CLI: crawl, cleanup, db-report, export-open, coverage-report, check-endpoints
+src/export/    the open dataset export
 drizzle/       SQL migrations generated from src/db/schema.js
 test/          offline tests and captured feeds (not deployed)
 public/        the pages: index.html (brand scanner), news.html (News & Trends), database.html (Database)

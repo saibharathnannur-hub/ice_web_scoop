@@ -10,7 +10,20 @@
 // Only after all four miss is a new row inserted. Every record also gets a `sources` row (url + fetch time).
 import { sql } from "drizzle-orm";
 import { rowsOf } from "./client.js";
-import { normalizeEntityName, normalizeFlavourName, tidyName, fuzzyVerdict, MIN_FUZZY_KEY } from "./normalize.js";
+import {
+  normalizeEntityName, normalizeFlavourName, tidyName, fuzzyVerdict, MIN_FUZZY_KEY, parseQuantity, pricePerKgL, barcodeVariants,
+} from "./normalize.js";
+import { ingredientsQuality, INGREDIENT_SOURCE_PRIORITY } from "./ingredients.js";
+import { extractionFor, ingredientExtraction } from "./provenance.js";
+
+// The weaker / stronger of two extraction methods, in SQL (llm < regex < manual = structured < api; null loses).
+const RANK = (col) => sql`(CASE ${col} WHEN 'llm' THEN 0 WHEN 'regex' THEN 1 WHEN 'manual' THEN 2 WHEN 'structured' THEN 2 WHEN 'api' THEN 3 END)`;
+const weakerOf = (a, b) => sql`(CASE WHEN ${a} IS NULL THEN ${b} WHEN ${b} IS NULL THEN ${a} WHEN ${RANK(b)} < ${RANK(a)} THEN ${b} ELSE ${a} END)`;
+const strongerOf = (a, b) => sql`(CASE WHEN ${a} IS NULL THEN ${b} WHEN ${b} IS NULL THEN ${a} WHEN ${RANK(b)} > ${RANK(a)} THEN ${b} ELSE ${a} END)`;
+import { licenseFor } from "./licenses.js";
+
+/** Nutrition fields, per 100 g / ml, in the order of the nutrition table's columns. */
+export const NUTRIENTS = ["energyKcal", "fat", "saturatedFat", "carbohydrates", "sugars", "fiber", "proteins", "salt"];
 
 const TABLES = {
   company: { table: sql.raw("companies") },
@@ -179,6 +192,10 @@ export class Store {
     if (!key) return null;
     const found = await this.match("brand", { key, rawName: name, wikidataId: b.wikidataId, country: b.country });
     const companyId = b.companyId ?? null;
+    // Segment: the first source to classify the brand wins. Cities: every source's list, merged.
+    const segment = b.segment ?? null;
+    const cities = Array.isArray(b.cities) && b.cities.length ? b.cities.map((c) => String(c).trim()).filter(Boolean) : null;
+    const citiesArray = cities ? sql`ARRAY[${sql.join(cities.map((c) => sql`${c}::text`), sql`, `)}]` : sql`NULL::text[]`;
 
     if (found) {
       const id = found.row.id;
@@ -187,6 +204,9 @@ export class Store {
               website = COALESCE(website, ${b.website ?? null}),
               country = COALESCE(country, ${b.country ?? null}),
               wikidata_id = COALESCE(wikidata_id, ${b.wikidataId ?? null}),
+              segment = COALESCE(segment, ${segment}),
+              cities = CASE WHEN ${citiesArray} IS NULL THEN cities
+                            ELSE ARRAY(SELECT DISTINCT c FROM unnest(COALESCE(cities, '{}'::text[]) || ${citiesArray}) AS c ORDER BY c) END,
               company_id = CASE
                 WHEN ${companyId}::int IS NULL THEN company_id
                 WHEN company_id IS NULL THEN ${companyId}::int
@@ -204,8 +224,8 @@ export class Store {
 
     const row = first(
       await this.db.execute(
-        sql`INSERT INTO brands (company_id, name, normalized_name, website, country, wikidata_id)
-            VALUES (${companyId}, ${name}, ${key}, ${b.website ?? null}, ${b.country ?? null}, ${b.wikidataId ?? null})
+        sql`INSERT INTO brands (company_id, name, normalized_name, website, country, wikidata_id, segment, cities)
+            VALUES (${companyId}, ${name}, ${key}, ${b.website ?? null}, ${b.country ?? null}, ${b.wikidataId ?? null}, ${segment}, ${citiesArray})
             ON CONFLICT (normalized_name) DO UPDATE SET updated_at = now()
             RETURNING id, (xmax = 0) AS inserted`
       )
@@ -228,6 +248,7 @@ export class Store {
       const id = found.row.id;
       await this.db.execute(
         sql`UPDATE flavours SET family = COALESCE(family, ${f.family ?? null}), verified = verified OR ${Boolean(f.verified)},
+            extraction = ${strongerOf(sql`flavours.extraction`, sql`${f.extraction ?? null}::text`)},
             updated_at = now() WHERE id = ${id}`
       );
       if (found.how === "fuzzy") await this.addAlias("flavour", id, key, f.name);
@@ -235,9 +256,10 @@ export class Store {
     }
     const row = first(
       await this.db.execute(
-        sql`INSERT INTO flavours (name, normalized_name, base_type, family, verified)
-            VALUES (${f.name}, ${key}, ${baseType}, ${f.family ?? null}, ${Boolean(f.verified)})
-            ON CONFLICT (normalized_name, base_type) DO UPDATE SET updated_at = now()
+        sql`INSERT INTO flavours (name, normalized_name, base_type, family, verified, extraction)
+            VALUES (${f.name}, ${key}, ${baseType}, ${f.family ?? null}, ${Boolean(f.verified)}, ${f.extraction ?? null})
+            ON CONFLICT (normalized_name, base_type) DO UPDATE SET updated_at = now(),
+              extraction = ${strongerOf(sql`flavours.extraction`, sql`EXCLUDED.extraction`)}
             RETURNING id, (xmax = 0) AS inserted`
       )
     );
@@ -245,43 +267,185 @@ export class Store {
     return { id: row.id, created: Boolean(row.inserted) };
   }
 
-  /** Inserts or refreshes one product. Newer non-empty values win over stored ones. */
+  /**
+   * Inserts or refreshes one product. Newer non-empty values win over stored ones, except the ingredient text:
+   * that goes to whichever source scores higher on quality + trust (ingredients.js), so a clean USDA or brand
+   * label replaces garbled OCR, and garbled OCR never replaces a clean label.
+   * `matchBarcodeVariants`: also find a product stored under the same barcode with other leading zeros.
+   * `secondary`: when the product exists, keep its brand, name and flavour and only fill blank fields.
+   * Returns { id, created, ingredientsWon } (ingredientsWon: this record's ingredient text is now the stored one).
+   */
   async product(p) {
     const normalizedName = normalizeFlavourName(p.productName);
-    const dedupKey = p.barcode ? `b:${p.barcode}` : `n:${p.brandId}:${normalizedName}:${(p.size || "").toLowerCase().replace(/\s+/g, "")}`;
+    let dedupKey = p.barcode ? `b:${p.barcode}` : `n:${p.brandId}:${normalizedName}:${(p.size || "").toLowerCase().replace(/\s+/g, "")}`;
+    if (p.barcode && p.matchBarcodeVariants) {
+      const keys = barcodeVariants(p.barcode).map((v) => sql`${"b:" + v}`);
+      const existing = keys.length
+        ? first(await this.db.execute(sql`SELECT dedup_key FROM products WHERE dedup_key IN (${sql.join(keys, sql`, `)}) LIMIT 1`))
+        : null;
+      if (existing) dedupKey = existing.dedup_key;
+    }
     const countries = p.countries?.length ? p.countries : null;
+    const text = clip(p.ingredients, 4000);
+    const quality = text ? (p.ingredientsQuality ?? ingredientsQuality(text)) : null;
+    const source = text ? p.ingredientsSource ?? p.sourceName ?? null : null;
+    const qty = p.quantity ? { quantity: p.quantity, unit: p.quantityUnit } : parseQuantity(p.size);
+    // Effective score = quality + how much the source is trusted. Unknown stored quality counts as 0.8.
+    const trust = (col) =>
+      sql`(CASE ${col} ${sql.join(Object.entries(INGREDIENT_SOURCE_PRIORITY).map(([k, v]) => sql`WHEN ${k} THEN ${v}::real`), sql` `)} ELSE 0 END)`;
+    // A secondary source (USDA matched by barcode) only fills blanks: the primary source's brand, name and flavour stay.
+    const secondary = Boolean(p.secondary);
+    const fill = (col) => {
+      const c = sql.raw(col);
+      return secondary ? sql`COALESCE(products.${c}, EXCLUDED.${c})` : sql`COALESCE(EXCLUDED.${c}, products.${c})`;
+    };
+    const incomingWins = sql`(products.ingredients IS NULL OR (EXCLUDED.ingredients IS NOT NULL AND
+        COALESCE(EXCLUDED.ingredients_quality, 0.8) + ${trust(sql`EXCLUDED.ingredients_source`)}
+          >= COALESCE(products.ingredients_quality, 0.8) + ${trust(sql`products.ingredients_source`)}))`;
     const row = first(
       await this.db.execute(
         sql`INSERT INTO products (brand_id, flavour_id, product_name, dedup_key, format, size, size_ml, price, currency,
-                                  ingredients, image_url, barcode, countries)
+                                  ingredients, image_url, barcode, countries, ingredients_quality, ingredients_source, quantity, quantity_unit,
+                                  extraction, status, evidence)
             VALUES (${p.brandId}, ${p.flavourId ?? null}, ${clip(p.productName, 300)}, ${dedupKey}, ${p.format ?? null},
                     ${clip(p.size, 80)}, ${p.sizeMl ?? null}, ${p.price ?? null}, ${p.currency ?? null},
-                    ${clip(p.ingredients, 4000)}, ${p.imageUrl ?? null}, ${p.barcode ?? null},
-                    ${countries ? sql`ARRAY[${sql.join(countries.map((c) => sql`${c}`), sql`, `)}]::text[]` : sql`NULL`})
+                    ${text}, ${p.imageUrl ?? null}, ${p.barcode ?? null},
+                    ${countries ? sql`ARRAY[${sql.join(countries.map((c) => sql`${c}`), sql`, `)}]::text[]` : sql`NULL`},
+                    ${quality}::real, ${source}, ${qty?.quantity ?? null}::real, ${qty?.unit ?? null},
+                    ${p.extraction ?? extractionFor(p.sourceName)}, ${p.status ?? "ok"}, ${clip(p.evidence, 600)})
             ON CONFLICT (dedup_key) DO UPDATE SET
-              brand_id = EXCLUDED.brand_id,
-              flavour_id = COALESCE(EXCLUDED.flavour_id, products.flavour_id),
-              product_name = EXCLUDED.product_name,
-              format = COALESCE(EXCLUDED.format, products.format),
-              size = COALESCE(EXCLUDED.size, products.size),
-              size_ml = COALESCE(EXCLUDED.size_ml, products.size_ml),
+              brand_id = ${secondary ? sql`products.brand_id` : sql`EXCLUDED.brand_id`},
+              flavour_id = ${secondary ? sql`COALESCE(products.flavour_id, EXCLUDED.flavour_id)` : sql`COALESCE(EXCLUDED.flavour_id, products.flavour_id)`},
+              product_name = ${secondary ? sql`products.product_name` : sql`EXCLUDED.product_name`},
+              format = ${fill("format")},
+              size = ${fill("size")},
+              size_ml = ${fill("size_ml")},
               price = COALESCE(EXCLUDED.price, products.price),
               currency = COALESCE(EXCLUDED.currency, products.currency),
-              ingredients = COALESCE(EXCLUDED.ingredients, products.ingredients),
-              image_url = COALESCE(EXCLUDED.image_url, products.image_url),
-              countries = COALESCE(EXCLUDED.countries, products.countries),
+              ingredients = CASE WHEN ${incomingWins} THEN COALESCE(EXCLUDED.ingredients, products.ingredients) ELSE products.ingredients END,
+              ingredients_quality = CASE WHEN ${incomingWins} AND EXCLUDED.ingredients IS NOT NULL THEN EXCLUDED.ingredients_quality ELSE products.ingredients_quality END,
+              ingredients_source = CASE WHEN ${incomingWins} AND EXCLUDED.ingredients IS NOT NULL THEN EXCLUDED.ingredients_source ELSE products.ingredients_source END,
+              image_url = ${fill("image_url")},
+              countries = ${fill("countries")},
+              quantity = ${fill("quantity")},
+              extraction = ${weakerOf(sql`products.extraction`, sql`EXCLUDED.extraction`)},
+              status = EXCLUDED.status,
+              evidence = COALESCE(EXCLUDED.evidence, products.evidence),
+              quantity_unit = CASE WHEN ${secondary ? sql`products.quantity IS NULL AND ` : sql``}EXCLUDED.quantity IS NOT NULL THEN EXCLUDED.quantity_unit ELSE products.quantity_unit END,
               updated_at = now()
-            RETURNING id, (xmax = 0) AS inserted`
+            RETURNING id, (xmax = 0) AS inserted, (ingredients IS NOT NULL AND ingredients = ${text}) AS ingredients_won`
       )
     );
     if (row.inserted) this.stats.new++;
     else this.stats.updated++;
-    return { id: row.id, created: Boolean(row.inserted) };
+    return { id: row.id, created: Boolean(row.inserted), ingredientsWon: Boolean(row.ingredients_won) };
+  }
+
+  /**
+   * A product's ranked ingredient list. Replaces the stored list when there is none, when it came from the same
+   * source, or when this source's text just won (product() above) and it carries at least as many percentages.
+   * One statement: upsert the ingredient names, upsert the ranks, drop ranks past the new list's end.
+   */
+  async productIngredients(productId, list, { sourceName, ingredientsWon = true, extraction = null } = {}) {
+    if (!productId || !list?.length) return false;
+    const [current] = await this.exec(
+      sql`SELECT min(source_name) AS source_name, count(percent)::int AS with_percent FROM product_ingredients WHERE product_id = ${productId}`
+    );
+    const incomingPercents = list.filter((i) => i.percent != null).length;
+    const replace =
+      current.source_name == null ||
+      current.source_name === sourceName ||
+      (ingredientsWon && incomingPercents >= current.with_percent);
+    if (!replace) return false;
+
+    const unique = new Map();
+    for (const i of list) if (!unique.has(i.key)) unique.set(i.key, i);
+    const names = sql.join(
+      [...unique.values()].map((i) => sql`(${clip(i.name, 200)}, ${i.key}, ${i.taxonomyId ?? null})`),
+      sql`, `
+    );
+    const ranks = sql.join(
+      list.map(
+        (i) =>
+          sql`(${i.rank}::int, ${i.key}::text, ${i.percent ?? null}::real, ${i.percentMin ?? null}::real, ${i.percentMax ?? null}::real, ${i.percentKind ?? null}::text)`
+      ),
+      sql`, `
+    );
+    await this.db.execute(
+      sql`WITH ing AS (
+            INSERT INTO ingredients (name, normalized_name, taxonomy_id) VALUES ${names}
+            ON CONFLICT (normalized_name) DO UPDATE SET taxonomy_id = COALESCE(ingredients.taxonomy_id, EXCLUDED.taxonomy_id)
+            RETURNING id, normalized_name
+          ), up AS (
+            INSERT INTO product_ingredients (product_id, rank, ingredient_id, percent, percent_min, percent_max, percent_kind, source_name, extraction)
+            SELECT ${productId}::int, v.rank, ing.id, v.percent, v.pmin, v.pmax, v.kind, ${sourceName}, ${extraction ?? ingredientExtraction(sourceName)}::text
+            FROM (VALUES ${ranks}) AS v(rank, key, percent, pmin, pmax, kind) JOIN ing ON ing.normalized_name = v.key
+            ON CONFLICT (product_id, rank) DO UPDATE SET ingredient_id = EXCLUDED.ingredient_id, percent = EXCLUDED.percent,
+              percent_min = EXCLUDED.percent_min, percent_max = EXCLUDED.percent_max, percent_kind = EXCLUDED.percent_kind,
+              source_name = EXCLUDED.source_name, extraction = EXCLUDED.extraction
+            RETURNING 1
+          )
+          DELETE FROM product_ingredients WHERE product_id = ${productId} AND rank > ${list.length}`
+    );
+    return true;
+  }
+
+  /** Nutrition per 100 g / ml. A source never overwrites a more trusted one (USDA over Open Food Facts). */
+  async nutrition(productId, n, { sourceName }) {
+    if (!productId || !n) return;
+    const values = NUTRIENTS.map((k) => (Number.isFinite(Number(n[k])) && n[k] !== null && n[k] !== "" ? Number(n[k]) : null));
+    if (values.every((v) => v == null)) return;
+    const rank = (col) => sql`(CASE ${col} WHEN 'usda' THEN 2 WHEN 'brandsites' THEN 2 WHEN 'openfoodfacts' THEN 1 ELSE 0 END)`;
+    await this.db.execute(
+      sql`INSERT INTO nutrition (product_id, per, energy_kcal, fat, saturated_fat, carbohydrates, sugars, fiber, proteins, salt, source_name, extraction)
+          VALUES (${productId}, ${n.per === "100ml" ? "100ml" : "100g"}, ${sql.join(values.map((v) => sql`${v}::real`), sql`, `)}, ${sourceName}, ${extractionFor(sourceName)})
+          ON CONFLICT (product_id) DO UPDATE SET per = EXCLUDED.per, energy_kcal = EXCLUDED.energy_kcal, fat = EXCLUDED.fat,
+            saturated_fat = EXCLUDED.saturated_fat, carbohydrates = EXCLUDED.carbohydrates, sugars = EXCLUDED.sugars,
+            fiber = EXCLUDED.fiber, proteins = EXCLUDED.proteins, salt = EXCLUDED.salt, source_name = EXCLUDED.source_name,
+            extraction = EXCLUDED.extraction, quality_flags = NULL, updated_at = now()
+          WHERE ${rank(sql`EXCLUDED.source_name`)} >= ${rank(sql`nutrition.source_name`)}`
+    );
+  }
+
+  /** One observed price; the same (source, external id) updates instead of duplicating. */
+  async price(productId, pr) {
+    if (!productId || !(Number(pr.price) > 0) || !pr.currency) return null;
+    const perKgL = pr.pricePerKgL ?? pricePerKgL(pr.price, pr.quantity);
+    const row = first(
+      await this.db.execute(
+        // A price without its own pack size (common in Open Prices) takes the product's, so price per kg / L still works.
+        sql`INSERT INTO prices (product_id, price, currency, quantity, unit, price_per_kg_l, date, country, source_name, source_url, external_id, license, extraction)
+            SELECT ${productId}, ${pr.price}, ${String(pr.currency).toUpperCase()},
+                   coalesce(${pr.quantity ?? null}::real, p.quantity), coalesce(${pr.unit ?? null}, p.quantity_unit),
+                   coalesce(${perKgL}::numeric, round(${pr.price}::numeric * 1000 / nullif(p.quantity, 0)::numeric, 2)),
+                   ${pr.date ?? null}, ${pr.country ?? null}, ${pr.sourceName}, ${pr.sourceUrl ?? null},
+                   ${pr.externalId ?? null}, ${pr.license ?? licenseFor(pr.sourceName)}, ${extractionFor(pr.sourceName)}
+            FROM products p WHERE p.id = ${productId}
+            ON CONFLICT (source_name, external_id) DO UPDATE SET product_id = EXCLUDED.product_id, price = EXCLUDED.price,
+              currency = EXCLUDED.currency, quantity = EXCLUDED.quantity, unit = EXCLUDED.unit, price_per_kg_l = EXCLUDED.price_per_kg_l,
+              date = EXCLUDED.date, country = EXCLUDED.country, source_url = EXCLUDED.source_url
+            RETURNING id, (xmax = 0) AS inserted`
+      )
+    );
+    if (row?.inserted) this.stats.new++;
+    return row;
   }
 
   /** Records where an entity's data came from; a repeat fetch of the same URL just moves fetched_at forward. */
   async source(entityType, entityId, { url, sourceName, raw = null }) {
     await this.sources([[entityType, entityId, raw]], { url, sourceName });
+  }
+
+  /** Whether this source already cites this entity (under any URL). Remembered for the run once true. */
+  async alreadyCited(entityType, entityId, sourceName) {
+    this.cited ??= new Set();
+    const k = `${sourceName}:${entityType}:${entityId}`;
+    if (this.cited.has(k)) return true;
+    const found = (await this.exec(
+      sql`SELECT 1 FROM sources WHERE entity_type = ${entityType} AND entity_id = ${entityId} AND source_name = ${sourceName} LIMIT 1`
+    )).length > 0;
+    if (found) this.cited.add(k);
+    return found;
   }
 
   /** Several source rows for one fetched URL, in one statement. `rows` are [entityType, entityId, raw]. */
@@ -294,16 +458,17 @@ export class Store {
       if (!seen.has(k) || (raw != null && seen.get(k)[2] == null)) seen.set(k, [type, id, raw]);
     }
     if (!seen.size) return;
+    const license = licenseFor(sourceName);
     const values = sql.join(
       [...seen.values()].map(
-        ([type, id, raw]) => sql`(${type}, ${id}, ${url}, ${sourceName}, ${raw == null ? null : JSON.stringify(raw)}::jsonb)`
+        ([type, id, raw]) => sql`(${type}, ${id}, ${url}, ${sourceName}, ${raw == null ? null : JSON.stringify(raw)}::jsonb, ${license})`
       ),
       sql`, `
     );
     await this.db.execute(
-      sql`INSERT INTO sources (entity_type, entity_id, url, source_name, raw_json) VALUES ${values}
+      sql`INSERT INTO sources (entity_type, entity_id, url, source_name, raw_json, license) VALUES ${values}
           ON CONFLICT (entity_type, entity_id, source_name, url)
-          DO UPDATE SET fetched_at = now(), raw_json = COALESCE(EXCLUDED.raw_json, sources.raw_json)`
+          DO UPDATE SET fetched_at = now(), raw_json = COALESCE(EXCLUDED.raw_json, sources.raw_json), license = EXCLUDED.license`
     );
   }
 

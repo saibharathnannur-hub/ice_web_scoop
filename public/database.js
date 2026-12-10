@@ -20,6 +20,35 @@ function price(p) {
   return sym ? `${sym}${n}` : `${n}${p.currency ? ` ${esc(p.currency)}` : ""}`;
 }
 
+// The pack price a brand site lists, else the newest shelf price seen (Open Prices), with its price per kg / L.
+function productPrice(p) {
+  if (p.price != null) return price(p);
+  if (p.seen_price == null) return "";
+  const per = p.seen_per_kg_l != null ? `<div class="db-muted">${price({ price: p.seen_per_kg_l, currency: p.seen_currency })}/${p.quantity_unit === "g" ? "kg" : "L"}</div>` : "";
+  const when = [p.seen_date ? formatDate(p.seen_date) : "", p.seen_country || ""].filter(Boolean).join(" · ");
+  return `${price({ price: p.seen_price, currency: p.seen_currency })}${per}${when ? `<div class="db-muted">${esc(when)}</div>` : ""}`;
+}
+
+const NUTRIENTS = [["energyKcal", "Energy", "kcal"], ["fat", "Fat", "g"], ["saturatedFat", "of which saturates", "g"], ["carbohydrates", "Carbohydrate", "g"],
+  ["sugars", "of which sugars", "g"], ["fiber", "Fibre", "g"], ["proteins", "Protein", "g"], ["salt", "Salt", "g"]];
+
+function productDetails(p) {
+  const parts = [];
+  if (p.ingredient_list?.length) {
+    parts.push(`<div>${p.ingredients_flagged ? `<span class="garbled" title="Read from a photo of the label by OCR; check the pack.">⚠️ may be garbled</span> ` : ""}${p.ingredient_list
+      .map((i) => `<span class="ing-chip">${esc(i.name)}${i.percent == null ? "" : i.kind === "estimated"
+        ? ` <span class="pct est" title="Estimated by Open Food Facts">≈${esc(Math.round(i.percent * 10) / 10)}%</span>`
+        : ` <span class="pct" title="Printed on the pack">${esc(i.percent)}%</span>`}</span>`).join("")}</div>`);
+  } else if (p.ingredients) {
+    parts.push(`<div>${p.ingredients_flagged ? `<span class="garbled">⚠️ may be garbled</span> ` : ""}${esc(p.ingredients.slice(0, 500))}</div>`);
+  }
+  if (p.nutrition) {
+    const rows = NUTRIENTS.filter(([k]) => p.nutrition[k] != null).map(([k, label, unit]) => `<tr><td>${label}</td><td>${esc(p.nutrition[k])} ${unit}</td></tr>`).join("");
+    if (rows) parts.push(`<table class="nutrition"><caption>Per ${p.nutrition.per === "100ml" ? "100 ml" : "100 g"}</caption>${rows}</table>`);
+  }
+  return parts.length ? `<details class="row-details"><summary>Ingredients &amp; nutrition</summary><div class="details-grid">${parts.join("")}</div></details>` : "";
+}
+
 function showError(el, err) {
   el.innerHTML = `<p class="status error">${esc(err.message)}</p>`;
 }
@@ -39,8 +68,8 @@ async function loadStats() {
     ];
     $("stats").innerHTML = tiles.map(([n, label]) => `<div class="stat"><strong>${num(n)}</strong><span>${esc(label)}</span></div>`).join("");
     if (s.lastCrawl) {
-      const when = new Date(s.lastCrawl.finished_at).toLocaleString();
-      const per = s.sources.map((r) => `${r.source} ${new Date(r.finished_at).toLocaleDateString()}`).join(" · ");
+      const when = formatDateTime(s.lastCrawl.finished_at);
+      const per = s.sources.map((r) => `${r.source} ${formatDate(r.finished_at)}`).join(" · ");
       $("last-crawl").textContent = `Last crawl: ${s.lastCrawl.source}, ${when} (${num(s.lastCrawl.items_new)} new rows). By source: ${per}`;
     } else {
       $("last-crawl").textContent = "No crawl has run yet. Run `npm run crawl` to fill the database.";
@@ -162,15 +191,15 @@ async function showCompany(id) {
       ${d.products.length ? `<div class="table-wrap"><table class="db-table"><thead><tr><th></th><th>Product</th><th>Brand</th><th>Flavour</th><th>Size</th><th>Price</th><th>Source</th></tr></thead><tbody>
         ${d.products.map((p) => `<tr>
           <td>${p.image_url ? `<img src="${esc(p.image_url)}" alt="" loading="lazy" />` : ""}</td>
-          <td>${esc(p.product_name)}${p.barcode ? `<div class="db-muted">${esc(p.barcode)}</div>` : ""}</td>
+          <td>${esc(p.product_name)}${p.barcode ? `<div class="db-muted">${esc(p.barcode)}</div>` : ""}${productDetails(p)}</td>
           <td>${esc(p.brand)}</td>
           <td>${p.flavour ? `${esc(p.flavour)} <span class="badge">${esc(BASE_LABELS[p.base_type] || p.base_type)}</span>` : ""}</td>
-          <td>${esc(p.size || "")}</td>
-          <td>${price(p)}</td>
+          <td>${esc(p.size || (p.quantity ? `${p.quantity} ${p.quantity_unit || ""}` : ""))}</td>
+          <td>${productPrice(p)}</td>
           <td>${p.source_url ? `<a href="${esc(p.source_url)}" target="_blank" rel="noopener">↗</a>` : ""}</td>
         </tr>`).join("")}</tbody></table></div>` : `<p class="db-muted">No products stored yet.</p>`}
       <p class="found-label">Sources</p>
-      <ul class="db-list">${d.sources.map((s) => `<li><span class="badge">${esc(s.source_name)}</span> <a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.url)}</a> <span class="db-muted">· ${new Date(s.fetched_at).toLocaleDateString()}</span></li>`).join("") || `<li class="db-muted">From its brands' records</li>`}</ul>`;
+      <ul class="db-list">${d.sources.map((s) => `<li><span class="badge">${esc(s.source_name)}</span> <a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.url)}</a> <span class="db-muted">· ${formatDate(s.fetched_at)}</span></li>`).join("") || `<li class="db-muted">From its brands' records</li>`}</ul>`;
   } catch (err) {
     showError(el, err);
   }
@@ -222,4 +251,11 @@ loadStats().then((ok) => {
   loadFlavours(1);
   const m = /company=(\d+)/.exec(location.hash);
   if (m) showCompany(m[1]);
+  // Links from other pages (Competitors): database.html?q=Amul&type=brand runs that search.
+  const params = new URLSearchParams(location.search);
+  if (params.get("q")) {
+    $("db-q").value = params.get("q");
+    if ([...$("db-type").options].some((o) => o.value === params.get("type"))) $("db-type").value = params.get("type");
+    runSearch(1);
+  }
 });

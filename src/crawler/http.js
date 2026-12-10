@@ -13,7 +13,7 @@ const AGENT_TOKEN = "icecreamscoutbot";
 const settings = {
   defaultIntervalMs: 1500,
   // Per-host minimum spacing. Open Food Facts allows 10 searches a minute; Wikidata asks for no parallel bursts.
-  hostIntervalMs: { "world.openfoodfacts.org": 6500, "query.wikidata.org": 1000, "en.wikipedia.org": 500 },
+  hostIntervalMs: { "world.openfoodfacts.org": 6500, "prices.openfoodfacts.org": 1000, "query.wikidata.org": 1000, "en.wikipedia.org": 500 },
   retries: 4,
   retryBaseMs: 2000,
   timeoutMs: 30000,
@@ -268,7 +268,7 @@ export async function politeFetch(
  * Like politeFetch, but hands back the open Response so a large file (a data export) can be streamed.
  * Same robots / login / spacing rules; retries only while connecting. Pass `signal` to stop the download early.
  */
-export async function politeStream(url, { signal } = {}) {
+export async function politeStream(url, { signal, method = "GET", headers = {} } = {}) {
   const u = new URL(url);
   if (LOGIN_PATH.test(u.pathname)) throw new CrawlBlockedError(`Skipped login/account page ${url}`, "login");
   const robots = await robotsFor(u.origin);
@@ -279,7 +279,7 @@ export async function politeStream(url, { signal } = {}) {
     if (attempt) await sleep(lastError?.retryAfterMs ?? settings.retryBaseMs * 2 ** (attempt - 1));
     await waitForTurn(u.host, robots.crawlDelayMs);
     try {
-      const res = await fetch(url, { headers: { "User-Agent": USER_AGENT }, redirect: "follow", signal });
+      const res = await fetch(url, { method, headers: { ...headers, "User-Agent": USER_AGENT }, redirect: "follow", signal });
       // A redirect to another host (Open Food Facts exports live on S3) must be allowed there too.
       const landed = new URL(res.url || url);
       if (landed.origin !== u.origin && !robotsAllowsPath(await robotsFor(landed.origin), landed.pathname + landed.search)) {

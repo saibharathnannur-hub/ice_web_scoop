@@ -78,8 +78,9 @@ assert.equal(normalizeFlavourName("Choc Chip"), normalizeFlavourName("Chocolate 
 
 const f1 = extractFlavour("Amul Belgian Chocolate Ice Cream 500ml Tub", { brandNames: ["Amul"] });
 assert.deepEqual([f1.name, f1.family, f1.verified], ["Belgian Chocolate", "Chocolate", true]);
-const f2 = extractFlavour("Havmor Rajbhog Ice Cream 1L", { brandNames: ["Havmor"] });
-assert.deepEqual([f2.name, f2.verified], ["Rajbhog", false]); // not in the lexicon: kept, flagged unverified
+const f2 = extractFlavour("Havmor Kokum Cooler Ice Cream 1L", { brandNames: ["Havmor"] });
+assert.deepEqual([f2.name, f2.verified], ["Kokum Cooler", false]); // not in the lexicon: kept, flagged unverified
+assert.deepEqual(Object.values((({ name, family, verified }) => ({ name, family, verified }))(extractFlavour("Havmor Rajbhog Ice Cream 1L", { brandNames: ["Havmor"] }))), ["Rajbhog", "Rajbhog", true]);
 assert.equal(extractFlavour("Cookie Dough Vanilla Ice Cream with Chunks of Chocolate Chip Cookie Dough").name, "Cookie Dough Vanilla");
 assert.equal(extractFlavour("Kwality Walls Ice Cream 700 ml", { brandNames: ["Kwality Wall's"] }), null);
 // Neon fetch retries: network failures and 429/5xx gateway errors are retried, SQL errors (400) are not.
@@ -382,6 +383,14 @@ assert.equal(s.totals.products, 3);
   assert.deepEqual([b.website, b.company, b.ccountry, b.is_inferred], ["https://qulfi.test/", "Qulfi Foods", "India", false]);
   assert.equal((await q(sql`SELECT count(*)::int n FROM brands WHERE id = ${dupe.id}`))[0].n, 0);
   assert.equal((await q(sql`SELECT url FROM sources WHERE entity_type = 'brand' AND entity_id = ${b.id} AND source_name = 'seeds'`))[0].url, "https://qulfi.test/");
+  // A seed fills a missing country, and replaces a stored one only with fixCountry (same-named brands elsewhere stay).
+  await store.brand({ name: "Snow Peak Cones", country: "Canada" });
+  await store.brand({ name: "Bing Bong", country: "Canada" });
+  await runAdapter(db, makeSeedsAdapter([{ file: "asia.json", brands: [
+    { brand: "Snow Peak Cones", country: "Japan" }, { brand: "Bing Bong", country: "South Korea", fixCountry: true }, { brand: "Kem Test", country: "Vietnam" },
+  ] }]), { limit: 100, staleDays: 0, log: () => {} });
+  const countries = Object.fromEntries((await q(sql`SELECT name, country FROM brands WHERE name IN (${"Snow Peak Cones"}, ${"Bing Bong"}, ${"Kem Test"})`)).map((r) => [r.name, r.country]));
+  assert.deepEqual(countries, { "Snow Peak Cones": "Canada", "Bing Bong": "South Korea", "Kem Test": "Vietnam" });
 }
 
 // Review tiers and a reviewer's decisions: merge (choosing the survivor) or keep apart for good.
@@ -481,7 +490,7 @@ Manualo Dairy,Tender Coconut,,,,from the pack
     FROM products p JOIN brands b ON b.id = p.brand_id LEFT JOIN flavours f ON f.id = p.flavour_id WHERE b.name = 'Manualo Dairy'`));
   const [row] = await read();
   assert.deepEqual([row.product_name, row.format, row.size, row.size_ml, Number(row.price), row.currency, row.countries, row.flavour, row.family, row.url],
-    ["Kesar Pista Cone", "cone", "120 ml", 120, 30, "INR", ["India"], "Kesar Pista", "Kesar / Saffron", "https://manualo.test/kesar"]);
+    ["Kesar Pista Cone", "cone", "120 ml", 120, 30, "INR", ["India"], "Kesar Pista", "Kesar Pista", "https://manualo.test/kesar"]);
   for (const r of manualRecords(parseCsv(csv(35))).records) await ingest(new Store(db), r);
   const after = await read();
   assert.equal(after.length, 1); // the same product, updated
@@ -550,6 +559,76 @@ Manualo Dairy,Tender Coconut,,,,from the pack
   const labels = await fetchPackagedProducts("Blocky Creamery", { db });
   assert.deepEqual(labels, [{ name: "Blocky Kesar Pista", quantity: "500 ml", ingredients: "Milk, sugar, pistachio" }]);
   assert.deepEqual(await fetchPackagedProducts("Nobody Gelato", { db }), []);
+}
+
+// --- bulk-source citations: one per product, one per company --------------------------------------------------
+{
+  const { ingest } = await import("../src/crawler/run.js");
+  const m = await import("../src/db/maintenance.js");
+  const q = async (s) => rowsOf(await db.execute(s));
+  const rec = (n) => ({
+    sourceName: "usda", url: `https://fdc.test/food/${n}`, company: { name: "Citation Dairies Inc" }, brand: { name: "Citation Creamery" },
+    product: { productName: `Citation Creamery Flavour ${n}`, barcode: `99900000000${n}` },
+    flavour: { name: `Flavour ${n}`, normalizedName: `flavour ${n}`, verified: false, baseType: "dairy" },
+  });
+  const a = await ingest(new Store(db), rec(1));
+  await ingest(new Store(db), rec(2)); // a fresh store: "already cited" must come from the database
+  assert.deepEqual(await q(sql`SELECT entity_type, count(*)::int n FROM sources WHERE source_name = 'usda' AND url LIKE 'https://fdc.test/%' GROUP BY 1 ORDER BY 1`),
+    [{ entity_type: "company", n: 1 }, { entity_type: "product", n: 2 }], "no brand / flavour citations, one company citation");
+
+  const base = await m.pruneBulkCitations(db, { dryRun: true }); // rows earlier sections of this file wrote directly
+  const baseRaw = await m.clearBulkRawJson(db, { dryRun: true });
+  // Old-style rows, as written before the change: per-product brand, flavour and company citations, and raw payloads.
+  const old = (type, id, url, source = "usda", raw = null) =>
+    db.execute(sql`INSERT INTO sources (entity_type, entity_id, url, source_name, raw_json, license) VALUES (${type}, ${id}, ${url}, ${source}, ${raw}::jsonb, 'x')`);
+  const brandId = a.brandIds[0];
+  await old("brand", brandId, "https://fdc.test/old/1");
+  await old("flavour", a.flavourId, "https://fdc.test/old/1");
+  await old("company", a.companyId, "https://fdc.test/old/1");
+  await old("company", a.companyId, "https://fdc.test/old/2");
+  await old("brand", brandId, "https://wikidata.test/Q1", "wikidata");
+  await old("company", a.companyId, "https://seeds.test/", "seeds");
+  await old("product", a.productId, "https://off.test/raw", "openfoodfacts", JSON.stringify({ big: "payload" }));
+  const firstUsda = (await q(sql`SELECT min(id)::int id FROM sources WHERE entity_type = 'company' AND entity_id = ${a.companyId} AND source_name = 'usda'`))[0].id;
+  const seedsCite = (await q(sql`SELECT id FROM sources WHERE url = 'https://seeds.test/'`))[0].id;
+
+  const expected = { brandFlavour: base.brandFlavour + 2, company: base.company + 2 };
+  assert.deepEqual(await m.pruneBulkCitations(db, { dryRun: true }), expected);
+  assert.deepEqual(await m.pruneBulkCitations(db), expected);
+  assert.deepEqual(await q(sql`SELECT id, source_name FROM sources WHERE entity_type = 'company' AND entity_id = ${a.companyId} ORDER BY id`),
+    [{ id: firstUsda, source_name: "usda" }, { id: seedsCite, source_name: "seeds" }], "the earliest USDA company citation stays; other sources untouched");
+  assert.equal((await q(sql`SELECT count(*)::int n FROM sources WHERE entity_type = 'brand' AND entity_id = ${brandId}`))[0].n, 1, "the Wikidata brand citation stays");
+  assert.deepEqual(await m.pruneBulkCitations(db), { brandFlavour: 0, company: 0 });
+
+  assert.equal(await m.clearBulkRawJson(db, { dryRun: true }), baseRaw + 1);
+  assert.equal(await m.clearBulkRawJson(db), baseRaw + 1);
+  assert.equal(await m.clearBulkRawJson(db), 0);
+  assert.equal((await q(sql`SELECT count(*)::int n FROM sources WHERE url = 'https://off.test/raw' AND raw_json IS NULL`))[0].n, 1);
+}
+
+// Competitors: city ("All India" brands count everywhere), segment, flavours, price per 100 ml, Zomato rating.
+{
+  const { competitors } = await import("../src/db/competitors.js");
+  const store = new Store(db);
+  const local = await store.brand({ name: "Cmp Local Creamery", country: "Testland", segment: "artisanal", cities: ["Bengaluru"] });
+  await store.brand({ name: "Cmp National Dairy", country: "Testland", segment: "mass", cities: ["All India"] });
+  await store.brand({ name: "Cmp Far Away", country: "Testland", segment: "mass", cities: ["Kolkata"] });
+  await store.brand({ name: "Cmp Local Creamery", country: "Testland", cities: ["Mysuru"] }); // cities merge
+  const fl = await store.flavour({ name: "Sitaphal", baseType: "dairy", verified: true });
+  await store.product({ brandId: local.id, flavourId: fl.id, productName: "Cmp Sitaphal 500 ml", size: "500 ml", sizeMl: 500, price: 250, currency: "INR" });
+  await db.execute(sql`INSERT INTO fetch_cache (source, key, payload) VALUES ('zomato', 'cmp-test', ${JSON.stringify({ outlets: [
+    { url: "https://z/1", name: "Cmp Local Creamery", city: "Bangalore", ratings: [{ type: "Overall", rating: 4.5, reviewCount: 30 }] },
+    { url: "https://z/2", name: "Cmp Local Creamery Koramangala", city: "Bangalore", ratings: [{ type: "Overall", rating: 3.5, reviewCount: 10 }] },
+  ] })}::jsonb)`);
+  let r = await competitors(db, { country: "Testland", city: "Bangalore" });
+  assert.deepEqual(r.brands.map((b) => b.name), ["Cmp Local Creamery", "Cmp National Dairy"]);
+  const lc = r.brands[0];
+  assert.deepEqual([lc.flavours, lc.price100.min, lc.price100.currency, lc.zomato.rating, lc.zomato.outlets], [1, 50, "INR", 4.3, 2]);
+  assert.deepEqual(lc.cities, ["Bengaluru", "Mysuru"]);
+  assert.equal(r.brands[1].national, true);
+  r = await competitors(db, { country: "Testland", segment: "mass" });
+  assert.deepEqual(r.brands.map((b) => b.name).sort(), ["Cmp Far Away", "Cmp National Dairy"]);
+  await assert.rejects(competitors(db, { segment: "luxury" }));
 }
 
 await handle.close();

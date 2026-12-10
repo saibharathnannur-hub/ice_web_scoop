@@ -2,7 +2,9 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "outputDirectory": "public",
-  "regions": ["sin1"],
+  "regions": [
+    "sin1"
+  ],
   "functions": {
     "api/scan.js": {
       "maxDuration": 300
@@ -24,6 +26,9 @@
     },
     "api/db.js": {
       "maxDuration": 30
+    },
+    "api/flavour.js": {
+      "maxDuration": 120
     }
   },
   "rewrites": [

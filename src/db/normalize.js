@@ -1,6 +1,7 @@
 // Name normalization: the deduplicator's first line of defence. Everything here is pure (no I/O), so it is
 // unit-tested directly. The fuzzy second line (trigram similarity) lives in store.js, in the database.
 import { findFlavours } from "../news/analyze.js";
+import { FLAVOURS } from "../news/lexicon.js";
 
 export function stripAccents(text) {
   return String(text ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -138,6 +139,68 @@ const PRODUCT_FLAVOURS = [
 ].map(([family, pats]) => [family, new RegExp(`\\b(?:${pats.join("|")})\\b`, "u")]);
 const COMPOUND_FLAVOURS = 3; // the first entries name two things ("caramel beurre salé"): checked before any single word
 
+/** Splits a regex alternation on its top-level "|" only ("erdbeer(?:e|en)?|aardbei" -> 2 parts). */
+function topLevelAlternatives(source) {
+  const parts = [];
+  let depth = 0;
+  let cur = "";
+  for (let i = 0; i < source.length; i++) {
+    const ch = source[i];
+    if (ch === "\\") {
+      cur += ch + (source[++i] ?? "");
+      continue;
+    }
+    if (ch === "(" || ch === "[") depth++;
+    else if (ch === ")" || ch === "]") depth--;
+    if (ch === "|" && depth === 0) {
+      parts.push(cur);
+      cur = "";
+    } else cur += ch;
+  }
+  parts.push(cur);
+  return parts;
+}
+
+const FAMILY_PATTERNS = new Map(
+  PRODUCT_FLAVOURS.map(([family, re]) => [family, topLevelAlternatives(re.source.replace(/^\\b\(\?:|\)\\b$/g, ""))])
+);
+// The English lexicon's own patterns (news/lexicon.js) count too: "strawberr(?:y|ies)", "choco", "cocoa" ...
+for (const [family, pats] of Object.entries(FLAVOURS)) {
+  FAMILY_PATTERNS.set(family, [...(FAMILY_PATTERNS.get(family) || []), ...pats.flatMap((p) => topLevelAlternatives(p.replace(/\(\?<[!=][^)]*\)/g, "")))]);
+}
+/** Every flavour family name the lexicons know. */
+export const FLAVOUR_FAMILIES = [...FAMILY_PATTERNS.keys()];
+
+/**
+ * Plain search words for a flavour family in every language the lexicon knows, for substring search
+ * ("Strawberry" -> strawberry, fraise, fragol, fresa, erdbeer, aardbei, morango). Regex syntax is dropped
+ * down to the stem ("erdbeer(?:e|en)?" -> "erdbeer", "schoko\w*" -> "schoko").
+ */
+export function flavourTerms(family) {
+  if (!family) return [];
+  const terms = new Set(
+    String(family)
+      .split(/\s*\/\s*|\s*\(.*?\)\s*/)
+      .map((s) => stripAccents(s).toLowerCase().trim())
+      .filter((s) => s.length >= 3)
+  );
+  for (const p of FAMILY_PATTERNS.get(family) || []) {
+    const stem = p
+      .replace(/\(\?:[^)]*\)[?*]/g, "") // optional groups ("(?:e|en)?", "(?: glaces?)?")
+      .replace(/\(\?:([^|)]*)[^)]*\)/g, "$1") // a required group: its first choice ("waldfr(?:u|ue)chte?" -> "waldfrucht")
+      .replace(/\[[^\]]*\]\?/g, "") // optional character classes ("fragol[ae]?")
+      .replace(/\[([^\]]*)\]/g, (m, cls) => (/[- ]/.test(cls) ? " " : cls[0])) // required: a separator, or its first letter
+      .replace(/\\w\*|\\w\+/g, "")
+      .replace(/.\?/g, "") // an optional letter ("fraises?" -> "fraise")
+      .replace(/[*+]|\\[sb]/g, "")
+      .replace(/[\\()]/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (stem.length >= 3) terms.add(stem);
+  }
+  return [...terms];
+}
+
 /** The flavour family a product's flavour name belongs to: compound translations, the English lexicon, then the rest. */
 export function flavourFamily(name) {
   const text = stripAccents(name).toLowerCase();
@@ -242,6 +305,53 @@ export function parseSizeMl(quantity) {
   const ml = unit === "ml" ? n : unit === "cl" ? n * 10 : unit.startsWith("fl") ? n * 29.5735 : n * 1000;
   const total = Math.round(count * ml);
   return total > 0 && total < 100000 ? total : null;
+}
+
+/**
+ * A pack's net quantity as { quantity, unit } in g or ml ("4 x 100 ml" -> 400 ml, "1.5 L" -> 1500 ml,
+ * "16 fl oz" -> 473 ml, "1 pint" -> 473 ml, "500 g" -> 500 g, "14 oz" -> 397 g), or null.
+ * Volume wins when a label gives both ("500 ml / 300 g"): ice cream is sold by volume and priced per litre.
+ */
+export function parseQuantity(text) {
+  const s = String(text ?? "").toLowerCase().replace(/(\d),(\d)/g, "$1.$2");
+  const ml = parseSizeMl(s);
+  if (ml) return { quantity: ml, unit: "ml" };
+  const pint = /(?:(\d+(?:\.\d+)?)\s*x\s*)?(\d+(?:\.\d+)?|half|one)?\s*(pints?|quarts?|qt|gallons?|gal)\b/.exec(s);
+  if (pint) {
+    const count = pint[1] ? Number(pint[1]) : 1;
+    const n = pint[2] === "half" ? 0.5 : pint[2] && pint[2] !== "one" ? Number(pint[2]) : 1;
+    const per = /^p/.test(pint[3]) ? 473.176 : /^q/.test(pint[3]) ? 946.353 : 3785.41;
+    const total = Math.round(count * n * per);
+    if (total > 0 && total < 100000) return { quantity: total, unit: "ml" };
+  }
+  const m = /(?:(\d+(?:\.\d+)?)\s*x\s*)?(\d+(?:\.\d+)?)\s*(kg|g|gr|grams?|gm|oz|lbs?)\b/.exec(s);
+  if (!m) return null;
+  const count = m[1] ? Number(m[1]) : 1;
+  const n = Number(m[2]);
+  const g = m[3] === "kg" ? n * 1000 : m[3] === "oz" ? n * 28.3495 : m[3].startsWith("lb") ? n * 453.592 : n;
+  const total = Math.round(count * g);
+  return total > 0 && total < 100000 ? { quantity: total, unit: "g" } : null;
+}
+
+/** Price per kg (for g) or per litre (for ml), rounded to cents; null when either side is missing. */
+export function pricePerKgL(price, quantity) {
+  const p = Number(price);
+  const q = Number(quantity);
+  if (!(p > 0) || !(q > 0)) return null;
+  return Math.round((p / q) * 1000 * 100) / 100;
+}
+
+/**
+ * The spellings one barcode may be stored under: GTIN-14 / EAN-13 / UPC-A differ only by leading zeros
+ * (USDA "070640012345" is Open Food Facts "0070640012345").
+ */
+export function barcodeVariants(code) {
+  const digits = String(code ?? "").replace(/\D/g, "");
+  if (digits.length < 8) return digits ? [digits] : [];
+  const core = digits.replace(/^0+/, "");
+  const out = new Set([digits]);
+  for (const len of [8, 12, 13, 14]) if (core.length <= len) out.add(core.padStart(len, "0"));
+  return [...out];
 }
 
 // ---------------------------------------------------------------------------------------------------------

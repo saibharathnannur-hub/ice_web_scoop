@@ -36,6 +36,7 @@
       <a href="index.html" aria-current="page">🍦 Brand scanner</a>
       <a href="news.html">📰 News &amp; Trends</a>
       <a href="database.html">🗄️ Database</a>
+      <a href="competitors.html">🏁 Competitors</a>
     </nav>
 
     <header>
@@ -43,6 +44,32 @@
       <p class="subtitle">Type an ice cream brand's name (or paste its website) to get its flavors, ingredients, pack sizes and prices, plus Zomato ratings for its outlets.</p>
     </header>
 
+    <div class="tabs" role="tablist" aria-label="Search by">
+      <button type="button" class="tab active" id="tab-brand" role="tab" aria-selected="true" aria-controls="brand-panel">🏷️ Search by brand</button>
+      <button type="button" class="tab" id="tab-flavour" role="tab" aria-selected="false" aria-controls="flavour-panel">🍓 Search by flavour</button>
+    </div>
+
+    <div id="flavour-panel" role="tabpanel" aria-labelledby="tab-flavour" hidden>
+      <form id="flavour-form">
+        <input type="text" id="flavour-input" placeholder="A flavour in any language (pistachio, fraise, schoko, kesar…)" autocomplete="off" required />
+        <input type="text" id="flavour-country" placeholder="Country (optional)" autocomplete="off" />
+        <button type="submit" id="flavour-btn">Search</button>
+      </form>
+      <p id="flavour-status" class="status" hidden></p>
+      <section id="flavour-results" hidden>
+        <div class="results-header">
+          <h2 id="flavour-title"></h2>
+          <span id="flavour-sub"></span>
+        </div>
+        <p class="stored-bar" id="flavour-bar">
+          <span id="flavour-bar-text"></span>
+          <button type="button" id="flavour-online">🔎 Search online</button>
+        </p>
+        <div id="flavour-countries"></div>
+      </section>
+    </div>
+
+    <div id="brand-panel" role="tabpanel" aria-labelledby="tab-brand">
     <form id="search-form">
       <input
         type="text"
@@ -114,6 +141,7 @@
       <ul id="sales-list" class="compare-list"></ul>
       <p id="sales-note" class="compare-note"></p>
     </section>
+    </div>
 
     <div class="cone-strip" aria-hidden="true">
       <svg class="strip-cone"><use href="#cone" /></svg>
@@ -126,6 +154,8 @@
     </section>
   </main>
 
+  <script src="format.js"></script>
   <script src="app.js"></script>
+  <script src="flavour.js"></script>
 </body>
 </html>

@@ -226,6 +226,9 @@ function extractTextAndLinks(html, baseUrl) {
   const embeddedLines = extractEmbeddedData($);
   $("script, style, noscript, svg, header nav, footer, [aria-hidden='true']").remove();
 
+  // Block elements end with a space, or "<h1>Brand</h1><p>Mango</p>" reads "BrandMango" (and no name matches).
+  $("br").replaceWith(" ");
+  $("p, div, li, h1, h2, h3, h4, h5, h6, td, th, tr, dt, dd, section, article, span, a, button, label, option").append(" ");
   const visibleText = $("body").text().replace(/\s+/g, " ").trim().slice(0, MAX_CHARS_PER_PAGE);
 
   const base = new URL(baseUrl);
@@ -292,6 +295,7 @@ async function fetchShopCatalog(siteUrl) {
 
   return {
     url: feedUrl,
+    shop: data, // the raw feed, for src/menuExtract.js
     text: `SHOP CATALOG (the store's own product feed; prices are in the store's currency):\n${lines
       .join("\n")
       .slice(0, MAX_CATALOG_CHARS)}`,
@@ -321,7 +325,8 @@ export async function crawlSiteForFlavors(startUrl, { maxLinkedPages = MAX_LINKE
 
   const startHtml = await fetchHtml(startUrl);
   const start = extractTextAndLinks(startHtml, startUrl);
-  pages.push({ url: startUrl, text: toPageText(start) });
+  // html is kept for the non-LLM menu reader (src/menuExtract.js); the model only gets url + text.
+  pages.push({ url: startUrl, text: toPageText(start), html: startHtml });
 
   const toFetch = start.links.slice(0, maxLinkedPages);
   const [catalog, ...results] = await Promise.allSettled([
@@ -335,7 +340,7 @@ export async function crawlSiteForFlavors(startUrl, { maxLinkedPages = MAX_LINKE
     const u = toFetch[i];
     if (r.status === "fulfilled") {
       const text = toPageText(extractTextAndLinks(r.value, u));
-      if (text.length > 50) pages.push({ url: u, text });
+      if (text.length > 50) pages.push({ url: u, text, html: r.value });
     } else {
       errors.push({ url: u, error: String(r.reason?.message || r.reason) });
     }

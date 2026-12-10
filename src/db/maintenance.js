@@ -4,6 +4,7 @@ import { sql } from "drizzle-orm";
 import { rowsOf } from "./client.js";
 import { flavourFamily, stripAccents, extractFlavour, detectBaseType } from "./normalize.js";
 import { Store } from "./store.js";
+import { buildVocabulary, ingredientsQuality, QUALITY_FLAG } from "./ingredients.js";
 
 /**
  * Re-checks every stored flavour name against the flavour lexicon and its translations, so flavours saved
@@ -28,6 +29,31 @@ export async function reverifyFlavours(db, { batchSize = 500 } = {}) {
     );
   }
   return changes.length;
+}
+
+/** Families added for Indian flavours (2026-12-09) that are more specific than one a flavour may already carry. */
+export const INDIAN_COMPOUND_FAMILIES = ["Rajbhog", "Kesar Pista", "Kesar Badam", "Kaju Draksh / Cashew Raisin"];
+
+/**
+ * Moves flavours into a newly added, more specific family ("Kesar Pista Kulfi": "Kesar / Saffron" -> "Kesar Pista").
+ * reverifyFlavours never changes a family it finds, so this is the one place that does, and only into `families`.
+ * Returns { changed, examples: [{ id, name, from, to }] }.
+ */
+export async function refileFamilies(db, { families = INDIAN_COMPOUND_FAMILIES, dryRun = false } = {}) {
+  const rows = rowsOf(await db.execute(sql`SELECT id, name, family FROM flavours ORDER BY id`));
+  const changes = [];
+  for (const row of rows) {
+    const family = flavourFamily(row.name);
+    if (family && families.includes(family) && row.family !== family) changes.push({ id: row.id, name: row.name, from: row.family, to: family });
+  }
+  if (!dryRun) {
+    for (let i = 0; i < changes.length; i += 500) {
+      const values = sql.join(changes.slice(i, i + 500).map((c) => sql`(${c.id}::int, ${c.to}::text)`), sql`, `);
+      await db.execute(sql`UPDATE flavours f SET family = v.family, verified = true, updated_at = now()
+                           FROM (VALUES ${values}) AS v(id, family) WHERE f.id = v.id`);
+    }
+  }
+  return { changed: changes.length, examples: changes.slice(0, 15) };
 }
 
 // --- near-duplicates -------------------------------------------------------------------------------------
@@ -75,6 +101,20 @@ export async function mergeEntities(db, type, loserId, keeperId, { similarity = 
   const keeper = await one(db, sql`SELECT * FROM ${TABLE[type]} WHERE id = ${keeperId}`);
   if (!loser || !keeper) return false;
 
+  // What moves, so scripts/undo-merge.js can put it back exactly: the loser row itself and the ids that point at it.
+  const ids = async (query) => rowsOf(await db.execute(query)).map((r) => r.id);
+  const moved = {
+    loser,
+    aliases: await ids(sql`SELECT id FROM aliases WHERE entity_type = ${type} AND entity_id = ${loserId}`),
+    sources: await ids(sql`SELECT id FROM sources WHERE entity_type = ${type} AND entity_id = ${loserId}`),
+    products: type === "company" ? [] : await ids(type === "brand"
+      ? sql`SELECT id FROM products WHERE brand_id = ${loserId}`
+      : sql`SELECT id FROM products WHERE flavour_id = ${loserId}`),
+    brands: type === "company" ? await ids(sql`SELECT id FROM brands WHERE company_id = ${loserId}`) : [],
+    childCompanies: type === "company" ? await ids(sql`SELECT id FROM companies WHERE parent_company_id = ${loserId}`) : [],
+    keeperBefore: keeper,
+  };
+
   await db.execute(sql`UPDATE aliases SET entity_id = ${keeperId} WHERE entity_type = ${type} AND entity_id = ${loserId}`);
   await db.execute(sql`INSERT INTO aliases (entity_type, entity_id, alias, name) VALUES (${type}, ${keeperId}, ${loser.normalized_name}, ${loser.name})
     ON CONFLICT (entity_type, alias) DO NOTHING`);
@@ -108,6 +148,8 @@ export async function mergeEntities(db, type, loserId, keeperId, { similarity = 
       JOIN products k ON k.dedup_key = ${`n:${keeperId}:`} || substr(l.dedup_key, ${prefix.length + 1})
       WHERE l.brand_id = ${loserId} AND l.dedup_key LIKE ${prefix + "%"}`));
     for (const p of products) {
+      // Folded into the keeper's copy: the undo can't split these back, it reports them.
+      (moved.foldedProducts ??= []).push({ from: p.loser_id, into: p.keeper_id });
       await moveSources(db, "product", p.loser_id, p.keeper_id);
       await db.execute(sql`DELETE FROM products WHERE id = ${p.loser_id}`);
     }
@@ -132,8 +174,8 @@ export async function mergeEntities(db, type, loserId, keeperId, { similarity = 
         updated_at = now() WHERE id = ${keeperId}`);
   }
 
-  await db.execute(sql`INSERT INTO merge_log (entity_type, kept_id, kept_name, incoming_name, similarity, action)
-    VALUES (${type}, ${keeperId}, ${keeper.name}, ${loser.name}, ${similarity}, 'merged')`);
+  await db.execute(sql`INSERT INTO merge_log (entity_type, kept_id, kept_name, incoming_name, similarity, action, moved)
+    VALUES (${type}, ${keeperId}, ${keeper.name}, ${loser.name}, ${similarity}, 'merged', ${JSON.stringify(moved)}::jsonb)`);
   await db.execute(sql`DELETE FROM ${TABLE[type]} WHERE id = ${loserId}`);
 
   // The loser brand's stand-in company has nothing left to stand in for: fold it into the brand's owner.
@@ -501,4 +543,117 @@ export async function rederiveFlavours(db, { dryRun = false, examples = 20, batc
   }
   result.updated = updates.length;
   return result;
+}
+
+/**
+ * Scores every stored ingredient text for OCR garbling (0..1, see ingredientsQuality) against a vocabulary built
+ * from the whole corpus, and writes products.ingredients_quality where it changed. Returns
+ * { scored, changed, flagged, buckets, examples } - with dryRun nothing is written.
+ */
+export async function scoreIngredientsQuality(db, { dryRun = false, batchSize = 500, examples = 15 } = {}) {
+  const rows = rowsOf(await db.execute(sql`SELECT id, ingredients, ingredients_quality AS q FROM products WHERE ingredients IS NOT NULL AND ingredients <> ''`));
+  const vocab = buildVocabulary(rows.map((r) => r.ingredients));
+  const buckets = {};
+  const changes = [];
+  const low = [];
+  for (const r of rows) {
+    const score = ingredientsQuality(r.ingredients, { vocab });
+    if (score == null) continue;
+    const q = Math.round(score * 1000) / 1000;
+    const b = (Math.floor(q * 10) / 10).toFixed(1);
+    buckets[b] = (buckets[b] || 0) + 1;
+    if (q < QUALITY_FLAG) low.push({ id: r.id, q, text: r.ingredients.slice(0, 140) });
+    if (r.q == null || Math.abs(Number(r.q) - q) > 0.0005) changes.push([r.id, q]);
+  }
+  if (!dryRun) {
+    for (let i = 0; i < changes.length; i += batchSize) {
+      const values = sql.join(changes.slice(i, i + batchSize).map(([id, q]) => sql`(${id}::int, ${q}::real)`), sql`, `);
+      await db.execute(sql`UPDATE products p SET ingredients_quality = v.q FROM (VALUES ${values}) AS v(id, q) WHERE p.id = v.id`);
+    }
+  }
+  low.sort(() => Math.random() - 0.5);
+  return { scored: rows.length, changed: changes.length, flagged: low.length, buckets, examples: low.slice(0, examples) };
+}
+
+/**
+ * USDA's category "Ice Cream & Frozen Yogurt" made every product in it a frozen yogurt (fixed in the adapter on
+ * 2026-12-08). Re-derives the base type of each such product from its name alone and moves it to the flavour of
+ * that base type. Products whose name says yogurt keep theirs. Returns { products, moves: [{ from, to, base, n }] }.
+ */
+export async function repairUsdaBaseTypes(db, { dryRun = false, batchSize = 500 } = {}) {
+  const rows = rowsOf(await db.execute(sql`
+    SELECT p.id, p.product_name, f.id AS flavour_id, f.name, f.normalized_name, f.family, f.verified
+    FROM products p JOIN flavours f ON f.id = p.flavour_id
+    WHERE f.base_type = 'frozen_yogurt'
+      AND EXISTS (SELECT 1 FROM sources s WHERE s.entity_type = 'product' AND s.entity_id = p.id AND s.source_name = 'usda')`));
+  const groups = new Map(); // "<flavour id>|<base>" -> { flavour, base, ids }
+  for (const r of rows) {
+    const base = detectBaseType(r.product_name, ["ice cream"]);
+    if (base === "frozen_yogurt") continue;
+    const k = `${r.flavour_id}|${base}`;
+    const g = groups.get(k) || { flavour: r, base, ids: [] };
+    g.ids.push(r.id);
+    groups.set(k, g);
+  }
+  const moves = [];
+  const store = new Store(db);
+  for (const { flavour, base, ids } of groups.values()) {
+    let to = null;
+    if (!dryRun) {
+      to = (await store.flavour({ name: flavour.name, normalizedName: flavour.normalized_name, family: flavour.family, verified: flavour.verified, baseType: base }))?.id;
+      if (!to) continue;
+      for (let i = 0; i < ids.length; i += batchSize) {
+        const list = sql.join(ids.slice(i, i + batchSize).map((id) => sql`${id}`), sql`, `);
+        await db.execute(sql`UPDATE products SET flavour_id = ${to}, updated_at = now() WHERE id IN (${list})`);
+      }
+    }
+    moves.push({ from: flavour.flavour_id, name: flavour.name, to, base, n: ids.length });
+  }
+  return { products: moves.reduce((s, m) => s + m.n, 0), moves };
+}
+
+/** Prices stored without a pack size get the product's, and with it a price per kg / L. Returns how many. */
+export async function fillPricePerUnit(db, { dryRun = false } = {}) {
+  const where = sql`x.product_id = p.id AND x.price_per_kg_l IS NULL AND x.quantity IS NULL AND p.quantity > 0 AND p.quantity_unit IS NOT NULL`;
+  if (dryRun) return rowsOf(await db.execute(sql`SELECT count(*)::int AS n FROM prices x, products p WHERE ${where}`))[0].n;
+  const rows = rowsOf(await db.execute(sql`
+    UPDATE prices x SET quantity = p.quantity, unit = p.quantity_unit, price_per_kg_l = round(x.price * 1000 / p.quantity::numeric, 2)
+    FROM products p WHERE ${where} RETURNING x.id`));
+  return rows.length;
+}
+
+const BULK_SOURCES = ["openfoodfacts", "openfoodfacts-india", "usda"];
+
+/**
+ * Storage plan step 2: the per-product citations bulk sources wrote before 2026-12-08. Deletes their brand and flavour
+ * citations (a brand and a flavour stay traceable through their products' citations) and every company citation but
+ * the earliest per company and source. Returns { brandFlavour, company } counts; with dryRun nothing is deleted.
+ */
+export async function pruneBulkCitations(db, { dryRun = false, vacuum = false } = {}) {
+  const list = sql.join(BULK_SOURCES.map((s) => sql`${s}`), sql`, `);
+  const brandFlavour = sql`entity_type IN ('brand', 'flavour') AND source_name IN (${list})`;
+  const extraCompany = sql`id IN (SELECT id FROM (
+      SELECT id, row_number() OVER (PARTITION BY entity_id, source_name ORDER BY id) AS nth
+      FROM sources WHERE entity_type = 'company' AND source_name IN (${list})) x WHERE nth > 1)`;
+  const [counts] = rowsOf(await db.execute(sql`SELECT
+      (SELECT count(*) FROM sources WHERE ${brandFlavour})::int AS brand_flavour,
+      (SELECT count(*) FROM sources WHERE ${extraCompany})::int AS company`));
+  if (!dryRun) {
+    await db.execute(sql`DELETE FROM sources WHERE ${brandFlavour}`);
+    await db.execute(sql`DELETE FROM sources WHERE ${extraCompany}`);
+    if (vacuum) await db.execute(sql`VACUUM FULL sources`);
+  }
+  return { brandFlavour: counts.brand_flavour, company: counts.company };
+}
+
+/** Storage plan step 3: raw Open Food Facts payloads stored before bulk sources stopped keeping them. */
+export async function clearBulkRawJson(db, { dryRun = false, vacuum = false } = {}) {
+  const list = sql.join(BULK_SOURCES.map((s) => sql`${s}`), sql`, `);
+  const where = sql`raw_json IS NOT NULL AND source_name IN (${list})`;
+  const [{ n }] = rowsOf(await db.execute(sql`SELECT count(*)::int AS n FROM sources WHERE ${where}`));
+  if (!dryRun) {
+    await db.execute(sql`UPDATE sources SET raw_json = NULL WHERE ${where}`);
+    if (vacuum) await db.execute(sql`VACUUM FULL sources`);
+  }
+  return n;
 }

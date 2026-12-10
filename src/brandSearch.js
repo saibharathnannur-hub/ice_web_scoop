@@ -2,6 +2,7 @@
 // Tavily (free tier, no card) finds candidate pages; Gemini only picks from those results by number,
 // so the app can never show a link that didn't come from a real search result.
 import { generateWithFallback } from "./gemini.js";
+import { spend, QuotaError } from "./quota.js";
 import { normalizeZomatoOutletUrl } from "./zomato.js";
 import { fetchHtml } from "./fetchSite.js";
 import { distinctiveWords, mentionsBrand, squash, domainStems } from "./textMatch.js";
@@ -73,6 +74,12 @@ function parseOutletTitle(title) {
 }
 
 async function tavilySearch(body) {
+  try {
+    await spend("tavily"); // daily / monthly cap (src/quota.js)
+  } catch (err) {
+    if (err instanceof QuotaError) throw new BrandSearchError("Brand search has used today's search budget. You can still paste the brand's website link.", 429);
+    throw err;
+  }
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TAVILY_TIMEOUT_MS);
   let res;

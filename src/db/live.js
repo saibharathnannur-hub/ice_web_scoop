@@ -2,7 +2,9 @@
 // goes to the network (Tavily, Apify, Gemini, news feeds) when it is missing or stale; a fresh result is then
 // stored. With no database (no DATABASE_URL on Vercel) these behave exactly like the plain live functions.
 // A database error never fails a request: it is logged and the live path runs.
+import { sql } from "drizzle-orm";
 import { getDb } from "./client.js";
+import { groundRow, preparePages } from "../grounding.js";
 import { cacheGet, cachePut, Store } from "./store.js";
 import { lookupBrand } from "./queries.js";
 import { ingest } from "../crawler/run.js";
@@ -13,6 +15,10 @@ import { buildNewsReport } from "../news/report.js";
 import { fetchCompanySales } from "../companySales.js";
 import { scanSite, ScanError } from "../scan.js";
 import { compareWithMyBrand } from "../compare.js";
+import { searchFlavourStored, searchFlavourOnline, onlineCacheKey } from "./flavourSearch.js";
+import { recordFromProduct } from "../crawler/adapters/openfoodfacts.js";
+import { politeFetch } from "../crawler/http.js";
+import { QueryError } from "./queries.js";
 
 const DAY = 24 * 60 * 60 * 1000;
 export const MAX_AGE = {
@@ -20,6 +26,8 @@ export const MAX_AGE = {
   zomato: 7 * DAY, // ratings drift slowly; each miss is a paid Apify run
   sales: 30 * DAY, // annual figures
   news: 60 * 60 * 1000, // news goes stale fast
+  scan: 7 * DAY, // a brand site's flavour list: "Refresh live" forces a new scan
+  flavour: 7 * DAY, // an online flavour search: what it found is in the tables; the cache only says "already asked"
 };
 
 const warn = (what, err) => console.warn(`[db] ${what} skipped: ${String(err?.message || err).slice(0, 200)}`);
@@ -91,15 +99,28 @@ export async function databaseLookup(name) {
 export async function scanAndStore(urls, options = {}) {
   let result = null;
   let failure = null;
+  let pagesRead = null;
+  // The same sites scanned within a week come from the cache (no fetches); "Refresh live" passes fresh.
+  const scanKey = JSON.stringify([listKey(urls), normalizeEntityName(options.brand || "") || null, listKey(options.zomatoUrls || [])]);
   try {
-    result = await scanSite(urls, options);
+    // The page texts travel to saveScan for the grounding check, but are neither cached nor sent to the browser.
+    result = await cached(
+      "scan",
+      scanKey,
+      async () => {
+        const { _pages, ...rest } = await scanSite(urls, options);
+        pagesRead = _pages || [];
+        return rest;
+      },
+      { fresh: Boolean(options.fresh) }
+    );
   } catch (err) {
     failure = err;
   }
   const db = await dbOrNull();
-  if (db && result) {
+  if (db && result && !result._cache?.hit) {
     try {
-      await saveScan(db, result, { sites: Array.isArray(urls) ? urls : [urls], brand: options.brand });
+      await saveScan(db, result, { sites: Array.isArray(urls) ? urls : [urls], brand: options.brand, pages: pagesRead });
     } catch (err) {
       warn("saving scan", err);
     }
@@ -170,13 +191,65 @@ export async function withStoredFallback(db, result, { brand, zomatoUrls = [], b
   };
 }
 
+/**
+ * Search by flavour, database first. Goes online (Open Prices' product list) only when asked (`online`) or when
+ * nothing is stored, and then only if this query hasn't been searched online within MAX_AGE.flavour, unless
+ * `fresh` forces it. What it finds is saved (source openfoodfacts, ODbL) and the answer re-read from the database.
+ * `online` in the answer says when the query last went online and what that found.
+ */
+export async function flavourSearch(text, { country = null, online = false, fresh = false, fetchJson = null } = {}) {
+  const db = await dbOrNull();
+  if (!db) throw new QueryError("The database isn't set up on this deployment yet (no DATABASE_URL).", 503);
+  let result = await searchFlavourStored(db, text, { country });
+  const key = onlineCacheKey(result);
+  let onlineInfo = null;
+  if (online || fresh || result.total === 0) {
+    try {
+      const searched = await cached(
+        "flavour",
+        key,
+        async () => {
+          const store = new Store(db);
+          const r = await searchFlavourOnline(result, {
+            fetchJson: fetchJson || ((url) => politeFetch(url, { as: "json", accept: "application/json", retries: 1 })),
+            save: (rec) => ingest(store, rec),
+            recordFromProduct,
+          });
+          return { found: r.found, saved: r.saved, terms: r.terms };
+        },
+        { fresh }
+      );
+      onlineInfo = { ...pickOnline(searched), searchedAt: searched._cache?.fetchedAt ?? null, fromCache: Boolean(searched._cache?.hit) };
+      if (!searched._cache?.hit && searched.saved) result = await searchFlavourStored(db, text, { country });
+    } catch (err) {
+      warn("online flavour search", err);
+      onlineInfo = { error: "The online search didn't answer; showing what is stored." };
+    }
+  } else {
+    const hit = await cacheGet(db, "flavour", key, Infinity).catch(() => null);
+    if (hit) onlineInfo = { ...pickOnline(hit.payload), searchedAt: hit.fetchedAt, fromCache: true };
+  }
+  return { ...result, online: onlineInfo && { ...onlineInfo, source: "Open Prices product list (Open Food Facts data, ODbL)" } };
+}
+
+const pickOnline = (p) => ({ found: p?.found ?? 0, saved: p?.saved ?? 0, terms: p?.terms ?? [] });
+
 /** Writes a scan's table (brand, flavours, sizes, prices) through the same deduplicating store as the crawler. */
-export async function saveScan(db, result, { sites = [], brand: typedName } = {}) {
+/**
+ * Stores a scan's products (source "live-scan", proprietary). Rows a model extracted (extraction "llm", the default)
+ * are grounded first (src/grounding.js): name, price and size must appear together in one of `pages`, the pages the
+ * model read. Grounded rows keep the matching snippet as evidence; the rest are stored as status "unverified" and
+ * hidden from the site by default. `extraction: "structured"` (src/menuExtract.js, no model) skips the check.
+ */
+export async function saveScan(db, result, { sites = [], brand: typedName, pages = null, extraction = "llm" } = {}) {
   const brandName = result.brand || typedName;
   if (!brandName || !result.products?.length) return 0;
   const store = new Store(db);
   const site = sites.filter(Boolean)[0] || null;
+  const prepared = preparePages(pages || []);
+  const flavourIds = new Set();
   let saved = 0;
+  let grounded = 0;
   for (const p of result.products) {
     if (!p.flavor) continue;
     const ingredients = (p.ingredients || []).join(", ") || null;
@@ -190,8 +263,14 @@ export async function saveScan(db, result, { sites = [], brand: typedName } = {}
     };
     const sizes = p.sizes?.length ? p.sizes : [{ label: null, ml: null, price: p.price, currency: p.currency }];
     for (const s of sizes) {
-      await ingest(store, {
+      const price = s.price ?? p.price ?? null;
+      const check = extraction === "llm" ? groundRow({ name: p.flavor, price, sizeMl: s.ml, sizeLabel: s.label }, prepared) : null;
+      if (check?.ok) grounded++;
+      const out = await ingest(store, {
         sourceName: "live-scan",
+        extraction,
+        status: !check || check.ok ? "ok" : "unverified",
+        evidence: check?.ok ? check.evidence : null,
         url: p.sourcePageUrl || site || `scan:${brandName}`,
         brand: { name: brandName, website: site },
         flavour,
@@ -199,14 +278,27 @@ export async function saveScan(db, result, { sites = [], brand: typedName } = {}
           productName: p.flavor,
           size: s.label || (s.ml ? `${s.ml} ml` : null),
           sizeMl: s.ml ?? null,
-          price: s.price ?? p.price ?? null,
+          price,
           currency: s.currency || p.currency || null,
           ingredients,
         },
-        raw: { flavor: p.flavor, description: p.description, size: s },
+        flavourExtraction: extraction === "llm" ? "llm" : "regex",
+        raw: { flavor: p.flavor, description: p.description, size: s, grounding: check?.checks ?? null },
       });
+      if (out.flavourId) flavourIds.add(out.flavourId);
       saved++;
     }
   }
+  await refreshFlavourStatus(db, [...flavourIds]);
+  result._grounding = { checked: extraction === "llm" ? saved : 0, grounded };
   return saved;
+}
+
+/** A flavour is hidden (unverified) only when every product that names it is unverified. */
+export async function refreshFlavourStatus(db, ids) {
+  if (!ids.length) return;
+  await db.execute(sql`UPDATE flavours f SET status = CASE
+      WHEN EXISTS (SELECT 1 FROM products p WHERE p.flavour_id = f.id AND p.status <> 'unverified') THEN 'ok'
+      WHEN EXISTS (SELECT 1 FROM products p WHERE p.flavour_id = f.id) THEN 'unverified' ELSE f.status END
+    WHERE f.id IN ${ids}`);
 }

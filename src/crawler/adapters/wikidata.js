@@ -9,7 +9,9 @@ import { normalizeCountry } from "../../db/normalize.js";
 export const ENDPOINT = "https://qlever.dev/api/wikidata";
 
 // Q124804323 ice cream brand · Q76220181 ice cream parlor chain · Q13233 ice cream · Q866153 frozen dessert
-// P1056 product produced · P17 country · P856 website · P127 owned by · P749 parent org · P571 inception
+// Q4833769 dairy cooperative · Q637776 dairy (business) · Q13554450 dairy industry · Q185217 dairy product
+// P1056 product produced · P452 industry · P17 country · P856 website · P127 owned by · P749 parent org · P571 inception
+// Counted on 2026-12-08: 36 ice cream brands, 166 ice cream makers, 191 frozen dessert makers, ~800 dairies.
 export const QUERY = `
 PREFIX wd: <http://www.wikidata.org/entity/>
 PREFIX wdt: <http://www.wikidata.org/prop/direct/>
@@ -19,7 +21,11 @@ SELECT ?item ?label ?kind ?countryLabel ?website ?owner ?ownerLabel ?inception ?
   { ?item wdt:P31/wdt:P279* wd:Q124804323 . BIND("brand" AS ?kind) }
   UNION { ?item wdt:P31/wdt:P279* wd:Q76220181 . BIND("chain" AS ?kind) }
   UNION { ?item wdt:P1056/wdt:P279* wd:Q13233 . BIND("company" AS ?kind) }
-  UNION { ?item wdt:P1056 wd:Q866153 . BIND("company" AS ?kind) }
+  UNION { ?item wdt:P1056/wdt:P279* wd:Q866153 . BIND("company" AS ?kind) }
+  UNION { ?item wdt:P31/wdt:P279* wd:Q4833769 . BIND("dairy" AS ?kind) }
+  UNION { ?item wdt:P31 wd:Q637776 . ?item wdt:P31/wdt:P279* wd:Q4830453 . BIND("dairy" AS ?kind) }
+  UNION { ?item wdt:P452 wd:Q13554450 . ?item wdt:P31/wdt:P279* wd:Q43229 . BIND("dairy" AS ?kind) }
+  UNION { ?item wdt:P1056/wdt:P279* wd:Q185217 . ?item wdt:P31/wdt:P279* wd:Q43229 . BIND("dairy" AS ?kind) }
   ?item rdfs:label ?label . FILTER(LANG(?label) = "en")
   OPTIONAL { ?item wdt:P17 ?country . ?country rdfs:label ?countryLabel . FILTER(LANG(?countryLabel) = "en") }
   OPTIONAL { ?item wdt:P856 ?website }
@@ -58,7 +64,12 @@ export function recordsFromBindings(bindings) {
     const owner = ownerId && ownerId !== it.id ? { name: ownerName, wikidataId: ownerId } : null;
     const url = `https://www.wikidata.org/wiki/${it.id}`;
     const raw = { id: it.id, label: it.label, kinds: [...it.kinds], countries: [...it.countries], websites: [...it.websites], owners: Object.fromEntries(it.owners), inception: it.year || null, description: it.desc };
-    const isCompany = it.kinds.has("company") || it.kinds.has("chain");
+    const isCompany = it.kinds.has("company") || it.kinds.has("chain") || it.kinds.has("dairy");
+    // A dairy that isn't known to make ice cream is kept as a company only: it gets a brand when a product source
+    // (Open Food Facts, USDA) sells an ice cream under its name, not before.
+    const brandless = it.kinds.size === 1 && it.kinds.has("dairy");
+    // Wikidata files some historic dairy buildings as dairies ("dairy in Attu Manor", "cheese dairy building").
+    if (brandless && (/^\p{Ll}/u.test(it.label) || /\b(?:building|house|manor|mansion|castle|farmhouse|street|road)\b|^dairy in\b/i.test(it.label))) return null;
     // A maker or parlour chain is a company that sells under its own name; a plain brand belongs to its owner.
     return {
       sourceName: "wikidata",
@@ -68,14 +79,14 @@ export function recordsFromBindings(bindings) {
       company: isCompany
         ? { name: it.label, wikidataId: it.id, country, website, foundedYear: it.year || null, description: it.desc }
         : null,
-      brand: { name: it.label, wikidataId: isCompany ? null : it.id, country, website },
+      brand: brandless ? null : { name: it.label, wikidataId: isCompany ? null : it.id, country, website },
     };
-  });
+  }).filter(Boolean);
 }
 
 export default {
   name: "wikidata",
-  description: "Wikidata via QLever: ice cream brands, parlour chains and makers, with owners, countries, websites",
+  description: "Wikidata via QLever: ice cream brands, parlour chains, frozen dessert makers and dairies, with owners, countries, websites",
   async run(ctx) {
     const data = await politeFetch(`${ENDPOINT}?query=${encodeURIComponent(QUERY)}`, {
       as: "json",
