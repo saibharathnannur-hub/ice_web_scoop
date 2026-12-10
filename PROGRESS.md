@@ -325,7 +325,26 @@ _(decisions I'd normally ask about, newest last)_
     Arce Dairy 3 stored without a model. Aavin and Vinamilk were stored too but wrongly (a dairy price list: drinks and
     sweets; Vinamilk's JSON-LD: milk and yogurt); I removed those 13 products, their 13 citations and 12 flavours that
     only they used, then added the guards above and a test for them; both now wait for Gemini. The night loop was
-    restarted for 12 h (36 passes) so it continues after the Gemini day resets at 00:00 UTC.
+    restarted for 12 h (36 passes) so it continues after the Gemini day resets at 00:00 UTC. Until then each pass
+    skipped crawling (cap used up: re-reading the queued sites would only load their servers).
+51. **After the Gemini reset (2026-12-10 00:04 UTC, night loop pass 16).** Menus: all 26 queued sites read with
+    **26 Gemini calls** (flash-lite answered every one, no fallbacks), **431 product rows** stored: Aavin 36 (now real
+    ice cream: tubs, bowls, cones with INR prices), Gelateria Ciacco 34, Polar Bear 56, Campina 51, Glico 48, Baskin
+    Robbins Middle East 23, Marunaga 22, Kem Tràng Tiền 14, Lotte Wellfood 13 … 0 from Ediya Coffee, Palazzo, Al Nukha
+    Roastery, Banhngot, Megmilk Snow Brand, Farm Chokchai, Glico Wings, il Tempo del Gelato, Sebastian's, Carmen's Best
+    (menus not on the site, or not ice cream sellers). News brands: 19 feeds, 435 headlines, 43 brands named, 8 not
+    stored (`review/news_brands.csv`). Asia discovery: the last 12 searches ran → 117 brands named, 79 not stored;
+    5 passed the store rule and were stored (source `discovery`): Goofoo (Hanoi), Bellany (Vietnam), Cremeria Opera and
+    Gelatocraft (Dubai), Gelamor (Saudi Arabia); they join the menu queue. API use 10 Dec so far: Tavily 12 / 60,
+    Gemini 50 / 200.
+
+    | Brands by home country | Start of push | 9 Dec 17:52 | Now |
+    |---|---|---|---|
+    | India | 65 / 48 | 92 / 57 | **92 / 62 (67.4%)** |
+    | Asia, 12 focus countries | 138 / 103 | 195 / 120 | **200 / 132 (66.0%)** |
+    | All Asian countries | – | 210 / 131 | 215 / 143 (66.5%) |
+
+    30 Indian brands still blank (all in `review/india_seed_flavours.csv`); 18 of them have no website.
 
 ## Checkpoints
 
@@ -389,3 +408,4 @@ Automatic 30-minute crawl checks while Sai is away (state, checkpoint position a
 - 2026-12-09 22:47 UTC · Neon 141 MB · products 41,631, nutrition 36,409, prices 7,000, ingredient rows 440,924 · openfoodfacts-backfill finished (done, cp 390m ago; 4502 found, 45 new, 0 skipped, 0 errors (working)) · usda finished (done, cp 1640m ago; === ended: [usda] run #36 ok: 9649 found, 13022 new rows, 0 ) · openprices finished (done p?, cp 1320m ago; === ended: [openprices] run #52 ok: 17675 found, 875 new row)
 - 2026-12-09 23:17 UTC · Neon 141 MB · products 41,631, nutrition 36,409, prices 7,000, ingredient rows 440,924 · openfoodfacts-backfill finished (done, cp 420m ago; 4502 found, 45 new, 0 skipped, 0 errors (working)) · usda finished (done, cp 1670m ago; === ended: [usda] run #36 ok: 9649 found, 13022 new rows, 0 ) · openprices finished (done p?, cp 1350m ago; === ended: [openprices] run #52 ok: 17675 found, 875 new row)
 - 2026-12-09 23:47 UTC · Neon 141 MB · products 41,631, nutrition 36,409, prices 7,000, ingredient rows 440,924 · openfoodfacts-backfill finished (done, cp 450m ago; 4502 found, 45 new, 0 skipped, 0 errors (working)) · usda finished (done, cp 1700m ago; === ended: [usda] run #36 ok: 9649 found, 13022 new rows, 0 ) · openprices finished (done p?, cp 1380m ago; === ended: [openprices] run #52 ok: 17675 found, 875 new row)
+- 2026-12-10 00:17 UTC · Neon 142 MB · products 41,974, nutrition 36,409, prices 7,000, ingredient rows 441,567 · openfoodfacts-backfill finished (done, cp 480m ago; 4502 found, 45 new, 0 skipped, 0 errors (working)) · usda finished (done, cp 1730m ago; === ended: [usda] run #36 ok: 9649 found, 13022 new rows, 0 ) · openprices finished (done p?, cp 1410m ago; === ended: [openprices] run #52 ok: 17675 found, 875 new row)
