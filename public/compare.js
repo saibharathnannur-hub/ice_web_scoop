@@ -24,7 +24,8 @@
     try {
       const saved = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
       if (saved && Array.isArray(saved.tray)) tray = saved.tray.filter((t) => C.parseKey(t.key));
-      if (saved?.weights) weights = C.decodeWeights(C.encodeWeights(saved.weights));
+      // Weights saved under the old defaults (popularity 15) move to the new ones.
+      if (saved?.weights) weights = C.encodeWeights(saved.weights) === "quality:30,value:20,health:20,popularity:15,range:15" ? { ...C.DEFAULT_WEIGHTS } : C.decodeWeights(C.encodeWeights(saved.weights));
       if (Array.isArray(saved?.off)) off = saved.off.filter((f) => C.RANK_FIELDS.includes(f));
       if (saved?.mode === "all") mode = "all";
     } catch {
@@ -178,15 +179,16 @@
   const FIELD_LABEL = { milk_pct: "milk solids + milk fat", vegfat_listed: "vegetable fat listed", additives: "stabilisers / emulsifiers", price: "price", sugar: "sugar", satfat: "saturated fat", zomato_rating: "Zomato rating", zomato_outlets: "Zomato outlets", countries: "countries", flavours: "flavours (brands, companies)", brands: "brands making it (flavours)" };
   const PILLAR_OF = { milk_pct: "quality", vegfat_listed: "quality", additives: "quality", price: "value", sugar: "health", satfat: "health", zomato_rating: "popularity", zomato_outlets: "popularity", countries: "popularity", flavours: "range", brands: "range" };
   function controls() {
+    const noData = new Set(C.pillarsWithoutData(data?.items));
     return `<div class="cmp-controls">
       <label class="cmp-mode"><input type="checkbox" data-mode ${mode === "all" ? "checked" : ""}/> Include estimated / medium-confidence data <small>(shown and labelled; the ranking always uses verified values only)</small></label>
       <details class="cmp-weights"><summary>Ranking weights and fields</summary>
-      ${C.PILLARS.map((p) => `<div class="cmp-pillar"><label class="cmp-slider"><span>${C.PILLAR_LABEL[p]}</span>
-        <input type="range" min="0" max="100" step="5" value="${weights[p]}" data-weight="${p}" aria-label="${C.PILLAR_LABEL[p]} weight" />
-        <output>${weights[p]}</output></label>
+      ${C.PILLARS.map((p) => `<div class="cmp-pillar${noData.has(p) ? " cmp-pillar-nodata" : ""}"><label class="cmp-slider"><span>${C.PILLAR_LABEL[p]}</span>
+        <input type="range" min="0" max="100" step="5" value="${noData.has(p) ? 0 : weights[p]}" data-weight="${p}" aria-label="${C.PILLAR_LABEL[p]} weight"${noData.has(p) ? ` disabled title="No item here has verified ${C.PILLAR_LABEL[p].toLowerCase()} data"` : ""} />
+        <output>${noData.has(p) ? "no data" : weights[p]}</output></label>
         <div class="cmp-ticks">${C.RANK_FIELDS.filter((f) => PILLAR_OF[f] === p).map((f) => `<label><input type="checkbox" data-field="${f}" ${off.includes(f) ? "" : "checked"}/> ${esc(FIELD_LABEL[f])}</label>`).join("")}</div></div>`).join("")}
-      <p class="cmp-sub">An item is ranked only if it has a verified value for every ticked field of every weighted pillar. Untick a field, or set a pillar's weight to 0, to rank on the rest; nothing is ever filled in.</p>
-      <button type="button" class="cmp-untick">Untick fields some items lack</button> <button type="button" class="cmp-reset">Reset</button>
+      <p class="cmp-sub">Each group is ranked only on the ticked fields that every item in it has a verified value for; the fields left out are listed under each ranking. A pillar with no such field drops out. Popularity starts at 0. Nothing is ever filled in.</p>
+      <button type="button" class="cmp-reset">Reset</button>
       </details></div>`;
   }
 
@@ -345,23 +347,6 @@
       off = [];
       save();
       return renderPanel();
-    }
-    if (e.target.closest(".cmp-untick")) {
-      // Untick each ranking field that some present item lacks a verified value for (visible and reversible).
-      const lacking = new Set();
-      for (const g of C.groupItems(data.items)) {
-        const basis = C.chooseBasis(g.items);
-        for (const p of C.PILLARS) {
-          for (const f of C.pillarFields(g.type, p, basis)) {
-            if (g.items.some((i) => !i.missing && i.views.verified.metrics[f]?.status !== "ok")) lacking.add(C.offKey(f));
-          }
-        }
-      }
-      off = [...new Set([...off, ...lacking])];
-      save();
-      renderPanel();
-      panelEl.querySelector(".cmp-weights").open = true;
-      return;
     }
     if (e.target.closest(".cmp-share")) {
       syncUrl();

@@ -57,8 +57,11 @@
     <section class="card">
       <h2>2. Sources and data dates</h2>
       <div id="meth-sources"><p class="db-muted">Loading…</p></div>
-      <p class="db-muted">Only openly licensed sources go into the open data export. Zomato data is proprietary: it is shown in
-        the panel, labelled as such, and never exported.</p>
+      <p class="db-muted">Only openly licensed sources (ODbL, CC0, public domain) go into the open data export. Every source
+        in the panel names its licence. Rows read off Zomato pages (menus, outlets, ratings), Google Shopping listings,
+        brand websites and live scans are <b>proprietary</b>: they are shown in the panel, labelled “proprietary (not in
+        the open dataset)”, and never exported. A Zomato or Google Shopping URL counts as proprietary whatever source a row
+        was stored under, and a product with any proprietary source is left out of the export entirely.</p>
     </section>
 
     <section class="card">
@@ -138,10 +141,14 @@
     <section class="card">
       <h2>6. Ranking</h2>
       <div id="meth-ranking"></div>
-      <p>Only verified (high-confidence) values are used for the ranking, whatever the view. An item missing any field of a
-        weighted pillar, or with “insufficient data” for it, is <b>not ranked</b>: it never gets a 0 or an imputed value,
-        and it doesn't change the others' scores. You can change the weights or untick fields in the panel; the formula
-        shown there is always the one in use, and the link you copy keeps your weights.</p>
+      <p>Only verified (high-confidence) values are used for the ranking, whatever the view. Each group is ranked on the
+        ticked fields that <b>every</b> item in it has a verified value for (n at least the minimum). A field some item
+        lacks, or has “insufficient data” for, is <b>left out of the score for the whole group</b> and listed under the
+        ranking with the items that lack it. So all items are compared on the same fields, and no item ever gets a 0 or
+        an imputed value. A pillar left with no field drops out of the formula. Popularity starts at weight 0; its slider
+        shows “no data” and is disabled when no item in the comparison has a verified popularity value. You can change
+        the weights or untick fields in the panel. The formula shown there is always the one in use, and the link you copy
+        keeps your weights.</p>
     </section>
 
     <section class="card">
@@ -171,8 +178,8 @@
           drop to medium confidence. Estimated %s are Open Food Facts' estimates, not measurements.</li>
         <li><b>Brand name variants are not merged.</b> The same brand can appear under several spellings (e.g. “Häagen-Dazs”
           and “Hägen Dazs”); each is its own row, so a brand's numbers cover only its main spelling.</li>
-        <li><b>Zomato covers few brands</b> so far; under the default weights, brands without Zomato data can't be ranked
-          until popularity's Zomato fields are unticked or its weight set to 0.</li>
+        <li><b>Zomato covers few brands</b> so far, so popularity is off by default. When many fields are left out of a
+          group's score for lack of data, the ranking rests on few fields; the list of left-out fields says which.</li>
         <li><b>Pack sizes.</b> Many shelf prices carry no pack size of their own; those whose product's size text doesn't
           confirm one (ounces, two different sizes, none) are left out, so price coverage is lower than the number of
           prices we hold.</li>

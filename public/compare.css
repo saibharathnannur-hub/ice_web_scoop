@@ -139,7 +139,10 @@ body.cmp-locked { overflow: hidden; }
 .cmp-pillar { border-top: 1px solid var(--border); padding: 6px 0; }
 .cmp-ticks { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 0.8rem; margin-left: 118px; }
 @media (max-width: 720px) { .cmp-ticks { margin-left: 0; } }
-.cmp-untick { font: inherit; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); cursor: pointer; }
+.cmp-pillar-nodata .cmp-slider { opacity: 0.55; }
+.cmp-pillar-nodata .cmp-slider output { font-style: italic; }
+.cmp-leftout { margin-top: 6px; font-size: 0.82rem; color: var(--muted, #666); }
+.cmp-leftout ul { margin: 2px 0 4px 18px; padding: 0; }
 .cmp-method { align-self: center; font-size: 0.9rem; margin-right: 6px; }
 .cmp-formula-box { margin: 8px 0; font-size: 0.85rem; }
 .cmp-formula-box summary { cursor: pointer; color: var(--accent-dark); }
@@ -168,3 +171,4 @@ body.cmp-locked { overflow: hidden; }
 .cmp-pop-list li { margin: 6px 0; }
 .cmp-pop-v { display: inline-block; min-width: 54px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .cmp-more { font: inherit; font-size: 0.8rem; padding: 4px 10px; margin: 4px 6px 0 0; border-radius: 6px; border: 1px solid var(--border); background: var(--card); cursor: pointer; }
+.cmp-lic-prop { color: #8a4b00; }

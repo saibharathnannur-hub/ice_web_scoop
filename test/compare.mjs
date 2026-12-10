@@ -50,6 +50,23 @@ assert.equal(C.itemKey({ type: "product", id: "abc" }), null);
 // ---------------------------------------------------------------------------------------------- metric rules
 const contrib = (pid, value, extra = {}) => ({ pid, product: `P${pid}`, value, source: "openfoodfacts", url: `https://x/${pid}`, extraction: "api", fetched: "2026-12-01", confidence: "high", kind: null, ...extra });
 {
+  // Every source carries its licence; Zomato, Google Shopping (the Ibaco rows) and live scans are proprietary.
+  const m = buildMetric("price_100ml", [
+    contrib(1, 20),
+    contrib(2, 24, { source: "live-scan", url: "https://www.google.com/shopping/product/1" }),
+    contrib(3, 30, { source: "live-scan", url: "https://www.zomato.com/kochi/ibaco/order" }),
+    contrib(4, 31, { source: "openfoodfacts", url: "https://www.zomato.com/x", license: "ODbL-1.0" }),
+    contrib(5, 22, { source: "usda" }),
+  ]);
+  assert.deepEqual(m.sources.map((s) => s.license), ["ODbL-1.0", "proprietary", "proprietary", "proprietary", "public-domain"]);
+  const pop = C.sourcesHtml(plain(m), { name: "Ibaco", field: "price_100ml" });
+  assert.equal((pop.match(/data-license="proprietary"/g) || []).length, 3, "the popover labels each proprietary source");
+  assert.match(pop, /proprietary \(not in the open dataset\)/);
+  assert.match(C.sourcesCsv("b:1", "price_100ml", "verified", plain(m)).split("\n")[0], /,license,/);
+  const z = zomatoContributions([{ name: "Ibaco", key: "ibaco" }], [{ name: "Ibaco", key: "ibaco", city: "Kochi", url: "https://www.zomato.com/kochi/ibaco", rating: 4.1, reviews: 90, fetched: "2026-12-01" }]);
+  assert.equal(buildMetric("zomato_rating", z.zomato_rating).sources[0].license, "proprietary");
+}
+{
   const two = buildMetric("sugar_100g", [contrib(1, 20), contrib(2, 30)]);
   assert.equal(two.status, "insufficient");
   assert.equal(two.value, null, "below the minimum n there is no number");
@@ -221,29 +238,78 @@ const noZomato = { off: ["zomato_rating", "zomato_outlets"] };
   assert.ok(t({ ...plain(C.DEFAULT_WEIGHTS), quality: 90 }) > t({ ...plain(C.DEFAULT_WEIGHTS), quality: 10 }), "moving a slider moves the score the right way");
 }
 {
-  // An item missing ANY weighted field is not ranked: no 0, no imputation, no partial score.
+  // Strict mode: an item missing ANY weighted field is not ranked: no 0, no imputation, no partial score.
+  const strict = { ...noZomato, strict: true };
   const noPrice = brandItem("b:3", { milk_pct: 55, vegfat_listed: 0, additives: 2, sugar_100g: 22, satfat_100g: 7, countries: 5, flavours: 25 });
-  const s = byKey(C.scoreItems([premium, budget, noPrice], C.DEFAULT_WEIGHTS, noZomato));
+  const s = byKey(C.scoreItems([premium, budget, noPrice], C.DEFAULT_WEIGHTS, strict));
   assert.equal(s["b:3"].ranked, false);
   assert.equal(s["b:3"].total, null);
   assert.equal(s["b:3"].rank, null);
   assert.match(s["b:3"].reason, /not ranked: price per 100 g has no verified data/);
   assert.deepEqual([s["b:1"].rank, s["b:2"].rank].sort(), [1, 2], "ranks are 1..N over ranked items only");
-  const without = byKey(C.scoreItems([premium, budget], C.DEFAULT_WEIGHTS, noZomato));
+  const without = byKey(C.scoreItems([premium, budget], C.DEFAULT_WEIGHTS, strict));
   assert.equal(s["b:1"].total, without["b:1"].total, "an unranked item doesn't move the others' scores");
-  const v0 = byKey(C.scoreItems([premium, budget, noPrice], { ...plain(C.DEFAULT_WEIGHTS), value: 0 }, noZomato));
+  const v0 = byKey(C.scoreItems([premium, budget, noPrice], { ...plain(C.DEFAULT_WEIGHTS), value: 0 }, strict));
   assert.equal(v0["b:3"].ranked, true, "weight 0 takes the field out");
-  const ticked = byKey(C.scoreItems([premium, budget, noPrice], C.DEFAULT_WEIGHTS, { off: [...noZomato.off, "price"] }));
+  const ticked = byKey(C.scoreItems([premium, budget, noPrice], C.DEFAULT_WEIGHTS, { off: [...noZomato.off, "price"], strict: true }));
   assert.equal(ticked["b:3"].ranked, true, "unticking takes the field out");
   const thin = brandItem("b:4", { milk_pct: { ...metric("milk_pct", null), status: "insufficient", n: 2 }, vegfat_listed: 0, additives: 2, price_100g: 50, sugar_100g: 22, satfat_100g: 7, countries: 5, flavours: 25 });
-  const st = byKey(C.scoreItems([premium, budget, thin], C.DEFAULT_WEIGHTS, noZomato));
+  const st = byKey(C.scoreItems([premium, budget, thin], C.DEFAULT_WEIGHTS, strict));
   assert.equal(st["b:4"].ranked, false, "insufficient n counts as missing");
   assert.match(st["b:4"].reason, /too few verified products \(n=2\)/);
-  assert.ok(plain(C.scoreItems([premium, budget], C.DEFAULT_WEIGHTS).items).every((r) => !r.ranked && /zomato/.test(r.reason)), "Zomato weighted and missing: nobody ranked, and the reason says why");
+  const popW = { ...plain(C.DEFAULT_WEIGHTS), popularity: 15 };
+  assert.ok(plain(C.scoreItems([premium, budget], popW, { strict: true }).items).every((r) => !r.ranked && /zomato/.test(r.reason)), "strict, Zomato weighted and missing: nobody ranked, and the reason says why");
+
+  // Default mode: a field some item lacks is left out for the whole group (and listed), so everyone is ranked
+  // on the same fields; the others' scores equal a comparison with that field unticked.
+  const d = C.scoreItems([premium, budget, noPrice], C.DEFAULT_WEIGHTS);
+  assert.ok(plain(d.items).every((r) => r.ranked), "default: every item ranked");
+  assert.deepEqual(plain(d.formula.leftOut).map((x) => [x.field, x.lacking.map((l) => l.name)]), [["price_100g", ["b:3"]]], "the left-out field is listed with the item that lacks it");
+  assert.deepEqual(plain(d.formula.unused).map((p) => p.id), ["value"], "a pillar with no field left drops out");
+  assert.ok(!d.formula.pillars.some((p) => p.id === "value"));
+  const same = C.scoreItems([premium, budget, noPrice], C.DEFAULT_WEIGHTS, { off: ["price"], strict: true });
+  assert.deepEqual(plain(d.items).map((r) => r.total), plain(same.items).map((r) => r.total), "default = strict with the lacking fields unticked");
+  assert.match(C.formulaText(d), /Left out of the score[\s\S]*Price per 100 g[\s\S]*b:3 \(no verified data\)/);
+  const dThin = C.scoreItems([premium, budget, thin], C.DEFAULT_WEIGHTS);
+  assert.ok(plain(dThin.items).every((r) => r.ranked));
+  assert.match(C.formulaText(dThin), /b:4 \(n=2\)/, "insufficient n is named in the left-out list");
+  assert.equal(C.DEFAULT_WEIGHTS.popularity, 0, "popularity is 0 by default");
+  // Zomato data missing everywhere: popularity has no data, so its slider is disabled; with a weight it is unused.
+  const zNone = [brandItem("b:8", { vegfat_listed: 10, additives: 2 }), brandItem("b:9", { vegfat_listed: 20, additives: 3 })];
+  assert.deepEqual(plain(C.pillarsWithoutData(zNone)), ["value", "health", "popularity", "range"]);
+  assert.ok(!plain(C.pillarsWithoutData([premium])).includes("popularity"), "countries count as popularity data");
+  const zw = C.scoreItems(zNone, popW);
+  assert.ok(plain(zw.items).every((r) => r.ranked) && plain(zw.formula.unused).some((p) => p.id === "popularity"));
+  // Nothing left anywhere: nobody ranked, and the reason says why.
+  const empty = C.scoreItems([brandItem("b:10", {}), brandItem("b:11", {})], C.DEFAULT_WEIGHTS);
+  assert.ok(plain(empty.items).every((r) => !r.ranked && /no weighted field has verified data for every item/.test(r.reason)));
+}
+{
+  // Amul, Havmor, Vadilal and Häagen-Dazs with the default weights: a ranked order. The fixtures are the verified
+  // metrics these brands have on Neon (2026-12-11): no Zomato data, and price, milk % and (Havmor) nutrition too thin.
+  const ins = (f, n) => ({ ...metric(f, null), status: "insufficient", n });
+  const amul = brandItem("b:392", { milk_pct: ins("milk_pct", 1), vegfat_listed: 29, additives: 5, price_100g: ins("price_100g", 2), sugar_100g: 21.7, satfat_100g: 7.6, countries: 3, flavours: 27 });
+  const havmor = brandItem("b:478", { vegfat_listed: 0, additives: 7, sugar_100g: ins("sugar_100g", 2), satfat_100g: ins("satfat_100g", 2), countries: 1, flavours: 8 });
+  const vadilal = brandItem("b:600", { milk_pct: ins("milk_pct", 1), vegfat_listed: 50, additives: 5, sugar_100g: 24.4, satfat_100g: 9, countries: 2, flavours: 9 });
+  const hd = brandItem("b:47", { milk_pct: ins("milk_pct", 1), vegfat_listed: 59, additives: 1, price_100g: 166.6, sugar_100g: 24, satfat_100g: 10.2, countries: 38, flavours: 319 });
+  for (const [it, name] of [[amul, "Amul"], [havmor, "Havmor"], [vadilal, "Vadilal"], [hd, "Häagen-Dazs"]]) it.name = name;
+  const four = [amul, havmor, vadilal, hd];
+  const r = C.scoreItems(four, C.DEFAULT_WEIGHTS, { type: "brand" });
+  const rows = plain(r.items);
+  assert.ok(rows.every((x) => x.ranked && Number.isInteger(x.rank)), "default weights rank all four");
+  assert.deepEqual(rows.map((x) => x.rank).sort(), [1, 2, 3, 4], "a strict order, no ties");
+  assert.deepEqual(plain(r.formula.pillars).map((p) => [p.id, p.fields]), [["quality", ["vegfat_listed", "additives"]], ["range", ["flavours"]]]);
+  assert.deepEqual(plain(r.formula.leftOut).map((x) => x.field), ["milk_pct", "price_100g", "sugar_100g", "satfat_100g"]);
+  assert.deepEqual(plain(C.pillarsWithoutData(four)), [], "countries give popularity data, so its slider stays enabled (at 0)");
+  // The order follows the shown formula exactly.
+  for (const x of rows) assert.equal(x.total, Math.round((r.formula.pillars.reduce((a, p) => a + p.weight * x.pillars[p.id], 0) / r.formula.totalWeight) * 10) / 10);
+  const zOnly = four.map((it) => ({ ...it, views: { ...it.views, verified: { metrics: { ...it.views.verified.metrics, countries: metric("countries", null) } } } }));
+  assert.deepEqual(plain(C.pillarsWithoutData(zOnly)), ["popularity"], "no Zomato and no countries: popularity shows no data");
 }
 {
   const a = brandItem("b:5", { milk_pct: null, vegfat_listed: 0, additives: 1, price_100g: 40, sugar_100g: 20, satfat_100g: 8, countries: 3, flavours: 10 }, { milk_pct: 70 });
-  assert.equal(byKey(C.scoreItems([premium, budget, a], C.DEFAULT_WEIGHTS, noZomato))["b:5"].ranked, false, "a value only in the estimated view never ranks");
+  assert.equal(byKey(C.scoreItems([premium, budget, a], C.DEFAULT_WEIGHTS, { ...noZomato, strict: true }))["b:5"].ranked, false, "a value only in the estimated view never ranks");
+  assert.ok(C.scoreItems([premium, budget, a], C.DEFAULT_WEIGHTS).formula.leftOut.some((x) => x.field === "milk_pct"), "nor counts as verified data in default mode");
   const twin = { ...premium, key: "b:6", name: "b:6" };
   const tie = byKey(C.scoreItems([premium, twin], C.DEFAULT_WEIGHTS, noZomato));
   assert.equal(tie["b:1"].pillars.value, 50, "all equal -> 0.5");
@@ -251,7 +317,8 @@ const noZomato = { off: ["zomato_rating", "zomato_outlets"] };
   const mlOnly = brandItem("b:7", { milk_pct: 50, vegfat_listed: 0, additives: 1, price_100ml: 30, sugar_100g: 20, satfat_100g: 8, countries: 3, flavours: 10 });
   const mix = C.scoreItems([premium, budget, mlOnly], C.DEFAULT_WEIGHTS, noZomato);
   assert.equal(mix.basis.price, "g");
-  assert.equal(byKey(mix)["b:7"].ranked, false, "a per-100 ml price is never compared with per-100 g prices");
+  assert.ok(mix.formula.leftOut.some((x) => x.field === "price_100g" && x.lacking.some((l) => l.name === "b:7")), "a per-100 ml price is never compared with per-100 g prices");
+  assert.equal(byKey(C.scoreItems([premium, budget, mlOnly], C.DEFAULT_WEIGHTS, { ...noZomato, strict: true }))["b:7"].ranked, false);
 }
 
 // ---------------------------------------------------------------------------------------------- flavour web search

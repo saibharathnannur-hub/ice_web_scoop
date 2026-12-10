@@ -5,7 +5,9 @@
 //     shows on click) or data-score (its formula), and every chart mark carries data-chart with the same value as
 //     the table, so tests can prove charts equal tables
 //   - the CSV exports
-// Missing data is never a 0: an item missing a weighted field is "not ranked", and no value is imputed.
+// Missing data is never a 0. By default a ranking field is used only when every item in the group has a verified
+// value for it; the fields left out are listed with the items that lack them. In strict mode an item missing a
+// weighted field is "not ranked" instead. No value is ever imputed.
 (function (root) {
   "use strict";
 
@@ -49,7 +51,8 @@
   // ------------------------------------------------------------------------------------------- pillars
   const PILLARS = ["quality", "value", "health", "popularity", "range"];
   const PILLAR_LABEL = { quality: "Quality", value: "Value", health: "Health", popularity: "Popularity", range: "Range" };
-  const DEFAULT_WEIGHTS = { quality: 30, value: 20, health: 20, popularity: 15, range: 15 };
+  // Popularity (Zomato, countries) defaults to 0: Zomato data is sparse, so it is opt-in.
+  const DEFAULT_WEIGHTS = { quality: 30, value: 20, health: 20, popularity: 0, range: 15 };
   // Each pillar's fields; "{u}" is the group's basis (g or ml) so price and nutrition are compared like for like.
   const PILLAR_FIELDS = {
     quality: ["milk_pct", "vegfat_listed", "additives"],
@@ -160,18 +163,40 @@
    *   score  = Σ_p w_p · S_p / Σ_p w_p over the weighted pillars with at least one ticked field
    *   S_p    = 100 · mean over the pillar's ticked fields of norm_f
    *   norm_f = (x − min) / (max − min) over the ranked items (1 − that when less is better; 0.5 when all are equal)
-   * An item is ranked only if it has a verified value (n ≥ the minimum) for EVERY ticked field of every weighted
-   * pillar; nothing is imputed. Returns { basis, formula: { pillars: [{ id, weight, fields }], totalWeight },
-   * items: [{ key, name, ranked, rank, total, pillars, norms, values, missing, reason }] }.
+   * Default: a ticked field is used only if EVERY item in the group has a verified value (n ≥ the minimum) for it;
+   * the rest are listed in formula.leftOut with the items that lack them, and a pillar left with no field drops out
+   * (formula.unused). So every item is ranked on the same fields. strict: true keeps every ticked field and leaves
+   * an item missing one "not ranked". Nothing is imputed either way. Returns { basis, formula: { pillars:
+   * [{ id, weight, fields }], totalWeight, leftOut: [{ field, pillar, lacking: [{ name, status, n }] }], unused,
+   * strict }, items: [{ key, name, ranked, rank, total, pillars, norms, values, missing, reason }] }.
    */
-  function scoreItems(items, weights = DEFAULT_WEIGHTS, { off = [], type = null } = {}) {
+  function scoreItems(items, weights = DEFAULT_WEIGHTS, { off = [], type = null, strict = false } = {}) {
     const w = { ...DEFAULT_WEIGHTS, ...(weights || {}) };
     const list = (items || []).filter((i) => !i.missing);
     const groupType = type || list[0]?.type || "brand";
     const basis = chooseBasis(list);
     const offSet = new Set(off);
-    const pillars = PILLARS.map((p) => ({ id: p, weight: Math.max(0, Number(w[p]) || 0), fields: pillarFields(groupType, p, basis).filter((f) => !offSet.has(offKey(f))) }))
-      .filter((p) => p.weight > 0 && p.fields.length);
+    const leftOut = [];
+    const unused = [];
+    const lackingOf = (f) => list.map((i) => ({ i, m: metricOf(i, "verified", f) })).filter(({ m }) => okValue(m) == null)
+      .map(({ i, m }) => ({ name: i.name, status: m?.status || "no_data", n: m?.n ?? 0 }));
+    const pillars = [];
+    for (const p of PILLARS) {
+      const weight = Math.max(0, Number(w[p]) || 0);
+      const ticked = pillarFields(groupType, p, basis).filter((f) => !offSet.has(offKey(f)));
+      if (!(weight > 0) || !ticked.length) continue;
+      let fields = ticked;
+      if (!strict) {
+        fields = [];
+        for (const f of ticked) {
+          const lacking = lackingOf(f);
+          if (lacking.length) leftOut.push({ field: f, pillar: p, lacking });
+          else fields.push(f);
+        }
+        if (!fields.length) { unused.push({ id: p, weight }); continue; }
+      }
+      pillars.push({ id: p, weight, fields });
+    }
     const fields = pillars.flatMap((p) => p.fields);
     const rows = list.map((item) => {
       const values = {};
@@ -209,14 +234,14 @@
     const order = [...ranked].sort((a, b) => b.total - a.total || String(a.name).localeCompare(String(b.name)));
     order.forEach((r, i) => (r.rank = i > 0 && order[i - 1].total === r.total ? order[i - 1].rank : i + 1));
     for (const r of rows) r.reason = explain(r, pillars, ranges, ranked.length);
-    return { basis, formula: { pillars, totalWeight }, items: rows };
+    return { basis, formula: { pillars, totalWeight, leftOut, unused, strict }, items: rows };
   }
   const round = (x, d = 1) => (x == null ? null : Math.round(x * 10 ** d) / 10 ** d);
   const ordinal = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th"}`;
   const short = (f) => (FIELD[f]?.label || f).replace(/ \(.*\)$/, "").toLowerCase();
 
   function explain(r, pillars, ranges, rankedCount) {
-    if (!pillars.length) return "not ranked: no weighted field is ticked";
+    if (!pillars.length) return "not ranked: no weighted field has verified data for every item in this group";
     if (!r.ranked) {
       return `not ranked: ${r.missing.map((m) => `${short(m.field)} ${m.status === "insufficient" ? `has too few verified products (n=${m.n})` : "has no verified data"}`).join("; ")}`;
     }
@@ -385,14 +410,38 @@
     return `<figure class="cmp-radar"><svg viewBox="0 0 ${size} ${size}" role="img" aria-label="${esc(row.name)}: ${esc(ps.map((p) => `${PILLAR_LABEL[p]} ${row.pillars[p]}`).join(", "))}">${rings}${axes}<polygon points="${pts.map((x) => x.join(",")).join(" ")}" style="fill:${color};stroke:${color}" class="cmp-shape"/>${marks}</svg><figcaption>${esc(row.name)}</figcaption></figure>`;
   }
 
+  /** Pillars none of whose fields has a verified value for any item (e.g. Popularity when there is no Zomato data). */
+  function pillarsWithoutData(items) {
+    const out = [];
+    const groups = groupItems((items || []).filter((i) => !i.missing));
+    for (const p of PILLARS) {
+      const has = groups.some((g) => {
+        const basis = chooseBasis(g.items);
+        return pillarFields(g.type, p, basis).some((f) => g.items.some((i) => okValue(metricOf(i, "verified", f)) != null));
+      });
+      if (!has) out.push(p);
+    }
+    return out;
+  }
+
+  /** The ticked fields left out of the score because some item has no verified value for them. */
+  function leftOutText(formula) {
+    const why = (l) => `${esc(l.name)} (${l.status === "insufficient" ? `n=${l.n}` : "no verified data"})`;
+    const lines = (formula.leftOut || []).map((x) => `<li>${esc(FIELD[x.field]?.label || x.field)} [${PILLAR_LABEL[x.pillar]}]: ${x.lacking.map(why).join(", ")}</li>`);
+    const unused = (formula.unused || []).map((p) => `${PILLAR_LABEL[p.id]} (weight ${p.weight})`);
+    if (!lines.length && !unused.length) return "";
+    return `<div class="cmp-leftout" data-left-out-fields><p><b>Left out of the score</b> (no verified value for every item):</p><ul>${lines.join("")}</ul>${unused.length ? `<p>Not used, as none of their fields is left: ${unused.join(", ")}.</p>` : ""}</div>`;
+  }
+
   /** The formula, with this group's weights, fields and basis. */
   function formulaText(score) {
     const { formula, basis } = score;
-    if (!formula.pillars.length) return `<p class="cmp-formula">No weighted pillar has a ticked field, so nothing is ranked.</p>`;
+    const lo = leftOutText(formula);
+    if (!formula.pillars.length) return `<div class="cmp-formula"><p>No weighted pillar has a ticked field with verified data for every item, so nothing is ranked.</p>${lo}</div>`;
     const parts = formula.pillars.map((p) => `${p.weight} × ${PILLAR_LABEL[p.id]}`).join(" + ");
     const defs = formula.pillars.map((p) => `<li><b>${PILLAR_LABEL[p.id]}</b> = 100 × mean(${p.fields.map((f) => `norm(${esc(FIELD[f]?.label || f)}${FIELD[f]?.better === "lower" ? ", less is better" : ""})`).join(", ")})</li>`).join("");
     return `<div class="cmp-formula"><p><b>Score</b> = (${parts}) ÷ ${formula.totalWeight}</p><ul>${defs}</ul>
-      <p class="cmp-sub">norm(x) = (x − min) ÷ (max − min) over the ranked items of this group (1 − that when less is better; 0.5 when all are equal). Only verified values are used, whatever the view. Price is compared per 100 ${basis.price} and nutrition per 100 ${basis.nutrition} here (the unit more of these items have). An item missing any field above is not ranked: nothing is imputed. Equal scores share a rank.</p></div>`;
+      <p class="cmp-sub">norm(x) = (x − min) ÷ (max − min) over the ranked items of this group (1 − that when less is better; 0.5 when all are equal). Only verified values are used, whatever the view. Price is compared per 100 ${basis.price} and nutrition per 100 ${basis.nutrition} here (the unit more of these items have). ${formula.strict ? "An item missing any field above is not ranked." : "Every item here has a verified value for each field above."} Nothing is imputed. Equal scores share a rank.</p>${lo}</div>`;
   }
 
   function rankTable(group, score, colors) {
@@ -441,7 +490,14 @@
   // ------------------------------------------------------------------------------------------- popovers
   const EXTRACTION = { api: "the source's own data (API)", structured: "structured page data", manual: "entered by hand", regex: "parsed from label text", llm: "read by a model, checked against the page" };
   /** The popover for one metric: what it is, how it was computed, and its sources (all, when `all` is given). */
-  function sourcesHtml(metric, { name = "", field = "", mode = "verified", fx = null, minN = 3, all = null } = {}) {
+  const OPEN_LICENSE_NAMES = ["ODbL-1.0", "CC0-1.0", "public-domain"];
+  /** "proprietary (not in the open dataset)" or "ODbL-1.0 (open dataset)". */
+  function licenseTag(license) {
+    return OPEN_LICENSE_NAMES.includes(license)
+      ? `<span class="cmp-lic cmp-lic-open" data-license="${esc(license)}">${esc(license)} (open dataset)</span>`
+      : `<span class="cmp-lic cmp-lic-prop" data-license="proprietary">proprietary (not in the open dataset)</span>`;
+  }
+  function sourcesHtml(metric,{ name = "", field = "", mode = "verified", fx = null, minN = 3, all = null } = {}) {
     const label = FIELD[field]?.label || field;
     const head = `<p class="cmp-pop-title"><b>${esc(name)}</b>: ${esc(label)} <small>(${mode === "verified" ? "verified only" : "incl. estimated / medium confidence"})</small></p>`;
     if (!metric) return head + `<p>No data.</p>`;
@@ -454,7 +510,7 @@
     const list = all || metric.sources || [];
     const rows = list.map((s) => `<li><span class="cmp-pop-v">${typeof s.value === "number" && metric.agg !== "count" ? esc(withUnit(field, round(s.value, Math.max(2, FIELD[field]?.digits ?? 2)))) : esc(s.label || "")}</span>
       ${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.product || s.url)}</a>` : esc(s.product || "")}
-      <div class="cmp-sub">${esc(s.source || "unknown source")} · ${esc(EXTRACTION[s.extraction] || s.extraction || "method unknown")} · ${s.fetched ? `fetched ${esc(String(s.fetched).slice(0, 10))}` : "fetch date unknown"} · ${esc(s.confidence || "?")} confidence${s.kind ? ` · ${esc(s.kind)}` : ""}${s.observed ? ` · price seen ${esc(s.observed)}` : ""}${s.note ? ` · ${esc(s.note)}` : ""}</div>
+      <div class="cmp-sub">${esc(s.source || "unknown source")} · ${esc(EXTRACTION[s.extraction] || s.extraction || "method unknown")} · ${s.fetched ? `fetched ${esc(String(s.fetched).slice(0, 10))}` : "fetch date unknown"} · ${esc(s.confidence || "?")} confidence${s.kind ? ` · ${esc(s.kind)}` : ""}${s.observed ? ` · price seen ${esc(s.observed)}` : ""}${s.license ? ` · ${licenseTag(s.license)}` : ""}${s.note ? ` · ${esc(s.note)}` : ""}</div>
       ${s.price ? `<div class="cmp-sub">${esc(fmt(s.price.amount, 2))} ${esc(s.price.currency)} for ${esc(fmt(s.price.quantity, 2))} ${esc(s.price.unit)} = ${esc(fmt(s.price.per100, 4))} ${esc(s.price.currency)} per 100 ${esc(s.price.unit)}${s.price.currency !== "INR" ? ` × ₹${esc(fmt(s.price.rate, 4))} per ${esc(s.price.currency)} (${esc(s.price.rateSource || "")}, ${esc(s.price.rateDate || "")})` : ""}</div>` : ""}
       ${s.detail?.length ? `<div class="cmp-sub">${esc(s.detail.slice(0, 12).join("; "))}</div>` : ""}</li>`).join("");
     const more = !all && metric.sourcesTotal > list.length ? `<button type="button" class="cmp-more" data-more="1">Show all ${metric.sourcesTotal} sources</button>` : "";
@@ -490,7 +546,9 @@
           continue;
         }
         const r = byKey.get(i.key);
-        const head = [g.label, i.type, i.key, i.name, mode, r.rank ?? "not ranked", r.total ?? "", r.reason];
+        const lo = [...new Set((score.formula.leftOut || []).map((x) => x.field))];
+        const why = r.reason + (r.ranked ? `; scored on: ${score.formula.pillars.flatMap((p) => p.fields).join(" ")}` : "") + (lo.length ? `; left out (not verified for every item): ${lo.join(" ")}` : "");
+        const head = [g.label, i.type, i.key, i.name, mode, r.rank ?? "not ranked", r.total ?? "", why];
         for (const [f, m] of Object.entries(i.views?.[mode]?.metrics || {})) {
           rows.push([...head, f, FIELD[f]?.label || f, m.status === "ok" ? m.value : "", m.status, m.n ?? "", m.status === "ok" ? m.min ?? "" : "", m.status === "ok" ? m.max ?? "" : "", m.kind || "", m.confidence || "", m.sourcesTotal ?? 0, fx?.date || "", fx?.source || ""]);
         }
@@ -500,9 +558,9 @@
   }
   /** Every source behind one metric, as CSV. */
   function sourcesCsv(key, field, mode, metric) {
-    const rows = [["item", "field", "view", "product_id", "product", "value", "source", "url", "extraction", "fetched", "confidence", "kind", "note", "price", "currency", "quantity", "unit", "rate_inr", "rate_date", "rate_source"]];
+    const rows = [["item", "field", "view", "product_id", "product", "value", "source", "url", "extraction", "fetched", "confidence", "kind", "license", "note", "price", "currency", "quantity", "unit", "rate_inr", "rate_date", "rate_source"]];
     for (const s of metric?.sources || []) {
-      rows.push([key, field, mode, s.pid ?? "", s.product ?? "", typeof s.value === "number" ? s.value : s.label ?? s.value ?? "", s.source ?? "", s.url ?? "", s.extraction ?? "", s.fetched ?? "", s.confidence ?? "", s.kind ?? "", s.note ?? "",
+      rows.push([key, field, mode, s.pid ?? "", s.product ?? "", typeof s.value === "number" ? s.value : s.label ?? s.value ?? "", s.source ?? "", s.url ?? "", s.extraction ?? "", s.fetched ?? "", s.confidence ?? "", s.kind ?? "", s.license ?? "", s.note ?? "",
         s.price?.amount ?? "", s.price?.currency ?? "", s.price?.quantity ?? "", s.price?.unit ?? "", s.price?.rate ?? "", s.price?.rateDate ?? "", s.price?.rateSource ?? ""]);
     }
     return rows.map((r) => r.map(csvCell).join(",")).join("\n") + "\n";
@@ -510,7 +568,7 @@
 
   root.CompareCore = {
     TYPES, GROUP_ORDER, GROUP_LABEL, MODES, PILLARS, PILLAR_LABEL, PILLAR_FIELDS, DEFAULT_WEIGHTS, FIELD, CATS, CAT_LABEL, RANK_FIELDS, BAR_FIELDS, minN: 3,
-    itemKey, parseKey, encodeWeights, decodeWeights, buildCompareQuery, parseCompareQuery, groupItems, chooseBasis, scoreItems,
+    itemKey, parseKey, encodeWeights, decodeWeights, buildCompareQuery, parseCompareQuery, groupItems, chooseBasis, scoreItems, pillarsWithoutData,
     renderGroup, cell, barChart, radar, sourcesHtml, scoreHtml, formulaText, toCsv, sourcesCsv, srcRef, fmt, withUnit, offKey, pillarFields, applicable,
   };
 })(typeof window !== "undefined" ? window : globalThis);

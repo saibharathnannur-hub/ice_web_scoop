@@ -26,6 +26,7 @@ import { QueryError } from "./queries.js";
 import { resolveFlavourQuery, flavourMatchCondition } from "./flavourSearch.js";
 import { CATEGORIES, categoryShares, ingredientCategory, labelFacts } from "./ingredientCategories.js";
 import { normalizeEntityName } from "./normalize.js";
+import { isProprietaryUrl, licenseOf } from "./licenses.js";
 import { productConfidence, rowConfidence } from "./provenance.js";
 import { inrRates, toInr } from "../fx.js";
 
@@ -336,8 +337,10 @@ export function buildMetric(field, contributions, { single = false, full = false
   const digits = def.digits ?? 1;
   const list = contributions;
   const base = { field, unit: def.unit, agg: single ? "value" : def.agg };
-  const sources = full ? list : list.slice(0, MAX_SOURCES);
-  const meta = { confidence: worstOf(list.map((c) => c.confidence)), kind: kindOf(list), sources, sourcesTotal: list.length };
+  // Each source says its licence: open (ODbL / CC0 / public domain, in the open export) or proprietary (Zomato,
+  // Google Shopping, brand sites, live scans: shown here, never exported).
+  const sources = (full ? list : list.slice(0, MAX_SOURCES)).map((c) => ({ ...c, license: c.license && !isProprietaryUrl(c.url) ? c.license : licenseOf(c.source, c.url) }));
+  const meta ={ confidence: worstOf(list.map((c) => c.confidence)), kind: kindOf(list), sources, sourcesTotal: list.length };
   if (def.agg === "count") {
     const distinct = new Set(list.map((c) => c.value));
     if (field === "products") return { ...base, ...meta, status: list.length ? "ok" : "no_data", value: list.length, n: list.length };

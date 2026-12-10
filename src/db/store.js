@@ -20,7 +20,7 @@ import { extractionFor, ingredientExtraction } from "./provenance.js";
 const RANK = (col) => sql`(CASE ${col} WHEN 'llm' THEN 0 WHEN 'regex' THEN 1 WHEN 'manual' THEN 2 WHEN 'structured' THEN 2 WHEN 'api' THEN 3 END)`;
 const weakerOf = (a, b) => sql`(CASE WHEN ${a} IS NULL THEN ${b} WHEN ${b} IS NULL THEN ${a} WHEN ${RANK(b)} < ${RANK(a)} THEN ${b} ELSE ${a} END)`;
 const strongerOf = (a, b) => sql`(CASE WHEN ${a} IS NULL THEN ${b} WHEN ${b} IS NULL THEN ${a} WHEN ${RANK(b)} > ${RANK(a)} THEN ${b} ELSE ${a} END)`;
-import { licenseFor } from "./licenses.js";
+import { isProprietaryUrl, licenseFor, licenseOf } from "./licenses.js";
 
 /** Nutrition fields, per 100 g / ml, in the order of the nutrition table's columns. */
 export const NUTRIENTS = ["energyKcal", "fat", "saturatedFat", "carbohydrates", "sugars", "fiber", "proteins", "salt"];
@@ -419,7 +419,7 @@ export class Store {
                    coalesce(${pr.quantity ?? null}::real, p.quantity), coalesce(${pr.unit ?? null}, p.quantity_unit),
                    coalesce(${perKgL}::numeric, round(${pr.price}::numeric * 1000 / nullif(p.quantity, 0)::numeric, 2)),
                    ${pr.date ?? null}, ${pr.country ?? null}, ${pr.sourceName}, ${pr.sourceUrl ?? null},
-                   ${pr.externalId ?? null}, ${pr.license ?? licenseFor(pr.sourceName)}, ${extractionFor(pr.sourceName)}
+                   ${pr.externalId ?? null}, ${isProprietaryUrl(pr.sourceUrl) ? "proprietary" : pr.license ?? licenseFor(pr.sourceName)}, ${extractionFor(pr.sourceName)}
             FROM products p WHERE p.id = ${productId}
             ON CONFLICT (source_name, external_id) DO UPDATE SET product_id = EXCLUDED.product_id, price = EXCLUDED.price,
               currency = EXCLUDED.currency, quantity = EXCLUDED.quantity, unit = EXCLUDED.unit, price_per_kg_l = EXCLUDED.price_per_kg_l,
@@ -458,7 +458,7 @@ export class Store {
       if (!seen.has(k) || (raw != null && seen.get(k)[2] == null)) seen.set(k, [type, id, raw]);
     }
     if (!seen.size) return;
-    const license = licenseFor(sourceName);
+    const license = licenseOf(sourceName, url);
     const values = sql.join(
       [...seen.values()].map(
         ([type, id, raw]) => sql`(${type}, ${id}, ${url}, ${sourceName}, ${raw == null ? null : JSON.stringify(raw)}::jsonb, ${license})`
