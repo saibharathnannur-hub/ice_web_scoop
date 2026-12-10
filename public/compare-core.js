@@ -468,6 +468,20 @@
   }
 
   /** The HTML of one group's section of the panel. */
+  // Short names for the ranking banner ("price" stands for price per 100 g and per 100 ml).
+  const SHORT = { milk_pct: "milk %", vegfat_listed: "vegetable fat", additives: "additives", price: "price", sugar: "sugar", satfat: "sat fat",
+    zomato_rating: "Zomato rating", zomato_outlets: "Zomato outlets", countries: "countries", flavours: "flavour count", brands: "brand count" };
+  const andList = (xs) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+  const RANK_BANNER_MIN = 5;
+  /** A visible warning above a ranking that rests on fewer than RANK_BANNER_MIN verified fields. */
+  function thinRankingBanner(score) {
+    const used = [...new Set(score.formula.pillars.flatMap((p) => p.fields).map(offKey))];
+    if (!score.items.some((r) => r.ranked) || used.length >= RANK_BANNER_MIN) return "";
+    const out = [...new Set((score.formula.leftOut || []).map((x) => offKey(x.field)))].filter((f) => !used.includes(f));
+    const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+    return `<p class="cmp-thin" role="note" data-thin-ranking="${used.length}"><b>Ranked on ${used.length} verified field${used.length === 1 ? "" : "s"} (${esc(andList(used.map((f) => SHORT[f] || f)))}).</b>${out.length ? ` ${esc(cap(andList(out.map((f) => SHORT[f] || f))))} ${out.length === 1 ? "is" : "are"} excluded: not enough verified data.` : ""}</p>`;
+  }
+
   function renderGroup(group, { mode = "verified", weights = DEFAULT_WEIGHTS, off = [] } = {}) {
     const present = group.items.filter((i) => !i.missing);
     const score = scoreItems(group.items, weights, { off, type: group.type });
@@ -477,6 +491,7 @@
     const bars = present.length ? shownFields(present, mode, BAR_FIELDS, group.type).shown.map((f) => barChart(present, mode, f, (i) => colors.get(i.key))).join("") : "";
     return `<section class="cmp-group" data-group="${group.type}">
       <h3>${esc(group.label)} <small>${group.items.length}</small></h3>
+      ${thinRankingBanner(score)}
       ${rankTable(group, score, colors)}
       <details class="cmp-formula-box"><summary>Formula and weights for this group</summary>${formulaText(score)}</details>
       ${rankedRows.length ? `<div class="cmp-radars">${rankedRows.map((r) => radar(r, score.formula, colors.get(r.key))).join("")}</div>` : ""}
@@ -568,7 +583,7 @@
 
   root.CompareCore = {
     TYPES, GROUP_ORDER, GROUP_LABEL, MODES, PILLARS, PILLAR_LABEL, PILLAR_FIELDS, DEFAULT_WEIGHTS, FIELD, CATS, CAT_LABEL, RANK_FIELDS, BAR_FIELDS, minN: 3,
-    itemKey, parseKey, encodeWeights, decodeWeights, buildCompareQuery, parseCompareQuery, groupItems, chooseBasis, scoreItems, pillarsWithoutData,
+    itemKey, parseKey, encodeWeights, decodeWeights, buildCompareQuery, parseCompareQuery, groupItems, chooseBasis, scoreItems, pillarsWithoutData, thinRankingBanner,
     renderGroup, cell, barChart, radar, sourcesHtml, scoreHtml, formulaText, toCsv, sourcesCsv, srcRef, fmt, withUnit, offKey, pillarFields, applicable,
   };
 })(typeof window !== "undefined" ? window : globalThis);

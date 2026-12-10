@@ -305,6 +305,19 @@ const noZomato = { off: ["zomato_rating", "zomato_outlets"] };
   for (const x of rows) assert.equal(x.total, Math.round((r.formula.pillars.reduce((a, p) => a + p.weight * x.pillars[p.id], 0) / r.formula.totalWeight) * 10) / 10);
   const zOnly = four.map((it) => ({ ...it, views: { ...it.views, verified: { metrics: { ...it.views.verified.metrics, countries: metric("countries", null) } } } }));
   assert.deepEqual(plain(C.pillarsWithoutData(zOnly)), ["popularity"], "no Zomato and no countries: popularity shows no data");
+  // Fewer than 5 fields: a visible banner above the ranking says which fields it rests on and which are excluded.
+  const banner = C.thinRankingBanner(r);
+  assert.equal(banner.replace(/<[^>]+>/g, ""),
+    "Ranked on 3 verified fields (vegetable fat, additives and flavour count). Milk %, price, sugar and sat fat are excluded: not enough verified data.");
+  const html = C.renderGroup({ type: "brand", label: "Brands", items: four });
+  assert.ok(html.indexOf("data-thin-ranking=\"3\"") > -1 && html.indexOf("data-thin-ranking") < html.indexOf("cmp-rank"), "the banner sits above the ranking table");
+  // Five or more fields: no banner.
+  const rich = [premium, budget];
+  assert.equal(C.thinRankingBanner(C.scoreItems(rich, C.DEFAULT_WEIGHTS)), "", "a ranking on 5+ fields has no banner");
+  const two = [brandItem("b:8", { vegfat_listed: 10, additives: 2 }), brandItem("b:9", { vegfat_listed: 20, additives: 3 })];
+  assert.equal(C.thinRankingBanner(C.scoreItems(two, C.DEFAULT_WEIGHTS)).replace(/<[^>]+>/g, ""),
+    "Ranked on 2 verified fields (vegetable fat and additives). Milk %, price, sugar, sat fat and flavour count are excluded: not enough verified data.");
+  assert.equal(C.thinRankingBanner(C.scoreItems([brandItem("b:10", {}), brandItem("b:11", {})], C.DEFAULT_WEIGHTS)), "", "nothing ranked: no banner (the rows say why)");
 }
 {
   const a = brandItem("b:5", { milk_pct: null, vegfat_listed: 0, additives: 1, price_100g: 40, sugar_100g: 20, satfat_100g: 8, countries: 3, flavours: 10 }, { milk_pct: 70 });
