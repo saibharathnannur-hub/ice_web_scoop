@@ -45,7 +45,7 @@ async function load() {
     $("cmp-out").innerHTML = `<div class="table-wrap"><table class="db-table"><thead><tr>
       <th>Brand</th><th>Segment</th><th>Cities</th><th>Flavours</th><th>Price / 100 ml</th><th>Zomato</th></tr></thead><tbody>
       ${d.brands.map((b) => `<tr>
-        <td><a href="database.html?q=${encodeURIComponent(b.name)}&type=brand">${esc(b.name)}</a>${b.website ? `<br><a class="db-muted" href="${esc(b.website)}" target="_blank" rel="noopener">site</a>` : ""}</td>
+        <td><a href="database.html?q=${encodeURIComponent(b.name)}&type=brand">${esc(b.name)}</a> ${window.Compare ? window.Compare.button({ type: "brand", id: b.id, label: b.name }) : ""}${b.website ? `<br><a class="db-muted" href="${esc(b.website)}" target="_blank" rel="noopener">site</a>` : ""}</td>
         <td>${esc(SEGMENT_LABEL[b.segment] || "–")}</td>
         <td>${esc(b.cities.join(", ") || "–")}</td>
         <td>${b.flavours}<br><span class="db-muted">${b.products} products</span></td>

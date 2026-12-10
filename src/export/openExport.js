@@ -23,7 +23,7 @@ import { once } from "node:events";
 import { finished } from "node:stream/promises";
 import { sql } from "drizzle-orm";
 import { rowsOf } from "../db/client.js";
-import { OPEN_LICENSES, SOURCE_LICENSES } from "../db/licenses.js";
+import { OPEN_LICENSES, PROPRIETARY_URL_PATTERN, SOURCE_LICENSES } from "../db/licenses.js";
 import { productConfidence, rowConfidence } from "../db/provenance.js";
 
 const PAGE = 5000;
@@ -33,12 +33,14 @@ const OPEN_SOURCE_NAMES = Object.keys(SOURCE_LICENSES).filter((s) => OPEN_LICENS
 const inList = (values) => sql.join(values.map((v) => sql`${v}`), sql`, `);
 const OPEN_LICENSE = sql`(${inList(OPEN_LICENSE_LIST)})`;
 const OPEN_SOURCE = sql`(${inList(OPEN_SOURCE_NAMES)})`;
+// A Zomato or Google Shopping URL is proprietary even if its row's licence says otherwise.
+const OPEN_URL = (col) => sql`COALESCE(${sql.raw(col)}, '') !~* ${PROPRIETARY_URL_PATTERN}`;
 
 // A product is open when one of its sources is open, none is proprietary, no model read its fields and it isn't
 // hidden as unverified. highOnly: and its confidence is "high".
-const productFilter = ({ highOnly = false } = {}) => sql`(EXISTS (SELECT 1 FROM sources s WHERE s.entity_type = 'product' AND s.entity_id = p.id AND s.license IN ${OPEN_LICENSE})
+const productFilter = ({ highOnly = false } = {}) => sql`(EXISTS (SELECT 1 FROM sources s WHERE s.entity_type = 'product' AND s.entity_id = p.id AND s.license IN ${OPEN_LICENSE} AND ${OPEN_URL("s.url")})
   AND NOT EXISTS (SELECT 1 FROM sources s WHERE s.entity_type = 'product' AND s.entity_id = p.id
-    AND COALESCE(s.license, CASE WHEN s.source_name IN ${OPEN_SOURCE} THEN 'ODbL-1.0' ELSE 'proprietary' END) NOT IN ${OPEN_LICENSE}
+    AND (COALESCE(s.license, CASE WHEN s.source_name IN ${OPEN_SOURCE} THEN 'ODbL-1.0' ELSE 'proprietary' END) NOT IN ${OPEN_LICENSE} OR NOT ${OPEN_URL("s.url")})
     AND s.raw_json->>'pricesOnly' IS DISTINCT FROM 'true')
   AND p.status <> 'unverified' AND p.extraction IS DISTINCT FROM 'llm'${highOnly ? sql` AND ${HIGH_PRODUCT}` : sql``})`;
 // products.confidence is set by scripts/audit-trust.js; a row stored since then gets the same rule here
@@ -57,12 +59,12 @@ export function tablesFor({ highOnly = false } = {}) {
   const OPEN_BRAND_IDS = highOnly
     ? sql`(SELECT p.brand_id FROM products p WHERE ${OPEN_PRODUCT})`
     : sql`(
-    SELECT b.id FROM brands b WHERE b.status <> 'unverified' AND EXISTS (SELECT 1 FROM sources s WHERE s.entity_type = 'brand' AND s.entity_id = b.id AND s.license IN ${OPEN_LICENSE})
+    SELECT b.id FROM brands b WHERE b.status <> 'unverified' AND EXISTS (SELECT 1 FROM sources s WHERE s.entity_type = 'brand' AND s.entity_id = b.id AND s.license IN ${OPEN_LICENSE} AND ${OPEN_URL("s.url")})
     UNION SELECT p.brand_id FROM products p WHERE ${OPEN_PRODUCT})`;
   const OPEN_COMPANY_IDS = highOnly
     ? sql`(SELECT b.company_id FROM brands b WHERE b.id IN ${OPEN_BRAND_IDS} AND b.company_id IS NOT NULL)`
     : sql`(
-    SELECT c.id FROM companies c WHERE EXISTS (SELECT 1 FROM sources s WHERE s.entity_type = 'company' AND s.entity_id = c.id AND s.license IN ${OPEN_LICENSE})
+    SELECT c.id FROM companies c WHERE EXISTS (SELECT 1 FROM sources s WHERE s.entity_type = 'company' AND s.entity_id = c.id AND s.license IN ${OPEN_LICENSE} AND ${OPEN_URL("s.url")})
     UNION SELECT b.company_id FROM brands b WHERE b.id IN ${OPEN_BRAND_IDS} AND b.company_id IS NOT NULL)`;
   const OPEN_FLAVOUR_IDS = sql`(SELECT p.flavour_id FROM products p WHERE ${OPEN_PRODUCT})`;
   const keepHigh = highOnly ? (row) => row.confidence === "high" : null;
@@ -168,7 +170,7 @@ export function tablesFor({ highOnly = false } = {}) {
         json_build_object('extraction', p.extraction, 'status', p.status, 'quality_flags', p.quality_flags, 'confidence', p.confidence,
           'ingredients_quality', p.ingredients_quality, 'has_evidence', p.evidence IS NOT NULL) AS p
       FROM prices pr JOIN products p ON p.id = pr.product_id
-      WHERE pr.license IN ${OPEN_LICENSE} AND pr.product_id IN ${OPEN_PRODUCT_IDS} AND pr.extraction IS DISTINCT FROM 'llm' AND pr.id > ${after}
+      WHERE pr.license IN ${OPEN_LICENSE} AND ${OPEN_URL("pr.source_url")} AND pr.product_id IN ${OPEN_PRODUCT_IDS} AND pr.extraction IS DISTINCT FROM 'llm' AND pr.id > ${after}
       ORDER BY pr.id LIMIT ${PAGE}`,
   },
   {
@@ -176,7 +178,7 @@ export function tablesFor({ highOnly = false } = {}) {
     columns: { id: "int", entity_type: "string", entity_id: "int", source: "string", url: "string", license: "string", fetched_at: "timestamp" },
     page: (after) => sql`SELECT s.id, s.entity_type, s.entity_id, s.source_name AS source, s.url, s.license, s.fetched_at
       FROM sources s
-      WHERE s.license IN ${OPEN_LICENSE} AND s.id > ${after}
+      WHERE s.license IN ${OPEN_LICENSE} AND ${OPEN_URL("s.url")} AND s.id > ${after}
         AND ((s.entity_type = 'product' AND s.entity_id IN ${OPEN_PRODUCT_IDS})
           OR (s.entity_type = 'brand' AND s.entity_id IN ${OPEN_BRAND_IDS})
           OR (s.entity_type = 'company' AND s.entity_id IN ${OPEN_COMPANY_IDS})

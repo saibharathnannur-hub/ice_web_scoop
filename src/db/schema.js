@@ -227,7 +227,7 @@ export const prices = pgTable(
   {
     id: serial("id").primaryKey(),
     productId: integer("product_id").notNull().references(() => products.id, { onDelete: "cascade" }),
-    price: numeric("price", { precision: 12, scale: 2 }).notNull(),
+    price: numeric("price", { precision: 12, scale: 4 }).notNull(), // shelf prices can be sub-cent ("2.205 EUR")
     currency: text("currency").notNull(),
     quantity: real("quantity"), // the pack's net quantity in `unit`
     unit: text("unit"), // g | ml

@@ -152,5 +152,44 @@ assert.equal(fs.readFileSync(path.join(high, "nutrition.csv"), "utf8").trim().sp
 fs.rmSync(out2, { recursive: true, force: true });
 fs.rmSync(high, { recursive: true, force: true });
 
+// ---------------------------------------------------------------------------------------------- Zomato / Google Shopping
+// Rows read off Zomato menus and Google Shopping listings (as the Ibaco rows are) are proprietary and never exported,
+// even when the same product also has an open source, and even if a row's stored licence says otherwise.
+{
+  const { isProprietaryUrl, licenseOf } = await import("../src/db/licenses.js");
+  assert.ok(isProprietaryUrl("https://www.zomato.com/bangalore/ibaco-1/order"));
+  assert.ok(isProprietaryUrl("https://www.google.com/shopping/product/123"));
+  assert.ok(isProprietaryUrl("https://www.google.co.in/search?q=ibaco&tbm=shop"));
+  assert.ok(!isProprietaryUrl("https://world.openfoodfacts.org/product/3000000000004"));
+  assert.equal(licenseOf("openfoodfacts", "https://www.zomato.com/x"), "proprietary", "the URL wins over the source name");
+  assert.equal(licenseOf("openfoodfacts", "https://world.openfoodfacts.org/product/1"), "ODbL-1.0");
+
+  const { productId: zomatoId } = await ingest(store, { sourceName: "live-scan", url: "https://www.zomato.com/kochi/ibaco-menu",
+    brand: { name: "Ibaco" }, product: { productName: "Ibaco Tender Coconut Menu Scoop", price: 120, currency: "INR" } });
+  const { productId: shopId } = await ingest(store, { sourceName: "live-scan", url: "https://www.google.com/shopping/product/987",
+    brand: { name: "Ibaco" }, product: { productName: "Ibaco Belgian Chocolate Tub", size: "500 ml", sizeMl: 500, price: 399, currency: "INR" } });
+  // An open product that also got a Zomato row, and one whose Zomato row was mislabelled ODbL.
+  const { productId: bothId } = await ingest(store, offRec("3000000000059", "Zeta Glace Pistache"));
+  const { productId: sameId } = await ingest(store, { sourceName: "live-scan", url: "https://www.zomato.com/x/zeta-menu", brand: { name: "Zeta Glace" },
+    product: { productName: "Zeta Glace Pistache", barcode: "3000000000059", price: 150, currency: "INR" } });
+  assert.equal(sameId, bothId, "the Zomato row lands on the same product");
+  const { productId: mislabelledId } = await ingest(store, offRec("3000000000066", "Zeta Glace Noisette"));
+  await db.execute(sql`INSERT INTO sources (entity_type, entity_id, url, source_name, license) VALUES ('product', ${mislabelledId}, 'https://www.zomato.com/y/zeta', 'openfoodfacts', 'ODbL-1.0')`);
+  const lic = (await db.execute(sql`SELECT entity_id, license FROM sources WHERE entity_type = 'product' AND entity_id IN (${zomatoId}, ${shopId}, ${bothId}) AND (url LIKE '%zomato%' OR url LIKE '%google%')`)).rows;
+  assert.ok(lic.length >= 3 && lic.every((r) => r.license === "proprietary"), "Zomato and Google Shopping rows are stored as proprietary");
+
+  const out3 = fs.mkdtempSync(path.join(os.tmpdir(), "open-export-prop-"));
+  await exportOpen(db, out3, { formats: ["json", "csv"] });
+  const ids = new Set(readFrom(out3, "products").map((x) => x.id));
+  for (const bad of [zomatoId, shopId, bothId, mislabelledId]) assert.ok(!ids.has(bad), `product ${bad} with a Zomato / Google Shopping source is exported`);
+  assert.ok(ids.has(openId), "open products are still exported");
+  for (const file of fs.readdirSync(out3)) {
+    const bytes = fs.readFileSync(path.join(out3, file));
+    const text = (file.endsWith(".gz") ? zlib.gunzipSync(bytes) : bytes).toString("utf8");
+    assert.ok(!/zomato\.com|google\.com\/shopping|Ibaco|Pistache|Noisette/.test(text), `${file} leaks a Zomato / Google Shopping row`);
+  }
+  fs.rmSync(out3, { recursive: true, force: true });
+}
+
 await handle.close();
 console.log("Open export checks passed.");

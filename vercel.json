@@ -29,6 +29,9 @@
     },
     "api/flavour.js": {
       "maxDuration": 120
+    },
+    "api/flavour-web.js": {
+      "maxDuration": 300
     }
   },
   "rewrites": [

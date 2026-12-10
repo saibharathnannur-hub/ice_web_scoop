@@ -56,6 +56,30 @@ const companyId = (JSON.stringify(search).match(/"companyId":(\d+)/) || JSON.str
 if (companyId) await check("db company", `/api/db/company?id=${companyId}`);
 await check("db flavours", "/api/db/flavours?family=Chocolate");
 await check("db unknown route", "/api/db/nope", { expect: 404 });
+await check("methodology page", "/methodology.html", { test: (t) => has(String(t).includes("How we compare"), "") });
+await check("db methodology", "/api/db/methodology", { test: (d) => has(d.minN === 3 && d.mapping?.length > 5 && d.fx?.rates?.EUR, `${d.mapping?.length} mapping rules, fx ${d.fx?.date}`) });
+await check("db compare", "/api/db/compare?items=b:47,f:pistachio", {
+  test: (d) => has(d.items?.length === 2 && d.items.every((i) => i.views?.verified?.metrics?.products), `${d.items?.map((i) => `${i.name} ${i.views?.verified?.metrics?.products?.value}`).join(", ")}`),
+});
+await check("db compare-sources", "/api/db/compare-sources?item=b:47&field=sugar_100g&mode=verified", {
+  test: (d) => has(d.metric && d.metric.sources.length === d.metric.sourcesTotal && d.metric.sources.every((s) => s.url && s.license), `${d.metric?.sourcesTotal} sources`),
+});
+// The default weights rank Amul, Havmor, Vadilal and Häagen-Dazs (ranking code from the served compare-core.js).
+{
+  const core = await fetch(`${BASE}/compare-core.js`, { headers }).then((r) => r.text()).catch(() => "");
+  const sandbox = { URLSearchParams };
+  sandbox.window = sandbox;
+  try { (await import("node:vm")).runInNewContext(core, sandbox); } catch {}
+  const C = sandbox.CompareCore;
+  await check("compare default ranking", `/api/db/compare?items=${encodeURIComponent("b:392,b:478,b:600,b:47")}`, {
+    test: (d) => {
+      const s = C?.scoreItems(d.items, C.DEFAULT_WEIGHTS, { type: "brand" });
+      const rows = s?.items || [];
+      return has(rows.length === 4 && rows.every((r) => r.ranked) && C.DEFAULT_WEIGHTS.popularity === 0,
+        rows.map((r) => `${r.rank ?? "–"} ${r.name}`).join(", ") + ` on ${s?.formula.pillars.flatMap((p) => p.fields).join(" ")}`);
+    },
+  });
+}
 
 const lookup = await check("brand lookup (DB)", `/api/db/lookup?name=${encodeURIComponent("Ben & Jerry's")}`, {
   test: (d) => {

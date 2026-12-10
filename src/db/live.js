@@ -16,6 +16,7 @@ import { fetchCompanySales } from "../companySales.js";
 import { scanSite, ScanError } from "../scan.js";
 import { compareWithMyBrand } from "../compare.js";
 import { searchFlavourStored, searchFlavourOnline, onlineCacheKey } from "./flavourSearch.js";
+import { findFlavourBrandPages } from "../flavourWeb.js";
 import { recordFromProduct } from "../crawler/adapters/openfoodfacts.js";
 import { politeFetch } from "../crawler/http.js";
 import { QueryError } from "./queries.js";
@@ -230,6 +231,52 @@ export async function flavourSearch(text, { country = null, online = false, fres
     if (hit) onlineInfo = { ...pickOnline(hit.payload), searchedAt: hit.fetchedAt, fromCache: true };
   }
   return { ...result, online: onlineInfo && { ...onlineInfo, source: "Open Prices product list (Open Food Facts data, ODbL)" } };
+}
+
+/**
+ * Flavour web search, for a flavour the database has nothing (or little) on: Tavily finds brand pages that mention
+ * it, Gemini picks up to three brand-owned ones (from the results only), and each is scanned with scanAndStore, so
+ * its rows pass the same grounding check as a brand scan before they are shown. The answer is the stored flavour
+ * search re-read afterwards, plus `web`: { searchedAt, fromCache, query, sites: [{ brand, url, rows, grounded, error }] }.
+ * A query searched within MAX_AGE.flavourweb is answered from the tables without new searches unless `fresh`.
+ */
+export async function flavourWebSearch(text, { country = null, fresh = false, find = findFlavourBrandPages, scan = scanAndStore } = {}) {
+  const db = await dbOrNull();
+  if (!db) throw new QueryError("The database isn't set up on this deployment yet (no DATABASE_URL).", 503);
+  const before = await searchFlavourStored(db, text, { country });
+  const key = `${onlineCacheKey(before)}|${String(country || "").toLowerCase()}`;
+  const searched = await cached(
+    "flavourweb",
+    key,
+    async () => {
+      const found = await find(String(text), { country });
+      const sites = await Promise.all(
+        found.picks.map(async ({ brand, url }) => {
+          try {
+            const r = await scan([url], { brand });
+            // rows = product-size rows checked against the page (a cached scan was checked when it was first read)
+            return { brand: r?.brand || brand, url, rows: r?._grounding?.checked ?? r?.products?.length ?? 0, grounded: r?._grounding?.grounded ?? null };
+          } catch (err) {
+            return { brand, url, rows: 0, grounded: null, error: String(err?.message || err).slice(0, 200) };
+          }
+        })
+      );
+      return { query: found.query, candidates: found.candidates, sites };
+    },
+    { fresh }
+  );
+  const result = searched._cache?.hit ? before : await searchFlavourStored(db, text, { country });
+  return {
+    ...result,
+    web: {
+      searchedAt: searched._cache?.fetchedAt ?? null,
+      fromCache: Boolean(searched._cache?.hit),
+      query: searched.query,
+      candidates: searched.candidates ?? 0,
+      sites: searched.sites || [],
+      source: "brand websites found by web search, read live; only rows whose name, price and size are on the page are shown",
+    },
+  };
 }
 
 const pickOnline = (p) => ({ found: p?.found ?? 0, saved: p?.saved ?? 0, terms: p?.terms ?? [] });

@@ -17,3 +17,14 @@ export const OPEN_LICENSES = new Set(["ODbL-1.0", "CC0-1.0", "public-domain"]);
 export function licenseFor(sourceName) {
   return SOURCE_LICENSES[sourceName] ?? "proprietary";
 }
+
+// Pages whose content is never open, whatever source name a row was stored under: Zomato (menus, outlets, ratings)
+// and Google Shopping listings. One pattern serves JS and Postgres (~*), so the export and the site agree.
+export const PROPRIETARY_URL_PATTERN = String.raw`zomato\.com|google\.[a-z.]+/(shopping|search\?[^#]*tbm=shop)`;
+export const PROPRIETARY_URL_RE = new RegExp(PROPRIETARY_URL_PATTERN, "i");
+export const isProprietaryUrl = (url) => PROPRIETARY_URL_RE.test(String(url ?? ""));
+
+/** The licence of a row from this source at this URL: a Zomato or Google Shopping page is proprietary. */
+export function licenseOf(sourceName, url = null) {
+  return isProprietaryUrl(url) ? "proprietary" : licenseFor(sourceName);
+}
