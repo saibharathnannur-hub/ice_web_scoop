@@ -7,7 +7,7 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
-    "test": "node test/unit.mjs && node test/db.mjs && node test/adapters.mjs && node test/search.mjs && node test/export.mjs && node test/trust.mjs && node test/offline-report.mjs",
+    "test": "node test/unit.mjs && node test/db.mjs && node test/adapters.mjs && node test/search.mjs && node test/export.mjs && node test/trust.mjs && node test/compare.mjs && node test/offline-report.mjs",
     "news:offline": "node test/serve-offline.mjs",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node src/db/migrate.js",

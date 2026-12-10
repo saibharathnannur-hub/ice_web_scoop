@@ -22,13 +22,13 @@ const TAVILY_TIMEOUT_MS = 20000;
 const cache = new Map();
 
 // Sites that are never a brand's own homepage.
-const NOT_A_BRAND_SITE =
+export const NOT_A_BRAND_SITE =
   /(^|\.)(zomato|swiggy|zepto|zeptonow|blinkit|bigbasket|amazon|flipkart|jiomart|instagram|facebook|linkedin|twitter|x|youtube|wikipedia|justdial|tripadvisor|google|magicpin|dineout|eazydiner)\.[a-z.]+$/i;
 
 // Free hosting and site builders host lookalike clones, never a real brand's own site.
-const FREE_HOSTING =
+export const FREE_HOSTING =
   /(byethost\d*|great-site\.net|000webhost|infinityfree|epizy|kyte\.site|blogspot|wordpress\.com|weebly|wixsite|godaddysites|business\.site|glitch\.me|netlify\.app|vercel\.app|github\.io|squarespace\.com|myshopify\.com)/i;
-const EXCLUDED_DOMAINS = [
+export const EXCLUDED_DOMAINS = [
   "zomato.com", "swiggy.com", "zeptonow.com", "blinkit.com", "bigbasket.com", "amazon.in", "amazon.com",
   "flipkart.com", "jiomart.com", "instagram.com", "facebook.com", "linkedin.com", "x.com", "twitter.com",
   "youtube.com", "wikipedia.org", "justdial.com", "tripadvisor.in", "tripadvisor.com", "magicpin.in",
@@ -73,7 +73,7 @@ function parseOutletTitle(title) {
   };
 }
 
-async function tavilySearch(body) {
+export async function tavilySearch(body) {
   try {
     await spend("tavily"); // daily / monthly cap (src/quota.js)
   } catch (err) {

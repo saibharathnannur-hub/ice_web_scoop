@@ -30,7 +30,7 @@ export function resolveFlavourQuery(text) {
 }
 
 /** The SQL condition a product must meet for this flavour. */
-function matchCondition({ family, terms }) {
+export function flavourMatchCondition({ family, terms }) {
   // Terms of 3 letters or fewer ("ube", "gur", "aam", "fig") match whole words only: as substrings they hit
   // "tube", "yogurt", "Haagen". Longer ones match anywhere ("erdbeer" in "erdbeereis").
   const nameMatch = sql.join(
@@ -53,7 +53,7 @@ function matchCondition({ family, terms }) {
  */
 export async function searchFlavourStored(db, text, { country = null } = {}) {
   const resolved = resolveFlavourQuery(text);
-  const where = matchCondition(resolved);
+  const where = flavourMatchCondition(resolved);
   const countryFilter = country
     ? sql`AND (b.country ILIKE ${String(country)} OR EXISTS (SELECT 1 FROM unnest(p.countries) x WHERE x ILIKE ${String(country)}))`
     : sql``;

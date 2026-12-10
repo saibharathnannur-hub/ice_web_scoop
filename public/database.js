@@ -89,7 +89,13 @@ async function loadStats() {
 // --- search --------------------------------------------------------------------------------------------
 const TYPE_LABELS = { company: "Companies", brand: "Brands", flavour: "Flavours", product: "Products" };
 
+const cmpBtn = (item) => (window.Compare ? window.Compare.button(item) : "");
+
 function itemLine(type, it) {
+  return itemText(type, it) + " " + cmpBtn(type === "flavour" ? { type, name: it.name, label: it.name } : { type, id: it.id, label: type === "product" ? `${it.brand} ${it.name}` : it.name });
+}
+
+function itemText(type, it) {
   if (type === "company") {
     return `<button class="link-btn" data-company="${it.id}">${esc(it.name)}</button>
       ${it.country ? `<span class="db-muted">· ${esc(it.country)}</span>` : ""}
@@ -178,12 +184,12 @@ async function showCompany(id) {
       c.wikidata_id ? `<a href="https://www.wikidata.org/wiki/${esc(c.wikidata_id)}" target="_blank" rel="noopener">Wikidata ${esc(c.wikidata_id)}</a>` : null,
     ].filter(Boolean);
     el.innerHTML = `
-      <h2>🏢 ${esc(c.name)}${c.is_inferred ? ` <span class="badge">owner not yet known</span>` : ""}</h2>
+      <h2>🏢 ${esc(c.name)}${c.is_inferred ? ` <span class="badge">owner not yet known</span>` : ""} ${cmpBtn({ type: "company", id: c.id, label: c.name })}</h2>
       <p class="company-meta">${meta.join(" · ")}</p>
       ${c.description ? `<p>${esc(c.description)}</p>` : ""}
       ${d.subsidiaries.length ? `<p class="found-label">Companies it owns</p><div class="chips">${d.subsidiaries.map((s) => `<button class="link-btn tag" data-company="${s.id}">${esc(s.name)}</button>`).join(" ")}</div>` : ""}
       <p class="found-label">Brands (${d.brands.length})</p>
-      <div class="chips">${d.brands.map((b) => `<span class="tag">${esc(b.name)} · ${num(b.products)}</span>`).join("") || `<span class="db-muted">none stored</span>`}</div>
+      <div class="chips">${d.brands.map((b) => `<span class="tag">${esc(b.name)} · ${num(b.products)} ${cmpBtn({ type: "brand", id: b.id, label: b.name })}</span>`).join("") || `<span class="db-muted">none stored</span>`}</div>
       <p class="found-label">Flavours (${d.flavours.length})</p>
       <div class="chips">${d.flavours.map((f) => `<span class="tag" title="${esc(BASE_LABELS[f.base_type] || f.base_type)}">${esc(f.name)}${f.verified ? "" : "*"}</span>`).join("") || `<span class="db-muted">none stored</span>`}</div>
       ${d.flavours.some((f) => !f.verified) ? `<p class="db-muted">* not in the flavour list yet (kept, unverified)</p>` : ""}
@@ -191,7 +197,7 @@ async function showCompany(id) {
       ${d.products.length ? `<div class="table-wrap"><table class="db-table"><thead><tr><th></th><th>Product</th><th>Brand</th><th>Flavour</th><th>Size</th><th>Price</th><th>Source</th></tr></thead><tbody>
         ${d.products.map((p) => `<tr>
           <td>${p.image_url ? `<img src="${esc(p.image_url)}" alt="" loading="lazy" />` : ""}</td>
-          <td>${esc(p.product_name)}${p.barcode ? `<div class="db-muted">${esc(p.barcode)}</div>` : ""}${productDetails(p)}</td>
+          <td>${esc(p.product_name)} ${cmpBtn({ type: "product", id: p.id, label: `${p.brand} ${p.product_name}` })}${p.barcode ? `<div class="db-muted">${esc(p.barcode)}</div>` : ""}${productDetails(p)}</td>
           <td>${esc(p.brand)}</td>
           <td>${p.flavour ? `${esc(p.flavour)} <span class="badge">${esc(BASE_LABELS[p.base_type] || p.base_type)}</span>` : ""}</td>
           <td>${esc(p.size || (p.quantity ? `${p.quantity} ${p.quantity_unit || ""}` : ""))}</td>
@@ -220,7 +226,7 @@ async function loadFlavours(page = 1) {
     }
     out.innerHTML = `<div class="table-wrap"><table class="db-table"><thead><tr><th>Flavour</th><th>Base</th><th>Family</th><th>Products</th><th>Brands</th></tr></thead><tbody>
       ${d.items.map((f) => `<tr>
-        <td><strong>${esc(f.name)}</strong>${f.verified ? "" : ` <span class="badge">unverified</span>`}</td>
+        <td><strong>${esc(f.name)}</strong>${f.verified ? "" : ` <span class="badge">unverified</span>`} ${cmpBtn({ type: "flavour", name: f.name, label: f.name })}</td>
         <td>${esc(BASE_LABELS[f.base_type] || f.base_type)}</td>
         <td>${esc(f.family || "")}</td>
         <td>${num(f.products)}</td>

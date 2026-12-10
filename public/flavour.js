@@ -16,6 +16,8 @@
   const barText = document.getElementById("flavour-bar-text");
   const onlineBtn = document.getElementById("flavour-online");
   const countriesEl = document.getElementById("flavour-countries");
+  const webBtn = document.getElementById("flavour-web");
+  const cmpBtn = (item) => (window.Compare ? window.Compare.button(item) : "");
 
   let last = null; // { q, country, data }
 
@@ -54,14 +56,14 @@
       ? `<a href="${escapeHtml(p.sourceUrl)}" target="_blank" rel="noopener">${escapeHtml(p.name)}</a>`
       : escapeHtml(p.name);
     return `<li class="flavour-product">
-        <div class="flavour-product-head">${name}${p.size ? ` <span class="size-chip">${escapeHtml(p.size)}</span>` : ""} ${price}</div>
+        <div class="flavour-product-head">${name} ${cmpBtn({ type: "product", id: p.id, label: p.name })}${p.size ? ` <span class="size-chip">${escapeHtml(p.size)}</span>` : ""} ${price}</div>
         <div class="flavour-ingredients">${ingredients}</div>
       </li>`;
   }
 
   function render(data) {
     const shown = data.shown < data.total ? ` (showing ${data.shown.toLocaleString()})` : "";
-    titleEl.textContent = `🍨 ${data.family || data.query}`;
+    titleEl.innerHTML = `🍨 ${escapeHtml(data.family || data.query)} ${cmpBtn({ type: "flavour", name: data.family || data.query, label: data.family || data.query })}`;
     subEl.textContent = `${data.total.toLocaleString()} product${data.total === 1 ? "" : "s"} in ${data.countries.length} countr${data.countries.length === 1 ? "y" : "ies"}${shown}`;
 
     const words = data.mode === "family" ? `Searched as: ${data.terms.slice(0, 10).join(", ")}.` : "";
@@ -74,7 +76,15 @@
         ? `Searched online on ${formatDate(o.searchedAt)} (${o.found} found): stored results shown, no new online search.`
         : `Searched online just now: ${o.found} found, ${o.saved} saved.`;
     }
-    barText.textContent = ["📦 From the saved database.", updated, words, online].filter(Boolean).join(" ");
+    const w = data.web;
+    let web = "";
+    if (w?.error) web = w.error;
+    else if (w?.searchedAt) {
+      const sites = w.sites.map((x) => `${x.brand} (${x.error ? "couldn't be read" : `${x.grounded == null ? `${x.rows} rows (read earlier)` : `${x.grounded} of ${x.rows} rows confirmed on the page`}`})`).join(", ");
+      web = `🌐 Web search ${w.fromCache ? `on ${formatDate(w.searchedAt)}` : "just now"}: ${w.sites.length ? `read ${sites}.` : "no brand menu pages found."}`;
+    }
+    barText.textContent = ["📦 From the saved database.", updated, words, online, web].filter(Boolean).join(" ");
+    webBtn.textContent = w?.fromCache ? "🌐 Search the web again" : "🌐 Find brands on the web";
     onlineBtn.textContent = o?.fromCache ? "🔎 Search online again" : "🔎 Search online";
 
     countriesEl.innerHTML = data.countries.length
@@ -84,13 +94,14 @@
               <summary><strong>${escapeHtml(c.country)}</strong> <span class="flavour-muted">${c.products} product${c.products === 1 ? "" : "s"} · ${c.brands.length} brand${c.brands.length === 1 ? "" : "s"}</span></summary>
               ${c.brands
                 .map(
-                  (b) => `<div class="flavour-brand"><h3>${escapeHtml(b.name)}</h3><ul>${b.products.map(productLine).join("")}</ul></div>`
+                  (b) => `<div class="flavour-brand"><h3>${escapeHtml(b.name)} ${cmpBtn({ type: "brand", id: b.id, label: b.name })}</h3><ul>${b.products.map(productLine).join("")}</ul></div>`
                 )
                 .join("")}
             </details>`
           )
           .join("")
-      : `<p class="missing">Nothing stored for this flavour yet. Try “Search online”.</p>`;
+      : `<p class="missing">Nothing stored for this flavour yet. Try “Search online” or “Find brands on the web”.</p>`;
+    window.Compare?.refreshButtons();
     resultsEl.hidden = false;
   }
 
@@ -111,12 +122,40 @@
       last = { q, country, data };
       setStatus("");
       render(data);
+      // A database miss also searches the web for brands that sell it (once a week per flavour, then from the tables).
+      if (!online && !fresh && data.total === 0 && !data.web) runWeb();
     } catch (err) {
       setStatus(err.message, true);
     } finally {
       btn.disabled = onlineBtn.disabled = false;
     }
   }
+
+  // Web search: Tavily finds brand pages, Gemini picks the brand-owned ones, each is read live with the grounding
+  // check (same as a brand scan), and the stored flavour search is shown again with what was saved.
+  async function runWeb({ fresh = false } = {}) {
+    const q = last?.q || input.value.trim();
+    if (!q) return;
+    const country = last?.country ?? countryInput.value.trim();
+    btn.disabled = onlineBtn.disabled = webBtn.disabled = true;
+    setStatus(`Searching the web for brands that sell “${q}” and reading their menus… (up to a minute or two)`);
+    try {
+      const params = new URLSearchParams({ q });
+      if (country) params.set("country", country);
+      if (fresh) params.set("fresh", "1");
+      const res = await fetch(`/api/flavour-web?${params}`);
+      const data = await res.json().catch(() => ({ error: `Unexpected response (HTTP ${res.status}).` }));
+      if (!res.ok) throw new Error(data.error || "The web search failed.");
+      last = { q, country, data: { ...data, online: last?.data?.online ?? data.online } };
+      setStatus("");
+      render(last.data);
+    } catch (err) {
+      setStatus(`${err.message} Stored results are still shown.`, true);
+    } finally {
+      btn.disabled = onlineBtn.disabled = webBtn.disabled = false;
+    }
+  }
+  webBtn.addEventListener("click", () => runWeb({ fresh: Boolean(last?.data?.web?.fromCache) }));
 
   form.addEventListener("submit", (e) => {
     e.preventDefault();

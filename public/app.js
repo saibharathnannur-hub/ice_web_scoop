@@ -167,8 +167,12 @@ function fallbackText(f) {
   return `🚫 ${hosts}: ${why}, so it wasn't read live. Showing ${used.length ? used.join(" + ") : "what else could be found"} instead.`;
 }
 
+const cmpBtn = (item) => (window.Compare ? window.Compare.button(item) : "");
+
 function render(data) {
-  brandNameEl.textContent = data.brand ? `🏷️ ${data.brand}` : "Results";
+  brandNameEl.innerHTML = data.brand
+    ? `🏷️ ${escapeHtml(data.brand)} ${data.brandId ? cmpBtn({ type: "brand", id: data.brandId, label: data.brand }) : ""}${data.company ? cmpBtn({ type: "company", id: data.company.id, label: data.company.name }).replace("+ Compare", "+ Compare company") : ""}`
+    : "Results";
   notesEl.textContent = data.notes || "";
 
   bodyEl.innerHTML = "";
@@ -179,7 +183,7 @@ function render(data) {
       const tr = document.createElement("tr");
       const ingredients = renderIngredients(p);
       tr.innerHTML = `
-        <td><strong>${escapeHtml(p.flavor || "Unknown")}</strong>${p.description ? `<div style="color:var(--muted);font-size:0.85rem;margin-top:4px;">${escapeHtml(p.description)}</div>` : ""}${rowDetails(p)}</td>
+        <td><strong>${escapeHtml(p.flavor || "Unknown")}</strong>${p.productIds?.length ? ` ${cmpBtn({ type: "product", id: p.productIds[0], label: `${data.brand || ""} ${p.flavor || ""}`.trim() })}` : ""}${p.description ? `<div style="color:var(--muted);font-size:0.85rem;margin-top:4px;">${escapeHtml(p.description)}</div>` : ""}${rowDetails(p)}</td>
         <td>${ingredients}</td>
         <td>${renderSizes(p.sizes)}</td>
         <td>${renderPrices(p)}</td>

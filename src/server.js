@@ -7,7 +7,7 @@ import { BrandSearchError } from "./brandSearch.js";
 import { ZomatoError } from "./zomato.js";
 import { NewsError } from "./news/report.js";
 import { scanAndStore, brandLinks, zomatoOutlets, companySales, newsReport } from "./db/live.js";
-import { handleDbRoute, flavourSearchResponse } from "./db/api.js";
+import { handleDbRoute, flavourSearchResponse, flavourWebResponse } from "./db/api.js";
 import { dbMode } from "./db/client.js";
 import { generateInsights, InsightsError } from "./news/insights.js";
 
@@ -81,6 +81,12 @@ app.post("/api/news-insights", async (req, res) => {
 // Search by flavour (the Vercel function is api/flavour.js; same handler).
 app.get("/api/flavour", async (req, res) => {
   const { status, body } = await flavourSearchResponse(req.query);
+  res.status(status).json(body);
+});
+
+// Find brands selling a flavour on the web (the Vercel function is api/flavour-web.js; same handler).
+app.get("/api/flavour-web", async (req, res) => {
+  const { status, body } = await flavourWebResponse(req.query);
   res.status(status).json(body);
 });
 

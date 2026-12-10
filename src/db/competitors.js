@@ -28,7 +28,7 @@ export function canonicalCity(name) {
 }
 
 /** Zomato outlets from every cached lookup: [{ name, key, city, rating, reviews }]. */
-async function zomatoOutlets(db) {
+export async function zomatoOutlets(db) {
   const rows = rowsOf(await db.execute(sql`SELECT payload FROM fetch_cache WHERE source = 'zomato'`));
   const seen = new Set();
   const out = [];
