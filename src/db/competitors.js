@@ -63,8 +63,8 @@ export async function competitors(db, { country = "India", city = null, segment 
     await db.execute(sql`
       SELECT b.id, b.name, b.normalized_name, b.segment, b.cities, b.website,
              count(DISTINCT p.flavour_id)::int AS flavours, count(DISTINCT p.id)::int AS products
-      FROM brands b LEFT JOIN products p ON p.brand_id = b.id
-      WHERE b.country ILIKE ${ctry}
+      FROM brands b LEFT JOIN products p ON p.brand_id = b.id AND p.status <> 'unverified'
+      WHERE b.country ILIKE ${ctry} AND b.status <> 'unverified'
       GROUP BY b.id`)
   );
   const ids = brands.map((b) => b.id);
@@ -73,11 +73,11 @@ export async function competitors(db, { country = "India", city = null, segment 
         await db.execute(sql`
           SELECT p.brand_id, (pr.price_per_kg_l / 10)::float AS per100, pr.currency
           FROM prices pr JOIN products p ON p.id = pr.product_id
-          WHERE p.brand_id IN ${ids} AND pr.price_per_kg_l > 0
+          WHERE p.brand_id IN ${ids} AND pr.price_per_kg_l > 0 AND p.status <> 'unverified'
           UNION ALL
           SELECT p.brand_id, (p.price / p.size_ml * 100)::float AS per100, p.currency
           FROM products p
-          WHERE p.brand_id IN ${ids} AND p.price > 0 AND p.size_ml >= 20 AND p.currency IS NOT NULL
+          WHERE p.brand_id IN ${ids} AND p.price > 0 AND p.size_ml >= 20 AND p.currency IS NOT NULL AND p.status <> 'unverified'
             AND NOT EXISTS (SELECT 1 FROM prices x WHERE x.product_id = p.id AND x.price_per_kg_l > 0)`)
       )
     : [];

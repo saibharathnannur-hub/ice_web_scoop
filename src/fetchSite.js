@@ -226,6 +226,9 @@ function extractTextAndLinks(html, baseUrl) {
   const embeddedLines = extractEmbeddedData($);
   $("script, style, noscript, svg, header nav, footer, [aria-hidden='true']").remove();
 
+  // Block elements end with a space, or "<h1>Brand</h1><p>Mango</p>" reads "BrandMango" (and no name matches).
+  $("br").replaceWith(" ");
+  $("p, div, li, h1, h2, h3, h4, h5, h6, td, th, tr, dt, dd, section, article, span, a, button, label, option").append(" ");
   const visibleText = $("body").text().replace(/\s+/g, " ").trim().slice(0, MAX_CHARS_PER_PAGE);
 
   const base = new URL(baseUrl);

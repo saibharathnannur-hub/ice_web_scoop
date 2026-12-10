@@ -101,6 +101,20 @@ export async function mergeEntities(db, type, loserId, keeperId, { similarity = 
   const keeper = await one(db, sql`SELECT * FROM ${TABLE[type]} WHERE id = ${keeperId}`);
   if (!loser || !keeper) return false;
 
+  // What moves, so scripts/undo-merge.js can put it back exactly: the loser row itself and the ids that point at it.
+  const ids = async (query) => rowsOf(await db.execute(query)).map((r) => r.id);
+  const moved = {
+    loser,
+    aliases: await ids(sql`SELECT id FROM aliases WHERE entity_type = ${type} AND entity_id = ${loserId}`),
+    sources: await ids(sql`SELECT id FROM sources WHERE entity_type = ${type} AND entity_id = ${loserId}`),
+    products: type === "company" ? [] : await ids(type === "brand"
+      ? sql`SELECT id FROM products WHERE brand_id = ${loserId}`
+      : sql`SELECT id FROM products WHERE flavour_id = ${loserId}`),
+    brands: type === "company" ? await ids(sql`SELECT id FROM brands WHERE company_id = ${loserId}`) : [],
+    childCompanies: type === "company" ? await ids(sql`SELECT id FROM companies WHERE parent_company_id = ${loserId}`) : [],
+    keeperBefore: keeper,
+  };
+
   await db.execute(sql`UPDATE aliases SET entity_id = ${keeperId} WHERE entity_type = ${type} AND entity_id = ${loserId}`);
   await db.execute(sql`INSERT INTO aliases (entity_type, entity_id, alias, name) VALUES (${type}, ${keeperId}, ${loser.normalized_name}, ${loser.name})
     ON CONFLICT (entity_type, alias) DO NOTHING`);
@@ -134,6 +148,8 @@ export async function mergeEntities(db, type, loserId, keeperId, { similarity = 
       JOIN products k ON k.dedup_key = ${`n:${keeperId}:`} || substr(l.dedup_key, ${prefix.length + 1})
       WHERE l.brand_id = ${loserId} AND l.dedup_key LIKE ${prefix + "%"}`));
     for (const p of products) {
+      // Folded into the keeper's copy: the undo can't split these back, it reports them.
+      (moved.foldedProducts ??= []).push({ from: p.loser_id, into: p.keeper_id });
       await moveSources(db, "product", p.loser_id, p.keeper_id);
       await db.execute(sql`DELETE FROM products WHERE id = ${p.loser_id}`);
     }
@@ -158,8 +174,8 @@ export async function mergeEntities(db, type, loserId, keeperId, { similarity = 
         updated_at = now() WHERE id = ${keeperId}`);
   }
 
-  await db.execute(sql`INSERT INTO merge_log (entity_type, kept_id, kept_name, incoming_name, similarity, action)
-    VALUES (${type}, ${keeperId}, ${keeper.name}, ${loser.name}, ${similarity}, 'merged')`);
+  await db.execute(sql`INSERT INTO merge_log (entity_type, kept_id, kept_name, incoming_name, similarity, action, moved)
+    VALUES (${type}, ${keeperId}, ${keeper.name}, ${loser.name}, ${similarity}, 'merged', ${JSON.stringify(moved)}::jsonb)`);
   await db.execute(sql`DELETE FROM ${TABLE[type]} WHERE id = ${loserId}`);
 
   // The loser brand's stand-in company has nothing left to stand in for: fold it into the brand's owner.

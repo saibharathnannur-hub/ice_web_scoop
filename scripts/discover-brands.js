@@ -222,16 +222,16 @@ async function main() {
       const v = await verifyCandidate({ brand: c.brand, sites: c.website ? [c.website] : [] });
       c.verifiedWebsite = v.verified ? v.website : "";
     }
-    // Only brands with a checked website or seen in at least --min-mentions results are stored; the rest stay for review.
+    // Only brands with a checked website AND seen in at least --min-mentions results are stored (data trust rule); the rest stay for review.
     const minMentions = Number(args["min-mentions"] ?? 2);
-    for (const c of fresh) c.store = !!c.verifiedWebsite || c.mentions >= minMentions;
+    for (const c of fresh) c.store = !!c.verifiedWebsite && c.mentions >= minMentions;
     const rows = [["brand", "country", "cities", "segment", "website_checked", "website_suggested", "already_stored", "mentions", "would_store", "variants", "evidence"]]
       .concat(candidates.map((c) => [c.brand, c.country, c.cities.join("|"), c.segment, c.verifiedWebsite || "", c.website || "", c.known, c.mentions,
         c.known ? "" : c.store ? "yes" : "no", (c.variants || []).join("|"), c.evidence]));
     const csvPath = `review/discovered_brands${args.only ? `_${args.only}` : ""}.csv`;
     writeFileSync(csvPath, rows.map((r) => r.map(csvCell).join(",")).join("\n") + "\n");
     const toStore = fresh.filter((c) => c.store);
-    console.log(`${candidates.length} brands found, ${fresh.length} not stored yet, ${toStore.length} pass the store rule (checked site or ${minMentions}+ mentions) -> ${csvPath}`);
+    console.log(`${candidates.length} brands found, ${fresh.length} not stored yet, ${toStore.length} pass the store rule (checked site and ${minMentions}+ mentions) -> ${csvPath}`);
     for (const c of toStore) console.log(`  + ${c.brand} (${c.country}${c.cities.length ? `, ${c.cities.join("/")}` : ""}; ${c.segment || "?"}; ${c.mentions} mentions${c.verifiedWebsite ? `; ${c.verifiedWebsite}` : ""})`);
 
     // 4. Store (only with --apply).

@@ -37,11 +37,12 @@ function entitySearch(type, key, like, { limit, offset, count = false }) {
   const extra =
     type === "company"
       ? sql`t.country, t.website, t.is_inferred AS inferred, (SELECT count(*)::int FROM brands b WHERE b.company_id = t.id) AS brands,
-            (SELECT count(*)::int FROM products p JOIN brands b ON b.id = p.brand_id WHERE b.company_id = t.id) AS products`
+            (SELECT count(*)::int FROM products p JOIN brands b ON b.id = p.brand_id WHERE b.company_id = t.id AND p.status <> 'unverified') AS products`
       : sql`t.country, t.website, t.company_id, (SELECT name FROM companies c WHERE c.id = t.company_id) AS company,
-            (SELECT count(*)::int FROM products p WHERE p.brand_id = t.id) AS products`;
+            (SELECT count(*)::int FROM products p WHERE p.brand_id = t.id AND p.status <> 'unverified') AS products`;
   const match = sql`(t.name ILIKE ${like} OR t.normalized_name % ${key} OR t.normalized_name LIKE ${key + "%"}
-       OR EXISTS (SELECT 1 FROM aliases a WHERE a.entity_type = ${type} AND a.entity_id = t.id AND (a.alias % ${key} OR a.alias = ${key})))`;
+       OR EXISTS (SELECT 1 FROM aliases a WHERE a.entity_type = ${type} AND a.entity_id = t.id AND (a.alias % ${key} OR a.alias = ${key})))
+       ${type === "brand" ? sql` AND t.status <> 'unverified'` : sql``}`;
   if (count) return sql`SELECT count(*)::int AS n FROM ${table} t WHERE ${match}`;
   return sql`SELECT t.id, t.name, ${extra},
       GREATEST(similarity(t.normalized_name, ${key}), CASE WHEN t.normalized_name = ${key} THEN 2 WHEN t.normalized_name LIKE ${key + "%"} THEN 1 ELSE 0 END) AS score
@@ -49,16 +50,16 @@ function entitySearch(type, key, like, { limit, offset, count = false }) {
 }
 
 function flavourSearch(key, like, { limit, offset, count = false }) {
-  const match = sql`(f.name ILIKE ${like} OR f.normalized_name % ${key} OR f.normalized_name LIKE ${"%" + key + "%"})`;
+  const match = sql`(f.name ILIKE ${like} OR f.normalized_name % ${key} OR f.normalized_name LIKE ${"%" + key + "%"}) AND f.status <> 'unverified'`;
   if (count) return sql`SELECT count(*)::int AS n FROM flavours f WHERE ${match}`;
   return sql`SELECT f.id, f.name, f.base_type, f.family, f.verified,
-      (SELECT count(*)::int FROM products p WHERE p.flavour_id = f.id) AS products,
+      (SELECT count(*)::int FROM products p WHERE p.flavour_id = f.id AND p.status <> 'unverified') AS products,
       GREATEST(similarity(f.normalized_name, ${key}), CASE WHEN f.normalized_name = ${key} THEN 2 ELSE 0 END) AS score
     FROM flavours f WHERE ${match} ORDER BY score DESC, products DESC, f.name LIMIT ${limit} OFFSET ${offset}`;
 }
 
 function productSearch(like, key, { limit, offset, count = false }) {
-  const match = sql`(p.product_name ILIKE ${like} OR p.barcode = ${key})`;
+  const match = sql`(p.product_name ILIKE ${like} OR p.barcode = ${key}) AND p.status <> 'unverified'`;
   if (count) return sql`SELECT count(*)::int AS n FROM products p WHERE ${match}`;
   return sql`SELECT p.id, p.product_name AS name, p.size, p.price, p.currency, p.format, p.barcode, p.image_url,
       b.id AS brand_id, b.name AS brand, f.name AS flavour
@@ -114,8 +115,8 @@ export async function getCompany(db, id) {
   const family = sql`(SELECT ${companyId}::int UNION SELECT id FROM companies WHERE parent_company_id = ${companyId})`;
   const [subsidiaries, brands, products, flavours, sources] = await Promise.all([
     q(db, sql`SELECT id, name, country FROM companies WHERE parent_company_id = ${companyId} ORDER BY name`),
-    q(db, sql`SELECT b.id, b.name, b.website, b.country, b.company_id, (SELECT count(*)::int FROM products p WHERE p.brand_id = b.id) AS products
-              FROM brands b WHERE b.company_id IN ${family} ORDER BY products DESC, b.name`),
+    q(db, sql`SELECT b.id, b.name, b.website, b.country, b.company_id, (SELECT count(*)::int FROM products p WHERE p.brand_id = b.id AND p.status <> 'unverified') AS products
+              FROM brands b WHERE b.company_id IN ${family} AND b.status <> 'unverified' ORDER BY products DESC, b.name`),
     q(db, sql`SELECT p.id, p.product_name, p.format, p.size, p.size_ml, p.price, p.currency, p.barcode, p.image_url, p.ingredients,
                      p.ingredients_quality, p.quantity, p.quantity_unit,
                      p.countries, b.name AS brand, f.id AS flavour_id, f.name AS flavour, f.base_type, f.verified,
@@ -124,10 +125,10 @@ export async function getCompany(db, id) {
               FROM products p JOIN brands b ON b.id = p.brand_id LEFT JOIN flavours f ON f.id = p.flavour_id
               LEFT JOIN LATERAL (SELECT price, currency, price_per_kg_l, date, country FROM prices x WHERE x.product_id = p.id
                                  ORDER BY x.date DESC NULLS LAST, x.id DESC LIMIT 1) pr ON TRUE
-              WHERE b.company_id IN ${family} ORDER BY b.name, f.name NULLS LAST, p.product_name LIMIT 1000`),
+              WHERE b.company_id IN ${family} AND p.status <> 'unverified' ORDER BY b.name, f.name NULLS LAST, p.product_name LIMIT 1000`),
     q(db, sql`SELECT f.id, f.name, f.base_type, f.family, f.verified, count(p.id)::int AS products
               FROM flavours f JOIN products p ON p.flavour_id = f.id JOIN brands b ON b.id = p.brand_id
-              WHERE b.company_id IN ${family} GROUP BY f.id ORDER BY products DESC, f.name`),
+              WHERE b.company_id IN ${family} AND p.status <> 'unverified' AND f.status <> 'unverified' GROUP BY f.id ORDER BY products DESC, f.name`),
     q(db, sql`SELECT source_name, url, fetched_at FROM sources WHERE entity_type = 'company' AND entity_id = ${companyId} ORDER BY fetched_at DESC LIMIT 20`),
   ]);
   // Ranked ingredients and nutrition, for the expandable details under each product.
@@ -147,12 +148,13 @@ export async function getCompany(db, id) {
 
 export async function listFlavours(db, { country, base_type: baseType, brand, verified, q: text, page, pageSize } = {}) {
   const p = paging({ page, pageSize });
-  const filters = [sql`TRUE`];
+  // Unverified (ungrounded LLM) flavours and products are hidden from the site.
+  const filters = [sql`f.status <> 'unverified'`];
   if (baseType) filters.push(sql`f.base_type = ${String(baseType)}`);
   if (verified === "true" || verified === "false") filters.push(sql`f.verified = ${verified === "true"}`);
   if (text) filters.push(sql`(f.name ILIKE ${"%" + String(text).slice(0, 60) + "%"} OR f.family ILIKE ${"%" + String(text).slice(0, 60) + "%"})`);
   // Country and brand narrow the products a flavour must appear in.
-  const productFilters = [sql`p.flavour_id = f.id`];
+  const productFilters = [sql`p.flavour_id = f.id`, sql`p.status <> 'unverified'`];
   if (country) {
     const c = String(country).slice(0, 60);
     productFilters.push(sql`(b.country ILIKE ${c} OR EXISTS (SELECT 1 FROM unnest(p.countries) x WHERE x ILIKE ${c}))`);
@@ -217,13 +219,13 @@ export async function lookupBrand(db, name) {
   if (!key) return { found: false };
   let [brand] = await q(
     db,
-    sql`SELECT b.* FROM brands b WHERE b.normalized_name = ${key}
-        OR b.id IN (SELECT entity_id FROM aliases WHERE entity_type = 'brand' AND alias = ${key}) LIMIT 1`
+    sql`SELECT b.* FROM brands b WHERE (b.normalized_name = ${key}
+        OR b.id IN (SELECT entity_id FROM aliases WHERE entity_type = 'brand' AND alias = ${key})) AND b.status <> 'unverified' LIMIT 1`
   );
   if (!brand) {
     [brand] = await q(
       db,
-      sql`SELECT b.* FROM brands b WHERE b.normalized_name % ${key} AND similarity(b.normalized_name, ${key}) >= 0.6
+      sql`SELECT b.* FROM brands b WHERE b.normalized_name % ${key} AND similarity(b.normalized_name, ${key}) >= 0.6 AND b.status <> 'unverified'
           ORDER BY similarity(b.normalized_name, ${key}) DESC LIMIT 1`
     );
   }
@@ -235,7 +237,7 @@ export async function lookupBrand(db, name) {
                p.barcode, p.quantity, p.quantity_unit, f.name AS flavour,
                (SELECT max(s.fetched_at) FROM sources s WHERE s.entity_type = 'product' AND s.entity_id = p.id) AS fetched_at,
                (SELECT s.url FROM sources s WHERE s.entity_type = 'product' AND s.entity_id = p.id ORDER BY s.fetched_at DESC LIMIT 1) AS source_url
-        FROM products p LEFT JOIN flavours f ON f.id = p.flavour_id WHERE p.brand_id = ${brand.id}
+        FROM products p LEFT JOIN flavours f ON f.id = p.flavour_id WHERE p.brand_id = ${brand.id} AND p.status <> 'unverified'
         ORDER BY f.name NULLS LAST, p.product_name LIMIT 500`
   );
   const [company] = brand.company_id ? await q(db, sql`SELECT id, name, is_inferred FROM companies WHERE id = ${brand.company_id}`) : [];

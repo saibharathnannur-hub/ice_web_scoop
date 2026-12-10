@@ -60,7 +60,7 @@ export async function searchFlavourStored(db, text, { country = null } = {}) {
   const [{ n: total }] = await q(
     db,
     sql`SELECT count(*)::int AS n FROM products p JOIN brands b ON b.id = p.brand_id LEFT JOIN flavours f ON f.id = p.flavour_id
-        WHERE ${where} ${countryFilter}`
+        WHERE ${where} ${countryFilter} AND p.status <> 'unverified'`
   );
   const rows = await q(
     db,
@@ -78,7 +78,7 @@ export async function searchFlavourStored(db, text, { country = null } = {}) {
           SELECT price, currency, price_per_kg_l, date, country, source_name FROM prices x WHERE x.product_id = p.id
           ORDER BY x.date DESC NULLS LAST, x.id DESC LIMIT 1
         ) pr ON TRUE
-        WHERE ${where} ${countryFilter}
+        WHERE ${where} ${countryFilter} AND p.status <> 'unverified'
         ORDER BY (pr.price IS NOT NULL) DESC, (p.ingredients IS NOT NULL) DESC, b.name, p.product_name
         LIMIT ${MAX_PRODUCTS}`
   );

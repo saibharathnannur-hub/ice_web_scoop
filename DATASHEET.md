@@ -19,7 +19,7 @@ cover. Frozen cakes, frozen fruit and pies are left out unless a source also fil
 
 | File | One row per | Key columns |
 |---|---|---|
-| `products` | product (one pack of one flavour; a barcode when known) | `id`, `barcode`, `product_name`, `brand`, `flavour`, `flavour_family`, `base_type`, `quantity` + `quantity_unit`, `countries`, `ingredients_text`, `ingredients_quality`, `image_url`, `sources`, `licenses` |
+| `products` | product (one pack of one flavour; a barcode when known) | `id`, `barcode`, `product_name`, `brand`, `flavour`, `flavour_family`, `base_type`, `quantity` + `quantity_unit`, `countries`, `ingredients_text`, `ingredients_quality`, `image_url`, `sources`, `licenses`, `extraction`, `quality_flags`, `confidence` |
 | `brands` | brand | `id`, `name`, `company_id`, `country`, `website`, `wikidata_id` |
 | `companies` | company, manufacturer or dairy | `id`, `name`, `country`, `parent_company_id`, `founded_year`, `wikidata_id` |
 | `flavours` | flavour name as sold, per base type | `id`, `name`, `family` (e.g. "Strawberry" for "Fraise des bois"), `base_type`, `verified` |
@@ -30,11 +30,17 @@ cover. Frozen cakes, frozen fruit and pies are left out unless a source also fil
 | `sources` | (record, source) pair | `entity_type`, `entity_id`, `source`, `url`, `license`, `fetched_at` |
 
 Each table comes as CSV (UTF-8, RFC 4180; list columns joined with `|`), gzipped JSON (`.json.gz`, an array of objects; lists as
-arrays) and Parquet (lists as JSON strings).
+arrays) and Parquet (lists as JSON strings). `product_ingredients`, `nutrition` and `prices` also carry `extraction`
+and `confidence` (and `quality_flags` for nutrition and prices). See **Data trust** below.
+
+There are two releases. `open-dataset` holds every openly licensed row. `open-dataset-high` holds the
+high-confidence rows only, and is the one to use for training models.
 
 **Percentages.** `percent_kind = declared` means the percentage is printed on the pack. `estimated` means it is
 Open Food Facts' estimate from the label order and the declared values, with its bounds in `percent_min` and
-`percent_max`. Most products have estimates only.
+`percent_max`. Most products have estimates only. **Estimated percentages are not label values**: they are a
+calculation, so they are never marked `high` confidence and are left out of the high-confidence export. Don't train
+or evaluate a model on them as if they were printed on the pack.
 
 **Ingredient text quality.** Much Open Food Facts ingredient text was read from photos by OCR. `ingredients_quality`
 (0–1) scores how much the text reads like a real ingredient list. Below 0.75 it is probably garbled: about 3% of
@@ -54,6 +60,77 @@ plurals are merged automatically. Near-misses are reviewed by hand, so some dupl
 - Prices exist only where an Open Prices contributor recorded one, so most products have none.
 - Nutrition and ingredient percentages are missing for many products.
 - `countries` lists where a product was seen on sale, which is not necessarily where it was made.
+
+## Data trust
+
+This dataset may be used to train models, so every row records how it was obtained and how far it can be trusted.
+
+**Extraction method** (`extraction`, from the sources that wrote the row; a product records the weakest of them):
+
+| Method | Meaning | Sources |
+|---|---|---|
+| `api` | a field of a source's own structured data (API or bulk export) | Open Food Facts, USDA FoodData Central, Open Prices, Wikidata |
+| `structured` | a brand's own page data: schema.org / JSON-LD products, shop product feeds, menu tables | brand websites (not in the open export: proprietary) |
+| `regex` | text split or parsed by this project's rules | ingredient lists from label text (USDA), flavour names from product names |
+| `llm` | read from a web page by a language model | live menu scans (not in the open export) |
+
+**Grounding of model-read rows.** A model can invent a flavour, a price or a size. Every `llm` row is checked
+against the text of the page it was read from (re-fetched), after normalising case, accents, spacing and
+₹ / Rs / INR. The flavour name, the price and the size must all appear, within 400 characters of each other, on one
+page. Rows that pass keep the matching snippet as `evidence`. Rows that fail get `status = unverified` and are hidden
+from the site. In the first audit (2026-12-10), 443 of 582 model-read rows were grounded (76%) and 139 were hidden
+(per brand: `review/grounding_report.csv`). The main failure types:
+- **inferred sizes.** One brand's menu showed name and price, but the model took the size from the "About" page.
+- **source pages gone.** Zomato pages that no longer load.
+- **names the page doesn't show.**
+
+`llm` rows never enter the open export, grounded or not.
+
+**Plausibility rules** (`quality_flags`):
+- **Nutrition:**
+  - `kcal_mismatch`: energy more than 15% (and more than 10 kcal) away from 4×protein + 4×carbohydrates + 9×fat
+  - `nutrient_out_of_range`: a value below 0, above 100 g per 100 g, or above 900 kcal
+  - `macros_over_100`: the macros add up to more than 105 g per 100 g
+  - `sugars_gt_carbs` and `satfat_gt_fat`
+- **Products:**
+  - `size_invalid`: not g or ml, or outside 5 g–20 kg
+  - `price_out_of_range`: the price per 100 g/ml, converted to US dollars with a fixed late-2026 rate table, is outside 0.05–15
+  - `ingredient_pct_over_100` (declared percentages) and `ingredient_pct_over_100_estimated`: the percentages sum to more than 100
+- Prices get the same price and size rules.
+- Brands found only by web-search discovery are hidden unless they have a checked website **and** two or more independent mentions.
+
+At the first audit:
+- 1,480 of 36,409 nutrition rows were flagged, 1,417 of them for `kcal_mismatch`;
+- 1,172 of 42,050 products;
+- 44 of 7,000 prices.
+
+**Confidence** (`confidence`):
+- `high`: from an `api` or `structured` source, not unverified, no plausibility flag, and ingredient text not flagged as OCR debris.
+- `medium`: text parsed by rules, grounded model rows, OCR-flagged ingredient text, an estimated ingredient percentage, or a soft flag such as `kcal_mismatch`.
+- `low`: unverified, a model row with no evidence, or a hard flag (`size_invalid`, `nutrient_out_of_range`, `macros_over_100`).
+
+A row is never more confident than its product. At the first audit: 39,739 products high, 2,145 medium, 166 low.
+
+**Random audit.** For each source, 50 random rows were re-fetched from the source and compared field by field. Numbers
+agree when they are within 2%; names agree when one contains the other after normalising.
+`review/audit_sample.csv` lists every compared row with its source URL. `review/audit_accuracy.csv` holds the
+per-field counts.
+
+<!-- AUDIT_TABLE -->
+
+**Known error types.**
+- **Energy vs macros.** Most `kcal_mismatch` rows are real labels: polyols, fibre and alcohol carry other energy
+  factors, and some labels round each value. A few are kJ values entered as kcal upstream. They are kept and flagged,
+  not corrected.
+- **Estimated percentages are not label values** (see above).
+- **OCR text.** Some Open Food Facts ingredient text was read from photos and is garbled. See `ingredients_quality`.
+- **Upstream edits.** Open Food Facts and Wikidata are edited constantly, so a value can differ from today's page
+  because the source changed since the crawl, not because it was copied wrongly.
+- **Fixed exchange rates.** The price range check uses a fixed exchange-rate table, so it only catches gross errors
+  such as a misplaced decimal point or a price per pack read as a price per kilogram.
+- **Merges.** Near-duplicate names (similarity 0.8 or more) were merged automatically.
+  - `review/merge_audit.csv` lists the 100 lowest-confidence merges.
+  - `scripts/undo-merge.js` reverses any merge. Merges made since this audit are reversed exactly. Older brand and company merges can only be split by name.
 
 **Personal data.** None. Records describe products and companies. Open Prices contributor identities are not
 exported.

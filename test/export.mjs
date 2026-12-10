@@ -87,5 +87,70 @@ assert.equal(manifest.tables.products.rows, 1);
 assert.equal(manifest.license, "ODbL-1.0");
 
 fs.rmSync(out, { recursive: true, force: true });
+
+// ---------------------------------------------------------------------------------------------- data trust
+// Open products that must still stay out: one a model read (extraction llm), one hidden as unverified, and one a
+// proprietary brand site also wrote; plus one with a hard plausibility flag (exported, confidence low).
+const offRec = (code, name) => recordFromProduct({
+  code, product_name: name, brands: "Zeta Glace", categories_tags: "en:ice-creams", countries_tags: "en:france",
+  ingredients_text: "Lait, sucre", ingredients: [{ text: "Lait", percent: 70, id: "en:milk" }, { text: "sucre", percent: 30, id: "en:sugar" }],
+  nutriments: { "energy-kcal_100g": 200, fat_100g: 10, carbohydrates_100g: 25, proteins_100g: 3 },
+});
+const { productId: llmId } = await ingest(store, offRec("3000000000011", "Zeta Glace Mangue"));
+const { productId: hiddenId } = await ingest(store, offRec("3000000000028", "Zeta Glace Citron"));
+const { productId: mixedId } = await ingest(store, offRec("3000000000035", "Zeta Glace Cassis"));
+const { productId: lowId } = await ingest(store, offRec("3000000000042", "Zeta Glace Coco"));
+await db.execute(sql`UPDATE products SET extraction = 'llm' WHERE id = ${llmId}`);
+await db.execute(sql`UPDATE products SET status = 'unverified' WHERE id = ${hiddenId}`);
+await ingest(store, { sourceName: "brandsites", url: "https://zeta.example/cassis", brand: { name: "Zeta Glace" },
+  product: { productName: "Zeta Glace Cassis", barcode: "3000000000035", size: "500 ml", sizeMl: 500, price: 7.5, currency: "EUR" } });
+await db.execute(sql`UPDATE products SET quality_flags = '{size_invalid}' WHERE id = ${lowId}`);
+await db.execute(sql`UPDATE nutrition SET quality_flags = '{kcal_mismatch}' WHERE product_id = ${openId}`);
+
+const out2 = fs.mkdtempSync(path.join(os.tmpdir(), "open-export-trust-"));
+const high = fs.mkdtempSync(path.join(os.tmpdir(), "open-export-high-"));
+await exportOpen(db, out2, { formats: ["json"] });
+const highManifest = await exportOpen(db, high, { formats: ["json", "csv"], highOnly: true });
+const readFrom = (dir, t) => JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(dir, `${t}.json.gz`))).toString("utf8"));
+
+const all = readFrom(out2, "products");
+assert.deepEqual(all.map((x) => x.id).sort((a, b) => a - b), [openId, lowId].sort((a, b) => a - b),
+  "no llm-extracted, unverified or proprietary-written product reaches the open export");
+for (const t of ["product_ingredients", "nutrition", "prices"]) {
+  const ids = new Set(readFrom(out2, t).map((r) => r.product_id));
+  for (const bad of [llmId, hiddenId, mixedId, closedId]) assert.ok(!ids.has(bad), `${t} holds a row of excluded product ${bad}`);
+}
+for (const t of ["products", "product_ingredients", "nutrition", "prices"]) {
+  for (const r of readFrom(out2, t)) {
+    assert.ok(["high", "medium", "low"].includes(r.confidence), `${t} row without a confidence`);
+    assert.notEqual(r.extraction, "llm", `${t} holds an llm-extracted row`);
+  }
+}
+assert.equal(all.find((x) => x.id === openId).confidence, "high");
+assert.equal(all.find((x) => x.id === lowId).confidence, "low", "a hard plausibility flag makes the product low");
+const ings = readFrom(out2, "product_ingredients").filter((r) => r.product_id === openId);
+assert.ok(ings.every((r) => (r.percent_kind === "estimated" ? r.confidence !== "high" : true)), "an estimated percentage is never high");
+assert.equal(ings.find((r) => r.percent_kind === "declared").confidence, "high");
+assert.equal(readFrom(out2, "nutrition").find((r) => r.product_id === openId).confidence, "medium", "kcal_mismatch makes nutrition medium");
+// No text of an excluded product anywhere.
+for (const file of fs.readdirSync(out2)) {
+  const bytes = fs.readFileSync(path.join(out2, file));
+  const text = (file.endsWith(".gz") ? zlib.gunzipSync(bytes) : bytes).toString("utf8");
+  assert.ok(!/zeta\.example|Mangue|Citron|Cassis/.test(text), `${file} leaks an excluded product`);
+}
+
+// The high-confidence export: high products only, and only their high rows (no estimated %, no flagged nutrition).
+assert.deepEqual(readFrom(high, "products").map((x) => x.id), [openId]);
+for (const t of ["products", "product_ingredients", "nutrition", "prices"]) {
+  for (const r of readFrom(high, t)) assert.equal(r.confidence, "high", `${t} in the high export holds a ${r.confidence} row`);
+}
+assert.deepEqual(readFrom(high, "product_ingredients").map((r) => r.ingredient), ["fraises"], "only the declared percentage");
+assert.equal(readFrom(high, "nutrition").length, 0, "flagged nutrition left out");
+assert.deepEqual(readFrom(high, "brands").map((b) => b.name), ["Zeta Glace"]);
+assert.match(highManifest.name, /high confidence/);
+assert.equal(fs.readFileSync(path.join(high, "nutrition.csv"), "utf8").trim().split("\n").length, 1, "CSV: header only");
+fs.rmSync(out2, { recursive: true, force: true });
+fs.rmSync(high, { recursive: true, force: true });
+
 await handle.close();
 console.log("Open export checks passed.");

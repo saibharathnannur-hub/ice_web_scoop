@@ -18,6 +18,7 @@
 //   productId: an existing product's id, with no `product` (sources that only add facts to it, e.g. prices)
 //   owner:   the parent of `company` (or, with no company, the brand's owner), e.g. Unilever for Kwality Wall's
 import { Store, startRun, finishRun, getCheckpoint, saveCheckpoint } from "../db/store.js";
+import { flavourExtraction, ingredientExtraction } from "../db/provenance.js";
 import { parseIngredientText } from "../db/ingredients.js";
 
 /**
@@ -66,20 +67,25 @@ export async function ingest(store, rec) {
   if (rec.productId && !rec.product) {
     productId = rec.productId;
     for (const price of rec.prices || []) await store.price(productId, { sourceName: rec.sourceName, ...price });
-    cite("product", productId);
+    cite("product", productId, { pricesOnly: true }); // the citation added prices, not product fields (the open export tells them apart)
   }
   if (rec.product && brandIds.length) {
     if (rec.flavour) {
-      flavourId = (await store.flavour(rec.flavour))?.id ?? null;
+      flavourId = (await store.flavour({ ...rec.flavour, extraction: rec.flavour.extraction ?? rec.flavourExtraction ?? flavourExtraction(rec.sourceName) }))?.id ?? null;
       cite("flavour", flavourId);
     }
-    const saved = await store.product({ ...rec.product, sourceName: rec.sourceName, brandId: brandIds[0], flavourId });
+    // Provenance (src/db/provenance.js): how the fields were extracted; LLM rows carry their grounding status + evidence.
+    const saved = await store.product({
+      ...rec.product, sourceName: rec.sourceName, brandId: brandIds[0], flavourId,
+      extraction: rec.extraction ?? null, status: rec.status ?? "ok", evidence: rec.evidence ?? null,
+    });
     productId = saved.id;
     cite("product", productId, rec.raw ?? null);
     // The ranked list: the source's own parse when it has one (Open Food Facts, with percentages), else the label
     // text split here (declared percentages only).
     const list = rec.ingredients?.length ? rec.ingredients : rec.product.ingredients ? parseIngredientText(rec.product.ingredients) : [];
-    if (list.length) await store.productIngredients(productId, list, { sourceName: rec.sourceName, ingredientsWon: saved.ingredientsWon });
+    const ingExtraction = rec.extraction === "llm" ? "llm" : ingredientExtraction(rec.sourceName, { sourceParsed: Boolean(rec.ingredients?.length) });
+    if (list.length) await store.productIngredients(productId, list, { sourceName: rec.sourceName, ingredientsWon: saved.ingredientsWon, extraction: ingExtraction });
     if (rec.nutrition) await store.nutrition(productId, rec.nutrition, { sourceName: rec.sourceName });
     for (const price of rec.prices || []) await store.price(productId, { sourceName: rec.sourceName, ...price });
   }

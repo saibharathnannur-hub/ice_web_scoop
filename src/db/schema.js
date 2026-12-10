@@ -54,6 +54,8 @@ export const brands = pgTable(
     segment: text("segment"),
     // Cities the brand is known to sell in or run parlours in (seed lists, discovery, Zomato outlets).
     cities: text("cities").array(),
+    // ok | unverified (hidden from the site by default: e.g. a discovered brand without a checked site and 2+ mentions)
+    status: text("status").notNull().default("ok"),
     ...timestamps,
   },
   (t) => [
@@ -76,6 +78,10 @@ export const flavours = pgTable(
     family: text("family"),
     // False when the name didn't match the lexicon: kept anyway, so nothing a source lists is thrown away.
     verified: boolean("verified").notNull().default(false),
+    // How the name was obtained (src/db/provenance.js): regex (from a product name) | llm | manual ...
+    extraction: text("extraction"),
+    // ok | unverified (only ungrounded LLM products use it: hidden from the site by default)
+    status: text("status").notNull().default("ok"),
     ...timestamps,
   },
   (t) => [
@@ -110,10 +116,22 @@ export const products = pgTable(
     ingredientsSource: text("ingredients_source"),
     quantity: real("quantity"), // the pack's net quantity in `quantity_unit` (g or ml), for price per kg / L
     quantityUnit: text("quantity_unit"),
+    // Data trust (src/db/provenance.js, scripts/audit-*.js):
+    //   extraction: api | structured | regex | llm | manual (the weakest method that wrote the row's fields)
+    //   status: ok | unverified (an LLM row whose name / price / size wasn't found in the page: hidden by default)
+    //   evidence: the page snippet that grounds an LLM row
+    //   quality_flags: plausibility rules the row breaks (price_out_of_range, size_invalid, ...)
+    //   confidence: high | medium | low (what the open export and the ML export filter on)
+    extraction: text("extraction"),
+    status: text("status").notNull().default("ok"),
+    evidence: text("evidence"),
+    qualityFlags: text("quality_flags").array(),
+    confidence: text("confidence"),
     ...timestamps,
   },
   (t) => [
     uniqueIndex("products_dedup_key_uq").on(t.dedupKey),
+    index("products_status_idx").on(t.status),
     index("products_brand_idx").on(t.brandId),
     index("products_flavour_idx").on(t.flavourId),
     index("products_barcode_idx").on(t.barcode),
@@ -180,6 +198,7 @@ export const productIngredients = pgTable(
     percentMax: real("percent_max"),
     percentKind: text("percent_kind"), // declared (printed on the pack) | estimated (Open Food Facts' estimate)
     sourceName: text("source_name"),
+    extraction: text("extraction"), // api (the source's own parse) | regex (label text split here) | llm
   },
   (t) => [primaryKey({ columns: [t.productId, t.rank] }), index("product_ingredients_ingredient_idx").on(t.ingredientId)]
 );
@@ -197,6 +216,8 @@ export const nutrition = pgTable("nutrition", {
   proteins: real("proteins"),
   salt: real("salt"),
   sourceName: text("source_name").notNull(),
+  extraction: text("extraction"),
+  qualityFlags: text("quality_flags").array(), // kcal_mismatch, nutrient_out_of_range, ...
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -217,6 +238,8 @@ export const prices = pgTable(
     sourceUrl: text("source_url"),
     externalId: text("external_id"), // the source's own id for this price, so a re-crawl updates instead of duplicating
     license: text("license"),
+    extraction: text("extraction"),
+    qualityFlags: text("quality_flags").array(), // price_out_of_range, size_invalid
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [uniqueIndex("prices_source_external_uq").on(t.sourceName, t.externalId), index("prices_product_idx").on(t.productId)]
@@ -255,6 +278,9 @@ export const mergeLog = pgTable("merge_log", {
   action: text("action").notNull(), // merged | flagged (similar, held back) | kept-apart (a reviewer said different)
   otherId: integer("other_id"), // kept-apart: the second entity of the pair
   crawlRunId: integer("crawl_run_id"),
+  // What the merge moved (ids per table), so scripts/undo-merge.js can put it back exactly; null for older merges.
+  moved: jsonb("moved"),
+  undoneAt: timestamp("undone_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

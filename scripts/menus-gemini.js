@@ -66,7 +66,9 @@ try {
         db.execute(sql`INSERT INTO fetch_cache (source, key, payload, fetched_at) VALUES ('menus-gemini', ${String(b.id)}, ${JSON.stringify(payload)}::jsonb, now())
                        ON CONFLICT (source, key) DO UPDATE SET payload = EXCLUDED.payload, fetched_at = now()`);
       // File everything under the stored brand, whatever spelling the model or the page used.
-      const save = (products) => saveScan(db, { brand: b.name, products }, { sites: [b.website], brand: b.name });
+      // Model output is grounded against the pages read (src/grounding.js); non-LLM output is the page's own data.
+      const save = (products, extraction) =>
+        saveScan(db, { brand: b.name, products }, { sites: [b.website], brand: b.name, pages: crawl.pages, extraction });
       let crawl;
       try {
         crawl = await crawlSiteForFlavors(b.website, { maxLinkedPages: PAGES_PER_SITE });
@@ -86,7 +88,7 @@ try {
       const plain = extractMenuWithoutLLM(crawl.pages, { brand: b.name, currencyHint: COUNTRY_CURRENCY[b.country] || null });
       const how = Object.entries(plain.methods).filter(([, n]) => n).map(([k, n]) => `${k} ${n}`).join(", ") || "nothing";
       if (plain.products.length >= enough) {
-        const saved = await save(plain.products);
+        const saved = await save(plain.products, "structured");
         count.noLlm++;
         count.stored += saved;
         await note({ pages: crawl.pages.length, products: plain.products.length, saved, model: "no-llm", methods: plain.methods });
@@ -103,7 +105,7 @@ try {
       try {
         const result = await extractFlavorsWithGemini(b.website, crawl.pages, { models: EXTRACT_MODELS });
         const products = mergeProducts([...(result.products || []), ...plain.products]);
-        const saved = await save(products);
+        const saved = await save(products, "llm");
         count.gemini++;
         count.stored += saved;
         busy = 0;
