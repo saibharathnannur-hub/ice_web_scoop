@@ -11,7 +11,8 @@ import { getDb } from "./client.js";
 import { search, getCompany, listFlavours, stats, QueryError } from "./queries.js";
 import { databaseLookup, flavourSearch, flavourWebSearch } from "./live.js";
 import { competitors } from "./competitors.js";
-import { compareItems, parseItems } from "./compareData.js";
+import { compareItems, compareSources, parseItems } from "./compareData.js";
+import { methodology } from "./methodology.js";
 
 const ROUTES = {
   search: (db, query) => search(db, query),
@@ -19,6 +20,8 @@ const ROUTES = {
   flavours: (db, query) => listFlavours(db, query),
   stats: (db) => stats(db),
   compare: (db, query) => compareItems(db, parseItems(query.items)),
+  "compare-sources": (db, query) => compareSources(db, { item: query.item, field: query.field, mode: query.mode || "verified", brand: query.brand || null }),
+  methodology: (db) => methodology(db),
   competitors: (db, query) => competitors(db, { country: query.country || "India", city: query.city || null, segment: query.segment || null }),
 };
 

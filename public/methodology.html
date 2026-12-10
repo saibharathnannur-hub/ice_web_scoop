@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How we compare</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Titan+One&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="database.css" />
+  <link rel="stylesheet" href="compare.css" />
+  <style>
+    .meth { max-width: 60rem; margin: 0 auto; }
+    .meth h2 { margin-top: 0; }
+    .meth table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+    .meth th, .meth td { text-align: left; padding: 0.35rem 0.5rem; border-bottom: 1px solid rgba(0,0,0,0.08); vertical-align: top; }
+    .meth code { font-size: 0.85em; word-break: break-word; }
+    .meth .db-muted { font-size: 0.9rem; }
+    .meth dt { font-weight: 700; margin-top: 0.6rem; }
+    .meth dd { margin: 0.2rem 0 0 0; }
+    .meth .formula { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; background: rgba(0,0,0,0.04); padding: 0.6rem 0.8rem; border-radius: 6px; overflow-x: auto; }
+  </style>
+</head>
+<body>
+  <main class="db-main meth">
+    <nav class="topnav" aria-label="Pages">
+      <a href="index.html">🍦 Brand scanner</a>
+      <a href="news.html">📰 News &amp; Trends</a>
+      <a href="database.html">🗄️ Database</a>
+      <a href="competitors.html">🏁 Competitors</a>
+    </nav>
+
+    <header>
+      <h1>How we compare</h1>
+      <p class="subtitle">Where every number in the compare panel comes from, which rows are allowed in, how the numbers are
+        combined and ranked, and what the data can't tell you. The tables below are read live from the database.</p>
+    </header>
+
+    <p id="meth-error" class="status error" hidden></p>
+
+    <section class="card">
+      <h2>1. Every number has a source</h2>
+      <p>Click (or hover) any number in the panel: it shows the source page, the source's name, how the value was extracted,
+        when it was fetched, its confidence and whether it is declared or estimated. A brand, company or flavour value is an
+        aggregate over products, so its popover lists the products behind it (the first five; “Show all” fetches the rest,
+        and “Sources CSV” downloads them). A number with no source is never shown: an automated check fails the build if one
+        appears.</p>
+      <dl>
+        <dt>Extraction methods</dt>
+        <dd><b>api</b>: read from a source's data feed or export (Open Food Facts, USDA FoodData Central, Open Prices).
+          <b>structured</b>: read from structured data on a page (schema.org markup, a shop's product feed).
+          <b>regex</b>: read from page text by a pattern. <b>llm</b>: read from page text by a language model.</dd>
+      </dl>
+    </section>
+
+    <section class="card">
+      <h2>2. Sources and data dates</h2>
+      <div id="meth-sources"><p class="db-muted">Loading…</p></div>
+      <p class="db-muted">Only openly licensed sources go into the open data export. Zomato data is proprietary: it is shown in
+        the panel, labelled as such, and never exported.</p>
+    </section>
+
+    <section class="card">
+      <h2>3. Confidence and the two views</h2>
+      <dl>
+        <dt>high</dt>
+        <dd>Read by api or structured extraction (or entered by hand), with no plausibility flag, from a product that is not
+          hidden and whose ingredient text doesn't look garbled. A value read by a language model is never high.</dd>
+        <dt>medium</dt>
+        <dd>Read by a pattern (regex), or by a language model and then grounded (its name, price and size found together on
+          the page it came from), a pack size read from free text, an estimated ingredient %
+          (never high), a Zomato outlet whose name only starts with the brand's, or an ingredient list whose text looks
+          garbled (quality score below 0.75).</dd>
+        <dt>low</dt>
+        <dd>Unverified (hidden), a language-model value that wasn't grounded, or a language-model ingredient or nutrition row.</dd>
+        <dt>flagged</dt>
+        <dd>A product or row with any plausibility flag (an impossible pack size, a price far outside the usual range per
+          100 g, declared or estimated ingredient %s adding up to more than 100; for a nutrition row, values out of range
+          or macros over 100 g) is left out
+          entirely, whatever its confidence.</dd>
+      </dl>
+      <p><b>Verified view (the default)</b> uses high-confidence values only. <b>“Include estimated / medium”</b> adds
+        medium-confidence values; the panel marks them (hatched bars, “est.” and a medium tag in the popover).
+        Low-confidence, plausibility-flagged and hidden (unverified) rows are never used, in either view. Under the panel's facts table, “Values left out” lists, per item, how many
+        values each rule left out.</p>
+    </section>
+
+    <section class="card">
+      <h2>4. Like for like</h2>
+      <dl>
+        <dt>Aggregates</dt>
+        <dd>A brand, company or flavour value is the median over its products (“products listing vegetable fat” is a share
+          of products). Next to every value the panel shows <b>n</b> (products used) and the <b>min–max</b> range. With fewer
+          than <b id="meth-minn">3</b> products it shows <b>insufficient data</b>, not a number. A single product's value is
+          shown as is.</dd>
+        <dt>Price per 100 g / 100 ml</dt>
+        <dd>Only when the pack size is known with a g or ml unit and the price states its currency (no currency is assumed).
+          When a shop price has no pack size of its own, the product's is used only if the product's size text says
+          exactly the same (a text like “9 FL OZ/200 ml”, in ounces or contradicting itself, means no price per 100); the
+          popover says where the pack size came from.
+          Per 100 g and per 100 ml are never mixed. A product priced at several shops counts once: its latest
+          observation. Prices priced by the kilo or litre at the shelf, and pack sizes in ounces or pints, are left out.
+          Other currencies are converted to rupees at the rate shown below, with its source and date.</dd>
+        <dt>Nutrition per 100 g / 100 ml</dt>
+        <dd>As printed by the source, per 100 g or per 100 ml (never mixed). Rows with a plausibility flag are not used.</dd>
+        <dt>Ingredient percentages</dt>
+        <dd><b>Declared</b>: printed on the label. <b>Estimated</b>: Open Food Facts' estimate from the order of the
+          ingredients. The verified view uses declared percentages only. Estimates below 2 % are never used: Open Food Facts itself shows
+          them only as “< 2 %”, and an ingredient on the label is never 0 %. With “include estimated”, estimated values are drawn
+          hatched and labelled; a value that mixes both is marked “mixed”. Estimated values are never used for the ranking.
+          A group's share is only computed when every ingredient in that group has a usable percentage; otherwise it is
+          left out (not guessed). When the label lists no ingredient of a group, the product's share is 0 (“none listed”),
+          but brand / flavour medians leave those products out, so that “dairy” isn't pulled to 0 by sorbets.</dd>
+        <dt>Ingredient groups</dt>
+        <dd>Each ingredient is put in a group by the mapping table below, checked in order (first match wins). What no rule
+          matches is shown as <b>unmapped</b>, never hidden or folded into “other”. Milk % = dairy + milk fat, for products
+          whose label lists a dairy ingredient.</dd>
+        <dt>Vegetable fat and additives</dt>
+        <dd>Read from the whole ingredient text, compound ingredients included (coconut oil inside a chocolate coating
+          counts). Additives are counted once each; a class name with its members, such as “stabilisers (E412, E410)”,
+          counts its members (2), and a class name on its own (“stabiliser”) counts 1.</dd>
+        <dt>Zomato ratings</dt>
+        <dd>Zomato rates outlets, not brands. The panel shows them as “outlet-level, proprietary” with the date the outlet
+          page was read. A brand's rating is the review-weighted mean over the outlets matched to it, with the number of
+          outlets and reviews shown. An outlet trading under exactly the brand's name is high confidence; one whose name only
+          starts with it is medium.</dd>
+      </dl>
+      <h3>Exchange rates in use</h3>
+      <div id="meth-fx"><p class="db-muted">Loading…</p></div>
+    </section>
+
+    <section class="card">
+      <h2>5. Ingredient mapping table</h2>
+      <div id="meth-mapping"><p class="db-muted">Loading…</p></div>
+    </section>
+
+    <section class="card">
+      <h2>6. Ranking</h2>
+      <div id="meth-ranking"></div>
+      <p>Only verified (high-confidence) values are used for the ranking, whatever the view. An item missing any field of a
+        weighted pillar, or with “insufficient data” for it, is <b>not ranked</b>: it never gets a 0 or an imputed value,
+        and it doesn't change the others' scores. You can change the weights or untick fields in the panel; the formula
+        shown there is always the one in use, and the link you copy keeps your weights.</p>
+    </section>
+
+    <section class="card">
+      <h2>7. How this is checked</h2>
+      <ul>
+        <li>Charts are drawn from the same numbers as the tables. An automated check renders the panel and fails if any
+          chart value differs from its table cell or from the API, if a radar point differs from its pillar score, or if a
+          number appears with no source.</li>
+        <li>Golden set: ten comparisons (Amul, Havmor, Naturals, Kwality Wall's, Häagen-Dazs, Ben &amp; Jerry's,
+          Baskin-Robbins, Vadilal, pistachio, kesar pista) were re-checked against freshly fetched source pages, every shown
+          number. The results are in <code>review/compare_verification.csv</code> in the repository
+          (<code>node scripts/verify-compare.js</code> reruns it).</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>8. Known limits</h2>
+      <ul>
+        <li><b>Coverage is uneven.</b> European and US brands have many Open Food Facts products; most Indian brands have
+          few products with ingredient percentages, nutrition or prices, so many of their cells read “insufficient data”.</li>
+        <li><b>Few prices.</b> Prices come from Open Prices (crowd-sourced shelf prices) and from brand pages. Many products
+          have none.</li>
+        <li><b>“None listed” trusts the label.</b> A share of 0 means the source's ingredient list has no ingredient of that
+          group; an incomplete list on the source would show as 0 too.</li>
+        <li><b>Open Food Facts parses labels.</b> Its ingredient parser sometimes merges or splits ingredients (for example
+          a missing comma joins two ingredients), and a % can attach to the wrong word. Lists whose text looks garbled
+          drop to medium confidence. Estimated %s are Open Food Facts' estimates, not measurements.</li>
+        <li><b>Brand name variants are not merged.</b> The same brand can appear under several spellings (e.g. “Häagen-Dazs”
+          and “Hägen Dazs”); each is its own row, so a brand's numbers cover only its main spelling.</li>
+        <li><b>Zomato covers few brands</b> so far; under the default weights, brands without Zomato data can't be ranked
+          until popularity's Zomato fields are unticked or its weight set to 0.</li>
+        <li><b>Data is a snapshot.</b> Sources change after we read them; the dates above say when each was read.</li>
+      </ul>
+    </section>
+  </main>
+  <script src="compare-core.js"></script>
+  <script src="methodology.js"></script>
+</body>
+</html>

@@ -56,6 +56,14 @@ const companyId = (JSON.stringify(search).match(/"companyId":(\d+)/) || JSON.str
 if (companyId) await check("db company", `/api/db/company?id=${companyId}`);
 await check("db flavours", "/api/db/flavours?family=Chocolate");
 await check("db unknown route", "/api/db/nope", { expect: 404 });
+await check("methodology page", "/methodology.html", { test: (t) => has(String(t).includes("How we compare"), "") });
+await check("db methodology", "/api/db/methodology", { test: (d) => has(d.minN === 3 && d.mapping?.length > 5 && d.fx?.rates?.EUR, `${d.mapping?.length} mapping rules, fx ${d.fx?.date}`) });
+await check("db compare", "/api/db/compare?items=b:47,f:pistachio", {
+  test: (d) => has(d.items?.length === 2 && d.items.every((i) => i.views?.verified?.metrics?.products), `${d.items?.map((i) => `${i.name} ${i.views?.verified?.metrics?.products?.value}`).join(", ")}`),
+});
+await check("db compare-sources", "/api/db/compare-sources?item=b:47&field=sugar_100g&mode=verified", {
+  test: (d) => has(d.metric && d.metric.sources.length === d.metric.sourcesTotal && d.metric.sources.every((s) => s.url), `${d.metric?.sourcesTotal} sources`),
+});
 
 const lookup = await check("brand lookup (DB)", `/api/db/lookup?name=${encodeURIComponent("Ben & Jerry's")}`, {
   test: (d) => {
