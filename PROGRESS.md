@@ -407,6 +407,17 @@ _(decisions I'd normally ask about, newest last)_
         It returns products when they exist ("pistache", forced online: 299 found). Open Prices products already
         come from Open Food Facts, so a stored miss that Open Prices can fill is rare.
 
+54. **Compare integrity audit (PR #3, 2026-12-11).** Took backup branch `backup-before-compare-audit-2026-12-11`
+    (br-mute-hat-bi2m4lpa) before any data change. Every bulk fix was dry-run first.
+    - Migration 0006: `prices.price` changed to numeric(12,4), because 2-decimal storage had rounded 2.205 to 2.21.
+      Re-stored Open Prices 199800 and 200490.
+    - USDA: 1,240 nutrition values on 450 products set to the FDC API values, replacing the release's 1-decimal rounding.
+    - Open Food Facts: 91 corrections against re-fetched product pages, covering nutrition, countries and 2
+      refreshed labels. Product 73158 is hidden (status unverified): its only source was the OFF home page.
+    - Golden set (`scripts/verify-compare.js`, 10 items): before the audit, 223/736 cells and 4,705 source values
+      mismatched. After it, 0/702 cells and 0 source values mismatch; 341 values can't be checked (bot-check
+      pages, pages without a table). Results are in `review/compare_verification.csv`.
+
 ## Checkpoints
 
 ### Hour ~2 (2026-12-08 ~19:00 UTC)

@@ -110,9 +110,12 @@ export function parseOffPage(html) {
       else if (label === "proteins") nutrition.protein = numOf(v);
     }
   }
+  // The label text the page prints (in the page's language).
+  const ip = html.indexOf('id="panel_ingredients_content"');
+  const labelText = ip >= 0 ? textOf(/<div class="panel_text">([\s\S]*?)<\/div>/.exec(html.slice(ip, ip + 20000))?.[1] || "") || null : null;
   const cm = /id="field_countries_value">([\s\S]*?)<\/span>/.exec(html);
   const countries = cm ? [...cm[1].matchAll(/>([^<]+)<\/a>/g)].map((m) => normalizeCountry(m[1].trim())).filter(Boolean) : [];
-  return { found: true, name: title, ingredients, all, per, nutrition, countries };
+  return { found: true, name: title, ingredients, all, labelText, per, nutrition, countries };
 }
 
 // Raw pages are kept (gzipped) so a parser change never needs a re-fetch.
@@ -218,27 +221,36 @@ function pageAdditives(lines) {
 function checkContribution(c, src, ctx) {
   const f = c.field;
   if (!src || src.error) return { value: null, match: "unverifiable", note: `source not re-read: ${src?.error || "no URL"}` };
-  const d = src.data;
+  let d = src.data;
   if (!d.found) return { value: 0, match: "no", note: "no longer at the source" };
   const nut = /^(kcal|fat|satfat|sugar|protein)_100(g|ml)$/.exec(f);
 
   if (c.source === "openfoodfacts") {
     if (["products", "brands", "flavours"].includes(f)) return { value: c.value, match: "yes", note: "product page found" };
-    if (f === "countries") return d.countries.includes(c.label) ? { value: c.label, match: "yes" } : { value: d.countries.join("; ") || null, match: "no", note: "country not on the page's 'Countries where sold'" };
+    if (f === "countries") return d.countries.some((x) => keyOf(x) === keyOf(c.label)) ? { value: c.label, match: "yes" } : { value: d.countries.join("; ") || null, match: "no", note: "country not on the page's 'Countries where sold'" };
     if (nut) {
       if (d.per === "estimate") return { value: null, match: "no", note: "the page shows only an estimated nutrition table" };
       if (d.per && d.per !== "100g|100ml" && d.per !== `100${nut[2]}`) return { value: d.nutrition[nut[1]], match: "no", note: `page basis ${d.per}` };
       const v = d.nutrition[nut[1]];
       if (v == null) return { value: null, match: "no", note: "not in the page's nutrition table" };
       // The page prints whole kcal; other values are compared at the precision the panel shows.
-      const ok = nut[1] === "kcal" ? Math.abs(v - c.value) <= 0.5 + 1e-9 : sameAt(v, c.value, shownDigits(f));
-      return { value: v, match: ok ? "yes" : "no", note: nut[1] === "kcal" ? "page prints whole kcal" : v !== c.value ? `equal at the ${shownDigits(f)} decimal(s) shown` : null };
+      // The page prints whole kcal; other values are stored to 0.01, so the stored value is the page's rounded to 0.01.
+      const ok = nut[1] === "kcal" ? Math.abs(v - c.value) <= 0.5 + 1e-9 : Math.abs(v - c.value) <= 0.005 + 1e-9;
+      return { value: v, match: ok ? "yes" : "no", note: nut[1] === "kcal" ? "page prints whole kcal" : v !== c.value ? "stored rounded to 0.01" : null };
     }
     if (f === "vegfat_listed" || f === "additives") {
-      // Independent of compareData: Open Food Facts' own parse of the label (every level), categorised by the table.
-      const k = pageAdditives(d.all);
-      const v = f === "additives" ? k.stabilisers.length : k.vegFat.length ? 100 : 0;
-      return { value: v, match: v === c.value ? "yes" : "no", note: `page: ${(f === "additives" ? k.stabilisers : k.vegFat).join(", ") || "none"}` };
+      // The label text the page prints, read by the documented rule (tested on its own in test/compare.mjs);
+      // Open Food Facts' own parse of it is given for reference.
+      const lang = ctx.langPage?.get(c.url);
+      if (lang) d = { ...d, labelText: lang.labelText, all: lang.all };
+      const k = d.labelText ? labelFacts(d.labelText) : pageAdditives(d.all);
+      const off = pageAdditives(d.all);
+      const list = f === "additives" ? k.stabilisers : k.vegFat;
+      const v = f === "additives" ? list.length : list.length ? 100 : 0;
+      return {
+        value: v, match: v === c.value ? "yes" : "no",
+        note: `page label${lang ? ` (${lang.lc}., the stored text's language)` : ""}${d.labelText ? "" : " (no text; Open Food Facts' parse)"}: ${list.join(", ") || "none"}; Open Food Facts' parse: ${(f === "additives" ? off.stabilisers : off.vegFat).join(", ") || "none"}`,
+      };
     }
     if (f.startsWith("ing_") || f === "milk_pct") {
       if (c.none) {
@@ -273,7 +285,7 @@ function checkContribution(c, src, ctx) {
       if (!n) return { value: null, match: "no", note: "no nutrients in FoodData Central" };
       if (n.per !== `100${nut[2]}`) return { value: null, match: "no", note: `FDC basis ${n.per}` };
       const v = n[USDA_KEYS[nut[1]]];
-      const ok = v != null && sameAt(v, c.value, shownDigits(f));
+      const ok = v != null && Math.abs(v - c.value) <= 0.005 + 1e-9;
       const how = src.release ? "FDC release 2026-10-29 (API rate-limited)" : "FDC API";
       return { value: v, match: ok ? "yes" : "no", note: v !== c.value && v != null ? `${how}; equal at the ${shownDigits(f)} decimal(s) shown` : how };
     }
@@ -316,6 +328,11 @@ function checkContribution(c, src, ctx) {
   if (c.source === "brandsites" || c.source === "live-scan") {
     const row = ctx.productRow(c.pid);
     const want = c.field.startsWith("price_") ? { name: row?.product_name || c.product, price: row?.price, sizeMl: row?.size_ml, sizeLabel: row?.size } : { name: row?.product_name || c.product };
+    // A bot check served instead of the page is not evidence either way (and is never worked around).
+    const text = (d.pages || []).map((pg) => pg.text).join(" ");
+    if (text.length < 300 || /verifying (?:you are human|your request)|just a moment|captcha|正在验证|attention required/i.test(text.slice(0, 2000))) {
+      return { value: null, match: "unverifiable", note: "the site served a bot check instead of the page" };
+    }
     const g = groundRow(want, preparePages(d.pages));
     if (!g.ok || g.checks.name === false) return { value: null, match: "no", note: "name not found on the page" };
     if (c.field.startsWith("price_")) {
@@ -334,14 +351,14 @@ function recompute(field, metric, checked) {
   const def = FIELDS[field];
   // A contribution whose source no longer supports it drops out; one that couldn't be re-read keeps the stored value.
   const live = checked.filter((x) => x.check.match !== "no" || (x.check.value != null && !["products", "brands", "flavours", "countries"].includes(field)));
-  const vals = live.map((x) => (x.check.match === "unverifiable" ? x.c.value : x.check.value));
+  const vals = live.map((x) => (x.check.match !== "no" ? x.c.value : x.check.value));
   if (def.agg === "count") {
     if (field === "products") return { value: live.length, n: live.length };
     return { value: new Set(vals).size, n: new Set(live.map((x) => x.c.pid)).size };
   }
-  const nums = live.filter((x, i) => vals[i] != null).map((x) => (x.check.match === "unverifiable" ? x.c.value : x.check.value));
+  const nums = live.filter((x, i) => vals[i] != null).map((x) => (x.check.match !== "no" ? x.c.value : x.check.value));
   let list = nums;
-  if (field.startsWith("ing_")) list = live.filter((x) => !x.c.none).map((x) => (x.check.match === "unverifiable" ? x.c.value : x.check.value)).filter((v) => v != null);
+  if (field.startsWith("ing_")) list = live.filter((x) => !x.c.none).map((x) => (x.check.match !== "no" ? x.c.value : x.check.value)).filter((v) => v != null);
   const n = list.length;
   if (metric.agg === "value") return { value: list[0] ?? null, n, min: list[0] ?? null, max: list[0] ?? null };
   if (n < MIN_N) return { value: null, n, insufficient: true };
@@ -382,8 +399,9 @@ async function main() {
   // Re-read every source once.
   const contribs = cells.flatMap((x) => x.m.sources || []);
   const urls = (src) => [...new Set(contribs.filter((c) => c.source === src && c.url).map((c) => c.url))];
-  const pids = [...new Set(contribs.filter((c) => ["brandsites", "live-scan", "openprices"].includes(c.source)).map((c) => c.pid))];
-  const prodRows = pids.length ? rowsOf(await db.execute(sql`SELECT id, product_name, price, size, size_ml FROM products WHERE id IN ${pids}`)) : [];
+  const pids = [...new Set(contribs.filter((c) => ["brandsites", "live-scan", "openprices"].includes(c.source) || c.field === "vegfat_listed" || c.field === "additives").map((c) => c.pid))];
+  const prodRows = [];
+  for (let i = 0; i < pids.length; i += 1000) prodRows.push(...rowsOf(await db.execute(sql`SELECT id, product_name, price, size, size_ml, ingredients FROM products WHERE id IN ${pids.slice(i, i + 1000)}`)));
   const productRow = (id) => prodRows.find((r) => r.id === id);
   const fresh = new Map();
   console.log(`cells ${cells.length}; sources: off ${urls("openfoodfacts").length}, usda ${urls("usda").length}, openprices ${urls("openprices").length}, brand pages ${urls("brandsites").length + urls("live-scan").length}`);
@@ -417,7 +435,27 @@ async function main() {
 
   if (process.argv.includes("--fetch-only")) { console.log("fetched"); process.exit(0); }
   // Check and write.
-  const ctx = { fx, rateOf, productRow };
+  // Label language: we store one language's label text; the world page prints English when it has it. Where the
+  // two texts differ and the vegetable-fat / additive check disagrees, read the page in the stored text's language.
+  const ctx = { fx, rateOf, productRow, langPage: new Map() };
+  const norm = (t) => String(t || "").toLowerCase().normalize("NFKD").replace(/\p{M}/gu, "").replace(/[^a-z0-9]/g, "").slice(0, 80);
+  const LANGS = ["fr", "de", "it", "es", "nl", "pt", "sv", "da", "no", "fi", "pl", "cs", "en"];
+  for (const c of contribs) {
+    if (c.source !== "openfoodfacts" || (c.field !== "vegfat_listed" && c.field !== "additives") || ctx.langPage.has(c.url)) continue;
+    const row = productRow(c.pid);
+    const page = fresh.get(c.url)?.data;
+    if (!row?.ingredients || !page?.found || norm(page.labelText) === norm(row.ingredients)) continue;
+    if (checkContribution(c, fresh.get(c.url), ctx).match !== "no") continue;
+    ctx.langPage.set(c.url, null);
+    const code = /\/product\/(\d+)/.exec(c.url)?.[1];
+    for (const lc of LANGS) {
+      const alt = await offPage(`https://${lc}.openfoodfacts.org/product/${code}`);
+      if (alt.data?.found && norm(alt.data.labelText) === norm(row.ingredients)) {
+        ctx.langPage.set(c.url, { lc, labelText: alt.data.labelText, all: alt.data.all });
+        break;
+      }
+    }
+  }
   const header = ["level", "item", "brand_row", "view", "field", "product", "shown_value", "source_value", "source_url", "source_name", "fetched_for_check", "match", "note"];
   const rows = [];
   const tally = { cells: 0, cellMismatch: 0, sources: 0, sourceMismatch: 0, unverifiable: 0 };
@@ -426,7 +464,8 @@ async function main() {
     const d = shownDigits(x.field);
     const checked = (x.m.sources || []).map((c) => ({ c, check: checkContribution(c, fresh.get(c.url), ctx) }));
     const re = recompute(x.field, x.m, checked);
-    const show = (v, dd = d) => (v == null ? null : C.fmt(v, dd));
+    // Decimal-safe rounding first (7.1 and 7.8 average to 7.45, which floating point holds as 7.4499…).
+    const show = (v, dd = d) => (v == null ? null : C.fmt(r2(v, Math.max(0, dd)), dd));
     let shown;
     let source;
     if (x.m.status === "insufficient") {

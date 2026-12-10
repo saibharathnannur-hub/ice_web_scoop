@@ -173,6 +173,14 @@
           and “Hägen Dazs”); each is its own row, so a brand's numbers cover only its main spelling.</li>
         <li><b>Zomato covers few brands</b> so far; under the default weights, brands without Zomato data can't be ranked
           until popularity's Zomato fields are unticked or its weight set to 0.</li>
+        <li><b>Pack sizes.</b> Many shelf prices carry no pack size of their own; those whose product's size text doesn't
+          confirm one (ounces, two different sizes, none) are left out, so price coverage is lower than the number of
+          prices we hold.</li>
+        <li><b>USDA precision.</b> FoodData Central's bulk release gives nutrients to one decimal and its API to two. Values
+          re-read from the API in the golden check were updated to the API's; others still carry the release's rounding
+          (at most 0.05 g).</li>
+        <li><b>Some brand sites block automated reads</b> with a bot check. Their products were checked when they were
+          first read; a later re-check that only sees the bot check counts as “couldn't re-read”, not as confirmed.</li>
         <li><b>Data is a snapshot.</b> Sources change after we read them; the dates above say when each was read.</li>
       </ul>
     </section>

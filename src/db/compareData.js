@@ -51,7 +51,7 @@ export const FIELDS = {
   ...Object.fromEntries(CATEGORIES.map((c) => [`ing_${c}`, { agg: "median", unit: "%" }])),
   ing_notStated: { agg: "median", unit: "%", productOnly: true },
   milk_pct: { agg: "median", unit: "%" },
-  vegfat_listed: { agg: "share", unit: "% of products" },
+  vegfat_listed: { agg: "share", unit: "% of products", digits: 0 }, // the panel shows whole %: round once, here
   additives: { agg: "median", unit: "" },
   ...Object.fromEntries(NUTRIENTS.flatMap(([k, , u]) => [[`${k}_100g`, { agg: "median", unit: u }], [`${k}_100ml`, { agg: "median", unit: u }]])),
   price_100g: { agg: "median", unit: "₹", digits: 2 },
@@ -136,7 +136,7 @@ async function productsOf(db, item) {
   const [{ n }] = await q(db, sql`SELECT count(*)::int AS n ${base}`);
   const rows = await q(db, sql`SELECT p.id, p.product_name, p.brand_id, b.name AS brand, b.country AS brand_country, p.flavour_id,
       f.name AS flavour, f.verified AS flavour_verified, f.extraction AS flavour_extraction,
-      p.countries, p.ingredients AS ingredients_text, p.price, p.currency, p.size, p.size_ml, p.quantity, p.quantity_unit, p.extraction, p.status, p.evidence,
+      p.countries, p.ingredients AS ingredients_text, p.ingredients_source, p.price, p.currency, p.size, p.size_ml, p.quantity, p.quantity_unit, p.extraction, p.status, p.evidence,
       p.quality_flags, p.ingredients_quality, p.created_at, p.updated_at
     ${base} ORDER BY p.id LIMIT ${MAX_PRODUCTS_PER_ITEM}`);
   return { total: n, rows };
@@ -245,12 +245,15 @@ export function productContributions(p, fact, fx) {
       const vegFat = label ? label.vegFat : shares.members.vegFat.map((r) => r.name);
       const stabilisers = label ? label.stabilisers : shares.members.stabilisers.map((r) => r.name);
       const from = label ? "the label text, compound ingredients included" : "the listed ingredients";
+      // The label text can come from another source than the ingredient rows (USDA's statement is preferred).
+      const labelSrc = (label && fact.sources.find((x) => x.source === p.ingredients_source)) || src;
+      const labelExtraction = label && labelSrc !== src ? (["usda", "openfoodfacts"].includes(labelSrc?.source) ? "api" : listExtraction) : listExtraction;
       out.push({
-        field: "vegfat_listed", mode, ...base, value: vegFat.length ? 100 : 0, ...prov(src, listExtraction, listConf),
+        field: "vegfat_listed", mode, ...base, value: vegFat.length ? 100 : 0, ...prov(labelSrc, labelExtraction, listConf),
         kind: "on the label", detail: vegFat.length ? [...vegFat, `(from ${from})`] : [`no vegetable fat in ${from}`],
       });
       out.push({
-        field: "additives", mode, ...base, value: stabilisers.length, ...prov(src, listExtraction, listConf),
+        field: "additives", mode, ...base, value: stabilisers.length, ...prov(labelSrc, labelExtraction, listConf),
         kind: "count on the label", detail: [...stabilisers, `(distinct, from ${from}; a class name such as “stabilisers (E412, E410)” counts its members)`],
       });
     }

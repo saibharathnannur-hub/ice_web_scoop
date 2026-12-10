@@ -30,22 +30,22 @@ export const CATEGORY_LABELS = {
 export const MAPPING = [
   ["other", /^\s*(water|eau|wasser|acqua|agua|drinking water|potable water)\b/, "water (the name starts with it)"],
   ["other", /ar[ôo]me|aroma|flavou?r|extrait|extract|\bvanill|vanille|vaniglia|essence/, "flavourings, flavour extracts, vanilla"],
-  ["stabilisers", /\be\s?-?(4\d\d|3[2-9]\d|1[0-6]\d\d)\b|[ée]mulsi|stabili[sz]|thicken|gelling|g[ée]lifiant|\bgums?\b|\bgomme|guar|carob|caroube|locust bean|johannisbrot|carrag|l[ée]cith|mono-? ?(and|et|und|e|y)? ?di-?glyc|monoglyc|diglyc|pectin|gelatin|g[ée]latine|\bagar|alginat|xanthan|cellulose|\btara\b|[ée]paississ|addensant|estabiliz|espesant|emulgator|verdickung|bindemittel|polysorbat|sorbitan|starch|amidon|st[äa]rke|amido|almid[óo]n/, "stabilisers, emulsifiers, thickeners, gelling agents, starches, E322–E399, E400–E499, E1000–E1699"],
+  ["stabilisers", /\be\s?-?(322|4\d\d|14[0-5]\d)[a-z]?\b|[ée]mulsi|stabili[sz]|thicken|gelling|g[ée]lifiant|\bgums?\b|\bgomme|guar|carob|caroube|locust bean|johannisbrot|carrag|l[ée]cith|mono-? ?(and|et|und|e|y)? ?di-?glyc|monoglyc|diglyc|pectin|pektin|pettina|gelatin|g[ée]latine|\bagar|alginat|xanthan|cellulose|\btara\b|[ée]paississ|addensant|estabiliz|espesant|emulgator|verdickung|bindemittel|polysorbat|sorbitan|starch|amidon|st[äa]rke|amido|almid[óo]n/, "stabilisers, emulsifiers, thickeners, gelling agents, starches, lecithin (E322), E400–E499, modified starches (E1400–E1452)"],
   ["cocoa", /cocoa|cacao|kakao|chocolat|cioccolat|schokol|chocola|\bchoc\b/, "cocoa, cocoa butter, chocolate"],
   ["nuts", /\bnuts?\b|hazelnut|almond|amande|mandel|mandorl|almendr|noisette|haseln|nocciol|avellan|pist[aà]ch|pistazie|\bpista\b|cashew|\bkaju\b|walnut|\bnoix\b(?! de coco)|walnu|pecan|p[ée]can|peanut|arachide|cacahu|erdnuss|macadamia|\bbadam\b|praline|pralin|marzipan|nougat|gianduja/, "nuts, nut pastes, praline"],
-  ["vegFat", /coconut (oil|fat)|(huile|graisse|mati[èe]re grasse) de (noix de )?(coco|coprah|palme)|kokos(fett|[öo]l)|olio di (cocco|palma)|aceite de (coco|palma)|copra|palm/, "coconut and palm oils and fats"],
+  ["vegFat", /coconut (oil|fat)|(huile|graisse|mati[èe]re grasse) de (noix de )?(coco|coprah|palme)|kokos(?:nuss)?(fett|[öo]l)|olio di (cocco|palma)|aceite de (coco|palma)|copra|palm/, "coconut and palm oils and fats"],
   ["fruit", /coconut|\bcoco\b|noix de coco|kokos|cocco|\bcoco rallado|fruit|frucht|frutt|fruta|fraise|strawberr|erdbeer|fragol|fresa|raspberr|framboise|himbeer|lampon|frambuesa|mango|mangue|banan|lemon|citron|zitron|limon|\blime|orange|arancia|naranja|apple|pomme|apfel|\bmela\b|manzana|cherr|cerise|kirsch|cilieg|cereza|blueberr|myrtille|heidelbeer|mirtill|blackcurrant|cassis|johannisbeer|passion|maracuja|peach|p[êe]che|pfirsich|\bpesca\b|apricot|abricot|aprikos|albicocc|\bpear\b|poire|\bbirne\b|pineapple|ananas|grape|\braisin|traube|\buva\b|berr(y|ies)|\bbaies\b|beeren|\bplum|prune|pflaume|\bfigs?\b|figue|kiwi|melon|watermelon|past[èe]que|lychee|litchi|guava|goyave|papaya|pomegranate|grenade|\bdates?\b|datte|sitaphal|custard apple|chikoo|chiku|sapota|jamun|alphonso|\byuzu|purée|puree|p[üu]ree|juice|\bjus\b|\bsaft\b|succo|zumo/, "fruit, coconut, fruit purées and juices"],
   ["milkFat", /milk ?fat|butter(?! ?milk)|beurre|burro|mantequilla|\bghee\b|anhydrous milk|mati[èe]re grasse (lacti|de lait|butyr)|milchfett|grasso (del latte|butirr)|grasa l[áa]ctea|cream fat|butterfat|butter oil/, "butter, milk fat, ghee, butter oil"],
   ["other", /\bacid|acide|s[äa]ure|[áa]cido|acidity|regulator|correcteur/, "acids and acidity regulators"],
   ["dairy", /milk|\blait|milch|\blatte|leche|\bmelk|cream|cr[èe]me|\bsahne|\bpanna|\bnata\b|whey|lactos|lactos[ée]rum|\bmolke|siero|suero|yog(h)?o?urt|yaourt|joghurt|casein|cas[ée]in|skim|[ée]cr[ée]m[ée]|magermilch|khoa|khoya|\bmawa\b|paneer|\bcurd|condensed|buttermilk|babeurre|quark|fromage blanc|mascarpone|ricotta|cheese|fromage|k[äa]se|formaggio|queso|dairy|lattiero/, "milk, cream, milk powder, whey, khoa, cheese, yoghurt"],
-  ["vegFat", /\boils?\b|\bfats?\b|huile|graisse|mati[èe]re grasse|\b[öo]l\b|[öo]le\b|fett|grass[io]|grasa|aceite|olio|\bpalm|coconut fat|kokosfett|shea|karit[ée]|sunflower|tournesol|sonnenblum|girasol|rapeseed|colza|raps|canola|\bsoy(a|bean)? oil|vegetal|v[ée]g[ée]tal|pflanzlich|vegetale/, "vegetable oils and fats"],
+  ["vegFat", /\boils?\b|\bfats?\b|huile|graisse|mati[èe]re grasse|\b[öo]l\b|[öo]le\b|fett(?:e|en)?(?![a-zäöü])|grass[io]|grasa|aceite|olio|\bpalm|coconut fat|kokosfett|shea|karit[ée]|sunflower|tournesol|sonnenblum|girasol|rapeseed|colza|raps|canola|\bsoy(a|bean)? oil|vegetal|v[ée]g[ée]tal|pflanzlich|vegetale/, "vegetable oils and fats"],
   ["sugar", /sugar|sucre|zucker|zucchero|az[úu]car|\bsuiker|sucrose|saccharose|glucose|glukose|dextrose|fructose|fruktose|syrup|sirop|sirup|sciroppo|jarabe|stroop|honey|\bmiel\b|honig|\bmiele|invert|maltodextrin|maltose|jaggery|\bgur\b|treacle|molass|m[ée]lasse|caramel|karamell|isomalt|sorbitol|maltitol|erythritol|xylitol|stevia|sucralose|aspartam|acesulfam/, "sugars, syrups, honey, sweeteners"],
   ["other", /\beggs?\b|œufs?|\boeufs?\b|\bei\b|eigelb|\buova?\b|\bhuevos?\b|yolk|jaune d|albumen/, "eggs, egg yolk"],
   ["other", /\bsalt\b|\bsel\b|\bsalz|\bsale\b|\bsal\b|sodium chloride/, "salt"],
   ["other", /flour|farine|mehl|farina|harina|wheat|bl[ée]\b|weizen|barley|orge|gerste|\brice\b|\briz\b|\boat|avoine|hafer|biscuit|cookie|wafer|gaufrette|cake|brownie|cereal|c[ée]r[ée]ale|malt|crumb|cone|cornet/, "cereals, flour, biscuit, wafer, cake pieces"],
   ["other", /colou?r|colorant|farbstoff|colorante|carotene|carot[èe]ne|annatto|curcumin|turmeric|beetroot|paprika extract|\be\s?-?1[0-9]\d\b|spirulina/, "colours, E100–E199"],
   ["other", /saffron|kesar|safran|zafferano|azafr[áa]n|cardamom|elaichi|cardamome|cinnamon|cannelle|zimt|ginger|gingembre|ingwer|nutmeg|clove|pepper|spice|[ée]pice|gew[üu]rz|rose|gulkand|kewra|mint|menthe|minze|coffee|caf[ée]|kaffee|\btea\b|\bth[ée]\b|matcha/, "spices, saffron, rose, coffee, tea"],
-  ["other", /vitamin|mineral|calcium|iron|zinc|antioxidant|ascorb|tocopher|preservative|conservat|sorbate|benzoate|raising|carbonate|leaven|baking|yeast|levure|hefe|rum|liqueur|liquor|alcohol|alcool|whisk|brandy|wine|\bvin\b/, "vitamins, minerals, preservatives, raising agents, alcohol"],
+  ["other", /\be\s?-?[23]\d\d[a-z]?\b|vitamin|mineral|calcium|iron|zinc|antioxidant|ascorb|tocopher|preservative|conservat|sorbate|benzoate|raising|carbonate|leaven|baking|yeast|levure|hefe|rum|liqueur|liquor|alcohol|alcool|whisk|brandy|wine|\bvin\b/, "vitamins, minerals, preservatives, antioxidants, acids (E200–E399), raising agents, alcohol"],
 ];
 
 /** The category of one ingredient (its name as printed, and its Open Food Facts taxonomy id when known). */
@@ -59,8 +59,8 @@ export function ingredientCategory(name, taxonomyId = null) {
 // ------------------------------------------------------------------------------------------- the whole label
 // "Products listing vegetable fat" and "stabilisers / emulsifiers listed" read the full ingredient text, compound
 // ingredients included: coconut oil inside "chocolate coating (sugar, coconut oil, …)" is on the label too.
-const CLASS_WORD = /^(?:stabili[sz]ers?|stabilisants?|stabili[sz]ing agents?|emulsifiers?|[ée]mulsifiants?|emulsifying agents?|thickeners?|thickening agents?|[ée]paississants?|gelling agents?|g[ée]lifiants?|emulgatoren?|stabilisatoren?|verdickungsmittel|geliermittel|addensanti?|emulsionanti?|stabilizzanti?|gelificanti?|espesantes?|emulsionantes?|estabilizantes?|gelificantes?|(?:stabili[sz]ers?|emulsifiers?|thickeners?)(?: and | & |\/)(?:stabili[sz]ers?|emulsifiers?|thickeners?))$/;
-const ALLERGEN_TAIL = /\.\s*(?:may contain|contains? (?:milk|nuts?|soy|wheat|egg|gluten|traces)|allergen|peut contenir|kann spuren|pu[òo] contenere|puede contener|traces? of)\b[\s\S]*$/i;
+const CLASS_WORD = /^(?:stabili[sz]ers?|stabilisants?|stabili[sz]ing agents?|emulsifiers?|[ée]mulsifiants?|emulsifying agents?|thickeners?|thickening agents?|[ée]paississants?|gelling agents?|g[ée]lifiants?|emulgator(?:en)?|stabilisator(?:en)?|verdickungsmittel|geliermittel|addensanti?|emulsionanti?|stabilizzanti?|gelificanti?|espesantes?|emulsionantes?|estabilizantes?|gelificantes?|(?:stabili[sz]ers?|emulsifiers?|thickeners?)(?: and | & |\/)(?:stabili[sz]ers?|emulsifiers?|thickeners?))$/;
+const ALLERGEN_TAIL = /\.\s*(?:may contain|contains? (?:milk|nuts?|soy|wheat|egg|gluten|traces)|allergen|peut contenir|kann spuren|f[üu]r allergene|siehe fettgedruckt|pu[òo] contenere|puede contener|traces? of)\b[\s\S]*$/i;
 
 /**
  * The ingredients printed on a label, compound ingredients unpacked: [{ name, depth, hasChildren }].
@@ -73,9 +73,11 @@ export function labelTerms(text) {
   let colon = 0; // "class: member" opens a level that the next comma at the same bracket depth doesn't close
   let buf = "";
   const flush = (next) => {
-    const name = buf.replace(/\(?\s*[<>]?\s*\d+(?:[.,]\d+)?\s*%\s*\)?/g, " ").replace(/\s+/g, " ").replace(/^[\s.\-–—]+|[\s.\-–—]+$/g, "").trim();
+    const name = buf.replace(/\(?\s*[<>]?\s*\d+(?:[.,]\d+)?\s*%\s*\)?/g, " ").replace(/\s+/g, " ").replace(/^[\s.\-–—]+|[\s.\-–—]+$/g, "").replace(/^(?:and|&|et|und|e|y|ed)\s+/i, "").trim();
     buf = "";
-    if (name && /\p{L}/u.test(name)) out.push({ name, depth: depth + colon, hasChildren: next === "(" || next === "[" || next === ":" });
+    const ins = /^(?:ins\s*)?(\d{3,4}[a-z]?)(?:\s*\(?[ivx]+\)?)?$/i.exec(name);
+    if (ins && depth + colon > 0) out.push({ name: `E${ins[1]}`, depth: depth + colon, hasChildren: false, printed: name });
+    else if (name && /\p{L}/u.test(name)) out.push({ name, depth: depth + colon, hasChildren: next === "(" || next === "[" || next === ":" });
   };
   for (const ch of body) {
     if (ch === "(" || ch === "[") { flush(ch); depth++; }

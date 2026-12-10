@@ -168,8 +168,14 @@ assert.ok(staticInrRates().EUR > 50);
   assert.equal(lat("vegfat_listed").value, 100, "coconut oil inside the chocolate coating counts");
   assert.equal(lat("additives").value, 3, "lecithin, E412, E410: the class names with members don't count, E412 printed twice counts once");
   assert.deepEqual(labelFacts("Milk, sugar, stabiliser, vanilla").stabilisers, ["stabiliser"], "a bare class name is one additive");
+  const usdaText = productContributions(product({ ingredients_text: "Milk, guar gum, carrageenan", ingredients_source: "usda" }),
+    fact({ ingredients: ing, sources: [{ url: "https://off/1", source: "openfoodfacts", fetched: "2026-11-01" }, { url: "https://fdc/1", source: "usda", fetched: "2026-10-29" }] }), fx).contributions;
+  assert.equal(usdaText.find((c) => c.mode === "verified" && c.field === "additives").url, "https://fdc/1", "the count cites the source its label text came from");
+  assert.deepEqual(labelFacts("Kokosnussöl, Emulgator: E 471, Geliermittel: Pektin. Für Allergene siehe fettgedruckte Zutaten.").stabilisers, ["E471", "Pektin"], "German class words and names");
   assert.equal(ingredientCategory("huile de noix de coco"), "vegFat");
   assert.equal(ingredientCategory("lécithine de soja"), "stabilisers");
+  assert.deepEqual(labelFacts("Milk solids, sugar, emulsifier (471) and stabilizers (407, 466), colour (102), acidity regulator (330)").stabilisers, ["E471", "E407", "E466"],
+    "bare INS numbers under a class name are additives; colours and acids are not emulsifiers / stabilisers");
   // A model-read product without grounding evidence is low confidence: no view uses it.
   assert.equal(productContributions(product({ extraction: "llm", evidence: null }), fact(), fx).confidence, "low");
 }
