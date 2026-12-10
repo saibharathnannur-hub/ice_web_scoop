@@ -18,7 +18,10 @@ Branch: `feature/global-dataset` (off `main` after PR #1 merged). Started 2026-1
      18/28, Gelamor 4/4, Cremeria Opera 3/3, Chennai Kulfi. I applied the rule strictly, as asked. Should a grounded
      own-site menu count as the second piece of evidence?
      To show one again: `UPDATE brands SET status='ok' WHERE name = '…'`.
-  4. The Neon branch limit is full (10 of 10, including `backup-before-trust-audit-2026-12-10`). The next bulk change
+  4. Peters Ice Cream (company 552) holds Wikidata Q71417557, "Peters Creamery, Brunswick Junction". Both names
+     reduce to the key "peters", so they were matched without a merge. Are they the same business? If not, the
+     Wikidata id should move to a new company.
+  5. The Neon branch limit is full (10 of 10, including `backup-before-trust-audit-2026-12-10`). The next bulk change
      needs an old backup branch deleted first. That is your call, since backups are kept.
 
 
@@ -381,7 +384,12 @@ _(decisions I'd normally ask about, newest last)_
       (`dist/open-dataset-high`). Estimated % rows are never high. Tests: `test/export.mjs`, `test/trust.mjs`.
     - **Merges.** `review/merge_audit.csv` lists the 100 lowest-similarity merges. `scripts/undo-merge.js` undoes a
       merge: exactly for merges from now on (merge_log.moved), best-effort for older ones.
-    - **Random audit.** `review/audit_sample.csv`, `review/audit_accuracy.csv` and the numbers in DATASHEET.md.
+    - **Random audit** (50 rows per source, re-fetched and compared field by field; field accuracy):
+      - Open Food Facts 99.7%, USDA 100%, Open Prices 100%.
+      - Wikidata 93.9%. Mostly owner-company citations counted as name misses, plus 1 possible wrong match (Peters).
+      - Brand sites 99.0%.
+      - LLM menus 92.3%. The rows still visible were 42/44 right; the hidden ones failed again.
+      - Files: `review/audit_accuracy.csv`, and `review/audit_sample.csv` (20 rows marked for a hand spot-check).
 
 ## Checkpoints
 

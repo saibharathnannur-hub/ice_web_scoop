@@ -116,7 +116,25 @@ agree when they are within 2%; names agree when one contains the other after nor
 `review/audit_sample.csv` lists every compared row with its source URL. `review/audit_accuracy.csv` holds the
 per-field counts.
 
-<!-- AUDIT_TABLE -->
+First audit, 2026-12-10:
+
+| Source | Sampled | Re-fetched | Field accuracy | Rows with every field right | Notes |
+|---|---|---|---|---|---|
+| Open Food Facts | 50 | 49 | 99.7% | 98.0% | 1 product renamed upstream since the crawl |
+| USDA FoodData Central | 50 | 50 | 100% | 100% | |
+| Open Prices | 50 | 50 | 100% | 100% | |
+| Wikidata | 50 | 50 | 93.9% | 90.0% | see below |
+| Brand websites (structured; not exported) | 50 | 50 | 99.0% | 98.0% | 1 range title ("… Novelties") not on its page |
+| Model-read menus (`llm`; not exported) | 50 | 49 | 92.3% | 85.7% | see below |
+
+Two rows need explaining:
+- **Wikidata.** Name mismatches are counted as errors. Three of the five are companies cited as the owner of the
+  Wikidata item they are checked against, not misread names. One more is a possible wrong match: "Peters Creamery"
+  (Brunswick Junction) and "Peters Ice Cream" both reduce to the name key "peters", so they were filed as one company
+  without a merge-log entry. It is listed for review.
+- **Model-read menus.** Of the rows still shown on the site, 42 of 44 matched (95.5%). Both misses were a size label
+  found on another page of the same site, not on the row's own page. All 5 hidden (`unverified`) rows in the sample
+  failed again, as expected.
 
 **Known error types.**
 - **Energy vs macros.** Most `kcal_mismatch` rows are real labels: polyols, fibre and alcohol carry other energy
