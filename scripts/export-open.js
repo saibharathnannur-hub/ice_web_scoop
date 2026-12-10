@@ -1,4 +1,4 @@
-// npm run export:open [-- --out=dist/open-dataset] [--formats=csv,json,parquet] [--no-high]
+// npm run export:open [-- --out=dist/open-dataset] [--formats=csv,json,parquet] [--no-high | --high-only]
 // Writes the openly licensed part of the database (see src/export/openExport.js and DATASHEET.md) with the licence,
 // attribution and datasheet next to it, ready to zip and attach to a release; and, next to it (<out>-high), the
 // high-confidence-only set for training models.
@@ -24,7 +24,7 @@ try {
       console.log(`  ${line}`);
     }
   };
-  const runs = [[outDir, false], ...(args["no-high"] ? [] : [[`${outDir}-high`, true]])];
+  const runs = args["high-only"] ? [[`${outDir}-high`, true]] : [[outDir, false], ...(args["no-high"] ? [] : [[`${outDir}-high`, true]])];
   for (const [dir, highOnly] of runs) {
     if (highOnly) console.log(`High-confidence-only set to ${dir}`);
     const manifest = await exportOpen(handle.db, dir, { formats, highOnly, log });
