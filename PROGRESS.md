@@ -6,23 +6,16 @@ Branch: `feature/global-dataset` (off `main` after PR #1 merged). Started 2026-1
 
 - Nothing blocking. (Tavily, Gemini, Apify and Serper keys added to `.env` by Sai on 2026-12-09; Tavily and Gemini in
   use under the spend caps, Apify and Serper not used yet: they would get their own caps in `src/quota.js` first.)
-- Optional: Gemini's free tier was overloaded (503) and one model returned 429 quota on the evening of 9 Dec, so the
-  menu reads are retried every 20 min overnight. If it stays busy, a paid Gemini key would make step 2 finish quickly.
 - (Vercel bypass secret: skipped by Sai on 2026-12-09; endpoint checks run against a local server on Neon.)
-- **Data trust review (2026-12-10)**, needed before merge:
-  1. Spot-check the 20 rows marked `spot_check=yes` in `review/audit_sample.csv`. Each row has its source URL.
-  2. Go through `review/merge_audit.csv`, the 100 lowest-similarity merges. Write ok / wrong in the last column.
-     Undo a wrong one with `node scripts/undo-merge.js <id>` (dry run), then add `--apply`.
-  3. **Decide:** the discovery rule "checked site AND 2+ mentions" hid 18 discovered brands. Six of them have their own
-     website, and their menus were grounded from it: Gelateria Ciacco 68/68, Bellany 13/63, Panna Lal Kulfi Wala
-     18/28, Gelamor 4/4, Cremeria Opera 3/3, Chennai Kulfi. I applied the rule strictly, as asked. Should a grounded
-     own-site menu count as the second piece of evidence?
-     To show one again: `UPDATE brands SET status='ok' WHERE name = '…'`.
-  4. Peters Ice Cream (company 552) holds Wikidata Q71417557, "Peters Creamery, Brunswick Junction". Both names
-     reduce to the key "peters", so they were matched without a merge. Are they the same business? If not, the
-     Wikidata id should move to a new company.
-  5. The Neon branch limit is full (10 of 10, including `backup-before-trust-audit-2026-12-10`). The next bulk change
-     needs an old backup branch deleted first. That is your call, since backups are kept.
+- After merge (not blocking): work through `review/sai_review.csv` (49 rows, each with a recommendation).
+- Answered 2026-12-10 (applied the same day, after backup branch `backup-before-review-fixes-2026-12-10`):
+  - A: undo 4 wrong merges. Done.
+  - B: a grounded own-site menu counts as the second piece of evidence. 5 brands are shown again. Chennai Kulfi
+    stays hidden: it has no menu.
+  - C: Peters Creamery is now its own company.
+  - D: VACUUM FULL. Done.
+  - E: deleted the 3 oldest backups.
+  - F: no paid Gemini key.
 
 
 Answered 2026-12-08: code licence = MIT → `LICENSE`; dataset ODbL moved to `DATA_LICENSE`; Sai will trigger the first
@@ -390,6 +383,29 @@ _(decisions I'd normally ask about, newest last)_
       - Brand sites 99.0%.
       - LLM menus 92.3%. The rows still visible were 42/44 right; the hidden ones failed again.
       - Files: `review/audit_accuracy.csv`, and `review/audit_sample.csv` (20 rows marked for a hand spot-check).
+53. **Sai's review decisions applied (2026-12-10 ~12:45 UTC).**
+    - E: deleted the 3 oldest backup branches (`backup-before-cleanup-2026-12-07`,
+      `backup-before-global-dataset-2026-12-08`, `backup-before-quality-2026-12-08`). Then took
+      `backup-before-review-fixes-2026-12-10` (br-late-band-bi15i5xr).
+    - A: undid merges 3700 (brand Gelato Bolo, now its own brand 4744), 2816 (Blackberry out of Black Cherry; 1
+      product moved) and 3812 (Pumpkin Spice out of Pumpkin Pie; 3 products moved). All were dry-run first. Merge
+      3699 (company Gelato Boy / Bolo) was marked undone without changes: that company row was later folded into
+      the real owner, Fior di Latte, Inc., which owns both brands.
+    - B: shown again: Gelateria Ciacco, Bellany, Panna Lal Kulfi Wala, Gelamor, Cremeria Opera. Chennai Kulfi stays
+      hidden (no products, so no grounded menu).
+    - C: Wikidata Q71417557 and its source moved from Peters Ice Cream (552) to a new company, Peters Creamery
+      (5397). The pair is logged as kept apart.
+    - D: VACUUM FULL on products and product_ingredients. **Neon 247 → 148 MB.**
+    - Pre-deploy checks:
+      - `npm test`: all 8 stages pass.
+      - Neon's 6 applied migrations hash-match `drizzle/0000–0005`, so no migration is needed at deploy.
+      - `check-endpoints.js` passes 26/26 against a local server on Neon.
+    - Live search with no stored match:
+      - Brand "Hokey Pokey": Tavily found hokeypokey.in. The Gemini scan read 5 flavours with INR prices, all 5
+        grounded at save time. A DB lookup then finds the brand.
+      - Flavour: on a miss, the Open Prices fallback fires ("feve tonka", "sesame noir": searched, nothing exists).
+        It returns products when they exist ("pistache", forced online: 299 found). Open Prices products already
+        come from Open Food Facts, so a stored miss that Open Prices can fill is rare.
 
 ## Checkpoints
 

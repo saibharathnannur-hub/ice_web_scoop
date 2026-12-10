@@ -121,10 +121,12 @@ try {
     log(`  prices ${prs.length}, flagged ${priceRowFlags.filter((r) => r.flags.length).length}:`, JSON.stringify(tally(priceRowFlags)));
 
     // Discovered brands: stored only with a checked website AND 2+ mentions; the rest are hidden.
-    const disc = await q(sql`SELECT b.id, b.name, b.status, s.raw_json AS raw FROM brands b
+    // Sai, 2026-12-10: a menu grounded on the brand's own site counts as the second piece of evidence.
+    const disc = await q(sql`SELECT b.id, b.name, b.status, s.raw_json AS raw,
+        EXISTS (SELECT 1 FROM products p WHERE p.brand_id = b.id AND p.status = 'ok' AND p.evidence IS NOT NULL) AS grounded_menu FROM brands b
       JOIN sources s ON s.entity_type = 'brand' AND s.entity_id = b.id AND s.source_name = 'discovery'
       WHERE NOT EXISTS (SELECT 1 FROM sources o WHERE o.entity_type = 'brand' AND o.entity_id = b.id AND o.source_name NOT IN ('discovery', 'live-scan'))`);
-    const discBad = disc.filter((d) => !(d.raw?.website && Number(d.raw?.mentions) >= 2));
+    const discBad = disc.filter((d) => !(d.raw?.website && (Number(d.raw?.mentions) >= 2 || d.grounded_menu)));
     log(`  discovered brands ${disc.length} (found only by discovery; live-scan menus read later don't count); without a checked site AND 2+ mentions: ${discBad.length}`);
     for (const d of discBad) log(`    - ${d.name} (site ${d.raw?.website ? "yes" : "no"}, ${d.raw?.mentions ?? 0} mentions)`);
 

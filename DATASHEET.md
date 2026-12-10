@@ -97,7 +97,7 @@ from the site. In the first audit (2026-12-10), 443 of 582 model-read rows were 
   - `price_out_of_range`: the price per 100 g/ml, converted to US dollars with a fixed late-2026 rate table, is outside 0.05–15
   - `ingredient_pct_over_100` (declared percentages) and `ingredient_pct_over_100_estimated`: the percentages sum to more than 100
 - Prices get the same price and size rules.
-- Brands found only by web-search discovery are hidden unless they have a checked website **and** two or more independent mentions.
+- Brands found only by web-search discovery are hidden unless they have a checked website **and** either two or more independent mentions or a menu on that website that passed the grounding check.
 
 At the first audit:
 - 1,480 of 36,409 nutrition rows were flagged, 1,417 of them for `kcal_mismatch`;
