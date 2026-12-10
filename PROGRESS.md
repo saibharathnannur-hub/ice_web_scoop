@@ -9,6 +9,17 @@ Branch: `feature/global-dataset` (off `main` after PR #1 merged). Started 2026-1
 - Optional: Gemini's free tier was overloaded (503) and one model returned 429 quota on the evening of 9 Dec, so the
   menu reads are retried every 20 min overnight. If it stays busy, a paid Gemini key would make step 2 finish quickly.
 - (Vercel bypass secret: skipped by Sai on 2026-12-09; endpoint checks run against a local server on Neon.)
+- **Data trust review (2026-12-10)**, needed before merge:
+  1. Spot-check the 20 rows marked `spot_check=yes` in `review/audit_sample.csv`. Each row has its source URL.
+  2. Go through `review/merge_audit.csv`, the 100 lowest-similarity merges. Write ok / wrong in the last column.
+     Undo a wrong one with `node scripts/undo-merge.js <id>` (dry run), then add `--apply`.
+  3. **Decide:** the discovery rule "checked site AND 2+ mentions" hid 18 discovered brands. Six of them have their own
+     website, and their menus were grounded from it: Gelateria Ciacco 68/68, Bellany 13/63, Panna Lal Kulfi Wala
+     18/28, Gelamor 4/4, Cremeria Opera 3/3, Chennai Kulfi. I applied the rule strictly, as asked. Should a grounded
+     own-site menu count as the second piece of evidence?
+     To show one again: `UPDATE brands SET status='ok' WHERE name = '…'`.
+  4. The Neon branch limit is full (10 of 10, including `backup-before-trust-audit-2026-12-10`). The next bulk change
+     needs an old backup branch deleted first. That is your call, since backups are kept.
 
 
 Answered 2026-12-08: code licence = MIT → `LICENSE`; dataset ODbL moved to `DATA_LICENSE`; Sai will trigger the first
@@ -345,6 +356,32 @@ _(decisions I'd normally ask about, newest last)_
     | All Asian countries | – | 210 / 131 | 215 / 143 (66.5%) |
 
     30 Indian brands still blank (all in `review/india_seed_flavours.csv`); 18 of them have no website.
+52. **Data trust audit (Sai, 2026-12-10).** Took backup branch `backup-before-trust-audit-2026-12-10` first, then
+    dry-ran each step before applying it. Migration `0005_data_trust`.
+
+    - **Provenance.** Products now record their extraction method: api 40,256, structured 1,212 (10 of them were
+      live-scan rows read without a model), llm 582. Flavours, ingredient rows, nutrition and prices record theirs too.
+    - **Grounding.** I re-fetched every model-read row's pages (`scripts/audit-grounding.js`).
+      - 443 of 582 rows grounded (76.1%). The other 139 are now `unverified` and hidden, along with 77 flavours whose
+        only products those were. Per brand: `review/grounding_report.csv`; per row, with evidence:
+        `review/grounding_rows.csv`.
+      - Biggest failures: Nandini 0/62 (the source was a Zomato page that no longer loads) and Bellany 13/63 (the
+        menu shows name and price, but the 3 L size came from the About page). Gemini-read rows saved from now on are
+        grounded at save time (`saveScan`).
+    - **Plausibility.**
+      - Nutrition: 1,480 of 36,409 rows flagged (kcal_mismatch 1,417).
+      - Products: 1,172 flagged. Estimated % over 100: 713; declared % over 100: 427; size_invalid: 27;
+        price_out_of_range: 6.
+      - Prices: 44 flagged.
+      - Discovery: 18 discovered brands fail "checked site AND 2+ mentions" and are hidden (see NEEDS SAI).
+        `discover-brands.js` now stores new brands only when they pass both.
+    - **Confidence.** Products: high 39,739, medium 2,145, low 166.
+    - **Open export.** It now drops llm, unverified and proprietary-written products, adds
+      `extraction` / `quality_flags` / `confidence` columns, and writes a high-confidence-only set
+      (`dist/open-dataset-high`). Estimated % rows are never high. Tests: `test/export.mjs`, `test/trust.mjs`.
+    - **Merges.** `review/merge_audit.csv` lists the 100 lowest-similarity merges. `scripts/undo-merge.js` undoes a
+      merge: exactly for merges from now on (merge_log.moved), best-effort for older ones.
+    - **Random audit.** `review/audit_sample.csv`, `review/audit_accuracy.csv` and the numbers in DATASHEET.md.
 
 ## Checkpoints
 
